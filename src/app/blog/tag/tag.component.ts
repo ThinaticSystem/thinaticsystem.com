@@ -1,11 +1,10 @@
-import {CommonModule} from '@angular/common';
 import {HttpClient} from '@angular/common/http';
 import {Component, OnDestroy, OnInit, signal} from '@angular/core';
 import {Title} from '@angular/platform-browser';
 import {ActivatedRoute} from '@angular/router';
 import {NgxPaginationModule} from 'ngx-pagination';
 import {NgPipesModule} from 'ngx-pipes';
-import {Subject, map, takeUntil, tap} from 'rxjs';
+import {map, Subject, takeUntil, tap} from 'rxjs';
 import {BlogCardComponent} from 'src/app/components/blog-card/blog-card.component';
 import {environment} from '../../../environments/environment';
 import {Blog} from '../../interfaces/blog';
@@ -24,7 +23,7 @@ interface BlogTags {
 	selector: 'app-index',
 	templateUrl: './tag.component.html',
 	styleUrls: ['./tag.component.scss'],
-	imports: [CommonModule, NgPipesModule, BlogCardComponent, NgxPaginationModule],
+	imports: [NgPipesModule, BlogCardComponent, NgxPaginationModule],
 })
 export default class TagComponent implements OnInit, OnDestroy {
 	#dispose$ = new Subject<null>();

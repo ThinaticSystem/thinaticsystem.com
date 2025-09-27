@@ -1,4 +1,3 @@
-import {CommonModule} from '@angular/common';
 import {HttpClient} from '@angular/common/http';
 import {Component, OnDestroy, OnInit, signal} from '@angular/core';
 import {Title} from '@angular/platform-browser';
@@ -15,7 +14,7 @@ import {NavigateService} from '../../services/navigate.service';
 	selector: 'app-index',
 	templateUrl: './index.component.html',
 	styleUrls: ['./index.component.scss'],
-	imports: [CommonModule, NgPipesModule, BlogCardComponent, NgxPaginationModule],
+	imports: [NgPipesModule, BlogCardComponent, NgxPaginationModule],
 })
 export default class IndexComponent implements OnInit, OnDestroy {
 	#dispose$ = new Subject<null>();

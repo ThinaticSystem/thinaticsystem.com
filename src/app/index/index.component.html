@@ -65,7 +65,7 @@
 	<div class="max-w-7xl mx-auto">
 		<h2>おしらせ</h2>
 		<ul class="mt-5 grid grid-cols-1 gap-5 sm:gap-6 sm:grid-cols-2 lg:grid-cols-2 auto-cols-auto" role="list">
-			<ng-template [ngForOf]="notifications() | orderBy: 'published_at' | reverse" let-data ngFor>
+			@for (data of notifications() | orderBy: 'published_at' | reverse; track data) {
 				<a (click)="data.urlOrigin === origin ? navigate.go(data.url) : openNewTab(data.url)" class="cursor-pointer">
 					<li class="col-span1 flex shadow-md rounded-md h-full">
 						<div
@@ -74,7 +74,6 @@
 							<div class="flex-1 px-4 py-8">
 								<p>{{ data.title }}</p>
 							</div>
-
 							<div class="flex-shrink-0 pr-4">
 								<span class="sr-only">「{{ data.title }}」の詳細を見る</span>
 								<svg
@@ -94,7 +93,7 @@
 						</div>
 					</li>
 				</a>
-			</ng-template>
+			}
 		</ul>
 	</div>
 </div>
@@ -167,13 +166,9 @@
 		<h2>支援者の方々</h2>
 		<div class="text-lg mt-5">
 			<ol>
-				<ng-template
-					[ngForOf]="patrons() | orderBy: 'data.attributes.lifetime_support_cents' | reverse"
-					let-patron
-					ngFor
-				>
+				@for (patron of patrons() | orderBy: 'data.attributes.lifetime_support_cents' | reverse; track patron) {
 					<li class="inline-block mr-5">{{ patron.data.attributes.full_name }}</li>
-				</ng-template>
+				}
 			</ol>
 		</div>
 	</div>
