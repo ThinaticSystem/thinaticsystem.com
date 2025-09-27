@@ -14,7 +14,6 @@ import {LoadingService} from '../../services/loading.service';
 import {NotificationService} from '../../services/notification.service';
 
 @Component({
-	standalone: true,
 	selector: 'app-detail',
 	templateUrl: './detail.component.html',
 	styleUrls: ['./detail.component.scss'],

@@ -9,7 +9,6 @@ interface Share {
 }
 
 @Component({
-	standalone: true,
 	selector: 'app-share',
 	templateUrl: './share.component.html',
 	styleUrls: ['./share.component.scss'],

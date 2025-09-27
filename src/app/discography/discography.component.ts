@@ -10,7 +10,6 @@ import {LoadingService} from '../services/loading.service';
 import {NavigateService} from '../services/navigate.service';
 
 @Component({
-	standalone: true,
 	selector: 'app-discography',
 	templateUrl: './discography.component.html',
 	styleUrls: ['./discography.component.scss'],

@@ -10,7 +10,6 @@ import {NavigateService} from './services/navigate.service';
 import {NotificationService} from './services/notification.service';
 
 @Component({
-	standalone: true,
 	selector: 'app-root',
 	templateUrl: './app.component.html',
 	styleUrls: ['./app.component.scss'],

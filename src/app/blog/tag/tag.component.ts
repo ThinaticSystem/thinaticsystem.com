@@ -21,7 +21,6 @@ interface BlogTags {
 }
 
 @Component({
-	standalone: true,
 	selector: 'app-index',
 	templateUrl: './tag.component.html',
 	styleUrls: ['./tag.component.scss'],

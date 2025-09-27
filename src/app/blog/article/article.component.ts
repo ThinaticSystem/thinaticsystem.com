@@ -12,7 +12,6 @@ import {LoadingService} from '../../services/loading.service';
 import {NavigateService} from '../../services/navigate.service';
 
 @Component({
-	standalone: true,
 	selector: 'app-article',
 	templateUrl: './article.component.html',
 	styleUrls: ['./article.component.scss'],
