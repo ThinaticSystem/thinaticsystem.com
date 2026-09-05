@@ -16,6 +16,10 @@ const validReport = {
 	numPassedTests: 0,
 	numPendingTests: 0,
 	numTodoTests: 0,
+	numTotalTestSuites: 2,
+	numFailedTestSuites: 2,
+	numPassedTestSuites: 0,
+	numPendingTestSuites: 0,
 	testResults: [
 		{
 			status: 'failed',
@@ -23,6 +27,7 @@ const validReport = {
 			name: `${process.cwd()}/${testCase.spec}`,
 			assertionResults: [
 				{
+					ancestorTitles: [testCase.suiteName],
 					fullName: `${testCase.suiteName} ${testCase.testName}`,
 					status: 'failed',
 					failureMessages: ['expected failure'],
@@ -96,6 +101,40 @@ assert.ok(
 		error: null,
 		report: {...validReport, numPassedTests: 1},
 	}).some(message => message.includes('structured test counts')),
+);
+assert.ok(
+	validateKnownDefectRun({
+		manifest,
+		status: 1,
+		signal: null,
+		error: null,
+		report: {...validReport, numTotalTestSuites: 1, numFailedTestSuites: 1},
+	}).some(message => message.includes('structured suite counters')),
+);
+assert.deepEqual(
+	validateKnownDefectRun({
+		manifest,
+		status: 1,
+		signal: null,
+		error: null,
+		report: {
+			...validReport,
+			numTotalTestSuites: 2,
+			numFailedTestSuites: 2,
+			numPassedTestSuites: 0,
+			numPendingTestSuites: 0,
+		},
+	}),
+	[],
+);
+assert.ok(
+	validateKnownDefectRun({
+		manifest: {...manifest, cases: [testCase, {...testCase, id: 'duplicate-identity'}]},
+		status: 1,
+		signal: null,
+		error: null,
+		report: validReport,
+	}).some(message => message.includes('duplicates assertion identity')),
 );
 assert.ok(
 	validateKnownDefectRun({
