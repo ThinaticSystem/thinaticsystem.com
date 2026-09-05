@@ -86,6 +86,12 @@ export function validateKnownDefectRun({manifest, status, signal, error, report,
 			(typeof testCase.suiteName !== 'string' || testCase.suiteName.trim() === '')
 		)
 			errors.push(`The known-defect case ${testCase.id} has an invalid suite name.`);
+		if (
+			!isRecord(testCase.assertionLocation) ||
+			!Number.isInteger(testCase.assertionLocation.line) ||
+			testCase.assertionLocation.line < 1
+		)
+			errors.push(`The known-defect case ${testCase.id} has no valid assertion location.`);
 		if (expectedIds.has(testCase.id)) errors.push(`The known-defect manifest duplicates case ${testCase.id}.`);
 		if (expectedAssertionNames.has(expectedAssertionName(testCase)))
 			errors.push(`The known-defect manifest duplicates assertion identity ${expectedAssertionName(testCase)}.`);
@@ -108,12 +114,18 @@ export function validateKnownDefectRun({manifest, status, signal, error, report,
 		errors.push('The structured test report is missing or invalid.');
 		return errors;
 	}
+	if (report.schema !== 'thinaticsystem-com/vitest-authoritative/v1')
+		errors.push('The structured test report was not produced by the supported authoritative reporter.');
 	for (const field of ['failureMessage', 'testExecError', 'runExecError', 'unhandledErrors']) {
 		const value = report[field];
 		if ((Array.isArray(value) && value.length > 0) || (typeof value === 'string' && value.trim() !== ''))
 			errors.push(`The structured report contains a runner error in ${field}.`);
 	}
 	if (report.success !== false) errors.push('The structured report did not record an expected failing run.');
+	if (!Array.isArray(report.unhandledErrors) || report.unhandledErrors.length > 0)
+		errors.push('The structured report contains unhandled runner errors.');
+	if (!Array.isArray(report.runnerErrors) || report.runnerErrors.length > 0)
+		errors.push('The structured report contains collection or suite runner errors.');
 	if (
 		report.numTotalTests !== expectedCases.length ||
 		report.numFailedTests !== expectedCases.length ||
@@ -167,15 +179,26 @@ export function validateKnownDefectRun({manifest, status, signal, error, report,
 		const hasUnexpectedAssertion = assertions.some(
 			assertion => !isRecord(assertion) || !expectedAssertions.includes(assertion.fullName),
 		);
+		const matchingAssertion = matchingAssertions[0];
+		const failureDetails = matchingAssertion?.failureDetails;
+		const detail = Array.isArray(failureDetails) && failureDetails.length === 1 ? failureDetails[0] : null;
+		const location = detail?.location;
+		const authoritativeAssertion =
+			detail?.origin === 'test' &&
+			detail.name === 'AssertionError' &&
+			isRecord(location) &&
+			normalizedPath(location.file) === testCase.spec &&
+			location.line === testCase.assertionLocation?.line;
 		if (
 			suite.status !== 'failed' ||
 			suite.message ||
 			assertions.length !== expectedAssertions.length ||
 			hasUnexpectedAssertion ||
 			matchingAssertions.length !== 1 ||
-			matchingAssertions[0].status !== 'failed' ||
-			!Array.isArray(matchingAssertions[0].failureMessages) ||
-			matchingAssertions[0].failureMessages.length === 0
+			matchingAssertion.status !== 'failed' ||
+			!Array.isArray(matchingAssertion.failureMessages) ||
+			matchingAssertion.failureMessages.length === 0 ||
+			!authoritativeAssertion
 		) {
 			errors.push(
 				`Expected one failed structured assertion for ${testCase.id}; observed ${JSON.stringify({status: suite.status, message: suite.message, assertions}).slice(0, 2_000)}.`,

@@ -6,6 +6,7 @@ const testCase = {
 	spec: 'src/known-defects/blog-card.nested-anchor.spec.ts',
 	testName: 'still exposes the nested interactive-anchor defect',
 	suiteName: 'Known defects: BlogCardComponent',
+	assertionLocation: {line: 26},
 	expected: 'assertion-failure',
 };
 const manifest = {schema: 'thinaticsystem-com/known-defects/v1', cases: [testCase]};
@@ -20,6 +21,9 @@ const validReport = {
 	numFailedTestSuites: 2,
 	numPassedTestSuites: 0,
 	numPendingTestSuites: 0,
+	schema: 'thinaticsystem-com/vitest-authoritative/v1',
+	unhandledErrors: [],
+	runnerErrors: [],
 	testResults: [
 		{
 			status: 'failed',
@@ -31,6 +35,13 @@ const validReport = {
 					fullName: `${testCase.suiteName} ${testCase.testName}`,
 					status: 'failed',
 					failureMessages: ['expected failure'],
+					failureDetails: [
+						{
+							origin: 'test',
+							name: 'AssertionError',
+							location: {file: `${process.cwd()}/${testCase.spec}`, line: 26, column: 43},
+						},
+					],
 				},
 			],
 		},
@@ -38,6 +49,32 @@ const validReport = {
 };
 
 assert.deepEqual(validateKnownDefectRun({manifest, status: 1, signal: null, error: null, report: validReport}), []);
+const poisonedAssertionReport = {
+	...validReport,
+	testResults: [
+		{
+			...validReport.testResults[0],
+			assertionResults: [
+				{
+					...validReport.testResults[0].assertionResults[0],
+					failureMessages: ['TypeError: fixture setup could not initialize'],
+					failureDetails: [
+						{
+							origin: 'test',
+							name: 'TypeError',
+							location: {file: `${process.cwd()}/${testCase.spec}`, line: 26, column: 43},
+						},
+					],
+				},
+			],
+		},
+	],
+};
+assert.ok(
+	validateKnownDefectRun({manifest, status: 1, signal: null, error: null, report: poisonedAssertionReport}).some(
+		message => message.includes('one failed structured assertion'),
+	),
+);
 for (const status of [null, 0, 2, -1]) {
 	assert.ok(
 		validateKnownDefectRun({manifest, status, signal: null, error: null, report: validReport}).some(message =>
@@ -189,7 +226,7 @@ assert.ok(
 		status: 1,
 		signal: null,
 		error: null,
-		report: {...validReport, unhandledErrors: ['runtime failure']},
+		report: {...validReport, unhandledErrors: [{name: 'TypeError'}]},
 	}).some(message => message.includes('runner error')),
 );
 assert.ok(
