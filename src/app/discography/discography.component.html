@@ -8,12 +8,12 @@
 				<ul class="space-y-12 sm:grid sm:grid-cols-2 sm:gap-x-6 sm:gap-y-12 sm:space-y-0 lg:gap-x-8" role="list">
 					@for (data of discographies() | orderBy: 'release' | reverse; track data) {
 						<li>
-							<div (click)="navigate.go('/discography/' + data.id)" class="space-y-4 cursor-pointer">
+							<a [routerLink]="'/discography/' + data.id" class="space-y-4 cursor-pointer">
 								<div class="artwork">
 									@if (data?.artwork) {
 										<img
 											(load)="imageLoaded()"
-											[alt]="data?.artwork.alternativeText"
+											[alt]="$safeNavigationMigration(data?.artwork.alternativeText)"
 											[src]="environment.cmsUrl + data?.artwork.formats.small.url"
 											width="100%"
 										/>
@@ -28,9 +28,9 @@
 								</div>
 								<div class="text-lg leading-6 font-medium space-y-1">
 									<h3>{{ data.title }}</h3>
-									<p class="opacity-50">{{ data.release | date: 'YYYY/MM/dd' }}</p>
+									<p class="opacity-50">{{ data.release | date: 'yyyy/MM/dd' }}</p>
 								</div>
-							</div>
+							</a>
 						</li>
 					}
 				</ul>
