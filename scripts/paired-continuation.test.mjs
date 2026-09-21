@@ -164,7 +164,10 @@ test('CI selects baseline before candidate, runs required local gates, and never
 	assert.ok(!workflow.includes('continue-on-error'));
 	for (const script of [
 		'test:paired-contract',
-		'perf:paired',
+		'perf:current',
+		'test:performance-contract',
+		'test:performance-recorder',
+		'test:e2e',
 		'test:known-defects:contract',
 		'test:known-defects',
 		'docs:check',
@@ -172,6 +175,20 @@ test('CI selects baseline before candidate, runs required local gates, and never
 		assert.ok(workflow.includes('corepack pnpm run ' + script), script);
 	assert.ok(workflow.includes('if: always()'));
 	assert.ok(workflow.includes('fetch-depth: 0'));
+	for (const name of [
+		'Current performance contract fixtures',
+		'Actual-browser recorder canaries',
+		'Candidate browser functionality and accessibility',
+		'Calibrated same-runner current performance',
+		'TypeDoc',
+		'Fixture-only local HTTP contract smoke',
+	]) {
+		const step = workflow.split('      - name: ' + name + '\n')[1]?.split('      - name: ')[0];
+		assert.ok(
+			step?.includes("if: ${{ !cancelled() && steps.build.outcome == 'success' }}"),
+			name + ' must not be skipped after another check fails',
+		);
+	}
 	const command = JSON.parse(readFileSync('package.json')).scripts['perf:paired'];
 	assert.ok(command.includes('--baseline-control ' + controlSelection.path));
 	assert.ok(command.includes('--baseline-control-sha256 ' + controlSelection.sha256));
