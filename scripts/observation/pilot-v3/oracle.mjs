@@ -2,12 +2,14 @@ import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {existsSync, readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
+import ts from 'typescript';
 
 export const BASE_COMMIT = '7a8352242951516a2380e8fc69c5fb902b0c0e5d';
 export const REPO_ROOT = '/home/ts/site-development/thinaticsystem-renovate-20260921';
 const rel = file => (file.startsWith(`${REPO_ROOT}/`) ? file.slice(REPO_ROOT.length + 1) : file);
 const sha = value => createHash('sha256').update(value).digest('hex').slice(0, 16);
 
+// Mapping metadata identifies the bounded pilot rows; source ranges and assertion signatures are always parsed from source.
 export const PILOT_CASES = [
 	{
 		key: 'app-create',
@@ -17,8 +19,7 @@ export const PILOT_CASES = [
 		finalFile: 'src/app/app.component.spec.ts',
 		finalFullId:
 			'AppComponent Given the application shell is rendered When the component is created Then it exposes an application instance',
-		assertionWitnesses: ['fixture.componentInstance', 'toBeTruthy'],
-		boundary: 'basic application creation',
+		baseTitle: 'should create the app',
 	},
 	{
 		key: 'app-controls',
@@ -28,8 +29,7 @@ export const PILOT_CASES = [
 		finalFile: 'src/app/app.component.spec.ts',
 		finalFullId:
 			'AppComponent Given the application shell is rendered When a user toggles theme and menu controls Then semantic state and navigation are exposed',
-		assertionWitnesses: ['aria-pressed', 'aria-expanded', 'モバイルナビゲーション'],
-		boundary: 'semantic control state transition',
+		baseTitle: 'should expose semantic shell controls',
 	},
 	{
 		key: 'notification-create',
@@ -38,8 +38,7 @@ export const PILOT_CASES = [
 		baseFile: 'src/app/services/notification.service.spec.ts',
 		finalFile: 'src/app/services/notification.service.spec.ts',
 		finalFullId: 'NotificationService Given the service is injected When the service is created Then it is available',
-		assertionWitnesses: ['expect(service).toBeTruthy'],
-		boundary: 'basic service construction',
+		baseTitle: 'should be created',
 	},
 	{
 		key: 'notification-replacement',
@@ -50,9 +49,8 @@ export const PILOT_CASES = [
 		finalFile: 'src/app/services/notification.service.regression.spec.ts',
 		finalFullId:
 			'NotificationService regression witnesses Given a timer-backed service When a replacement arrives near expiry Then each message gets a full three seconds',
+		baseTitle: '[notification-replacement-lifetime] gives each replacement its full three seconds',
 		classification: 'concrete-regression',
-		assertionWitnesses: ['2_999', '2_998', 'getTimerCount'],
-		boundary: 'replacement timer lifetime',
 	},
 	{
 		key: 'notification-default',
@@ -62,8 +60,7 @@ export const PILOT_CASES = [
 		finalFile: 'src/app/services/notification-lifetime.spec.ts',
 		finalFullId:
 			'NotificationService Given a fresh service with fake timers When blank and omitted messages replace content Then one timer and the default message remain',
-		assertionWitnesses: ['コピーしました！', 'getTimerCount', '3_000'],
-		boundary: 'blank and omitted message inputs',
+		baseTitle: 'repeated replacements keep one timer and preserve the default message',
 	},
 	{
 		key: 'notification-destroy',
@@ -73,8 +70,7 @@ export const PILOT_CASES = [
 		finalFile: 'src/app/services/notification-lifetime.spec.ts',
 		finalFullId:
 			'NotificationService Given a fresh service with fake timers When the injector destroys the service Then its timer is released',
-		assertionWitnesses: ['resetTestingModule', 'getTimerCount', 'showNotification'],
-		boundary: 'injector-owned timer cleanup',
+		baseTitle: 'releases its timer when the injector destroys the service',
 	},
 	{
 		key: 'recorder-begin',
@@ -84,8 +80,7 @@ export const PILOT_CASES = [
 		finalFile: 'scripts/performance/recorder.spec.test.mjs',
 		finalFullId:
 			'Given a new ledger, when a request begins before its terminal callback, then the request remains owned with unknown bytes',
-		assertionWitnesses: ['context-1', 'decodedBodySizeInBytes: null', 'pending'],
-		boundary: 'in-flight request with no terminal callback',
+		baseTitle: 'begin owns in-flight requests before a terminal callback exists',
 	},
 	{
 		key: 'recorder-drain',
@@ -95,8 +90,7 @@ export const PILOT_CASES = [
 		finalFile: 'scripts/performance/recorder.spec.test.mjs',
 		finalFullId:
 			'Given a parent request and a child request, when the parent finishes during drain, then the child stays in the tail scope',
-		assertionWitnesses: ['/parent', '/child', "'tail'"],
-		boundary: 'child request during drain',
+		baseTitle: 'child begun during drain stays owned and has explicit tail scope',
 	},
 	{
 		key: 'recorder-invalid',
@@ -106,8 +100,7 @@ export const PILOT_CASES = [
 		finalFile: 'scripts/performance/recorder.spec.test.mjs',
 		finalFullId:
 			'Given an image request with unknown bytes, when it fails, then failure and invalid terminal transitions remain explicit',
-		assertionWitnesses: ["'failed'", 'Duplicate', 'without request begin'],
-		boundary: 'failed terminal and invalid transition matrix',
+		baseTitle: 'unknown bytes are null, failures remain failures, illegal terminals reject',
 	},
 	{
 		key: 'recorder-clock',
@@ -117,8 +110,7 @@ export const PILOT_CASES = [
 		finalFile: 'scripts/performance/recorder.spec.test.mjs',
 		finalFullId:
 			'Given requests recorded across owners, when the page clock resets, then IDs and preceding owner records remain addressable',
-		assertionWitnesses: ['context-3:1', 'context-3:2', 'startInMs'],
-		boundary: 'page clock reset and owner history',
+		baseTitle: 'page clock reset cannot erase request IDs or preceding owner records',
 	},
 	{
 		key: 'recorder-fixture-reject',
@@ -128,8 +120,7 @@ export const PILOT_CASES = [
 		finalFile: 'scripts/performance/recorder.spec.test.mjs',
 		finalFullId:
 			'Given the CMS fixture table, when an unknown host path query or method is requested, then no fixture is returned',
-		assertionWitnesses: ['anything=1', "'POST'", 'fixtureFor'],
-		boundary: 'unknown CMS host/path/query/method',
+		baseTitle: 'CMS fixtures reject unknown host, path, query and method',
 	},
 	{
 		key: 'recorder-fixture-detail',
@@ -139,8 +130,7 @@ export const PILOT_CASES = [
 		finalFile: 'scripts/performance/recorder.spec.test.mjs',
 		finalFullId:
 			'Given the detail and article fixtures, when CMS arrays and rich markdown are consumed, then all overrides remain visible',
-		assertionWitnesses: ['Fixture composer', 'performance-artwork.svg', 'Formatted fixture'],
-		boundary: 'detail arrays and rich markdown overrides',
+		baseTitle: 'detail fixture matches actual CMS arrays and rich markdown exercises overrides',
 	},
 ];
 
@@ -149,75 +139,170 @@ export function sourceText(file, root = REPO_ROOT) {
 	if (!existsSync(path)) throw new Error(`source file does not exist: ${file}`);
 	return readFileSync(path, 'utf8');
 }
-
 export function sourceTextAtCommit(file, commit = BASE_COMMIT) {
 	return execFileSync('git', ['show', `${commit}:${file}`], {cwd: REPO_ROOT, encoding: 'utf8'});
 }
 
-function locateCaseInText(text, file, title) {
-	const lines = text.split('\n');
-	const candidates = [
-		title,
-		title.replace(/^.*?\b(?=should\b|\[)/, ''),
-		title.replace(/^.*?\s(?=gives\b|repeated\b|releases\b)/, ''),
-	];
-	let start = -1;
-	for (const candidate of candidates) {
-		start = lines.findIndex(line => line.includes(candidate));
-		if (start >= 0) break;
-	}
-	if (start < 0) throw new Error(`case title is not present in ${file}: ${title}`);
-	let end = start;
-	while (end + 1 < lines.length && !/^\s*\}\);\s*$/.test(lines[end])) end += 1;
-	return {file, startLine: start + 1, endLine: end + 1};
+function scriptKind(file) {
+	return file.endsWith('.ts') ? ts.ScriptKind.TS : ts.ScriptKind.JS;
 }
-
+function parseSource(text, file) {
+	return ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, scriptKind(file));
+}
+function literalText(node) {
+	return ts.isStringLiteralLike(node) ? node.text : null;
+}
+function registrationTitleCandidates(title) {
+	return [
+		title,
+		title.replace(/^.*?\b(?:Given|When)\s+/, match => match.trimStart()),
+		title.replace(/^.*?\b(?:should|gives|repeated|releases|begin|child|unknown|page|CMS|detail)\s+/, match =>
+			match.trimStart(),
+		),
+	];
+}
+function isRegistration(node) {
+	return (
+		ts.isIdentifier(node.expression) &&
+		(node.expression.text === 'it' || node.expression.text === 'test') &&
+		node.arguments.length >= 2 &&
+		literalText(node.arguments[0]) !== null &&
+		(ts.isArrowFunction(node.arguments[1]) || ts.isFunctionExpression(node.arguments[1]))
+	);
+}
+function allRegistrations(sourceFile) {
+	const result = [];
+	const visit = node => {
+		if (ts.isCallExpression(node) && isRegistration(node)) result.push(node);
+		ts.forEachChild(node, visit);
+	};
+	visit(sourceFile);
+	return result;
+}
+function rangeOf(sourceFile, node, file) {
+	const start = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile));
+	const end = sourceFile.getLineAndCharacterOfPosition(node.end);
+	return {
+		file,
+		startLine: start.line + 1,
+		endLine: end.line + 1,
+		startOffset: node.getStart(sourceFile),
+		endOffset: node.end,
+		registration: sourceFile.text.slice(node.expression.getStart(sourceFile), node.expression.end),
+	};
+}
+function findRegistration(text, file, title) {
+	const sourceFile = parseSource(text, file);
+	const candidates = registrationTitleCandidates(title);
+	const registration = allRegistrations(sourceFile).find(
+		node =>
+			candidates.includes(literalText(node.arguments[0])) ||
+			candidates.some(candidate => literalText(node.arguments[0]) === candidate),
+	);
+	if (!registration) throw new Error(`registered case is not present in ${file}: ${title}`);
+	return {
+		sourceFile,
+		registration,
+		range: rangeOf(sourceFile, registration, file),
+		title: literalText(registration.arguments[0]),
+	};
+}
+export function locateCaseInText(text, file, title) {
+	return findRegistration(text, file, title).range;
+}
 export function locateCaseInFile(file, title, root = REPO_ROOT) {
 	return locateCaseInText(sourceText(file, root), file, title);
+}
+
+function normalizedText(sourceFile, node) {
+	return sourceFile.text.slice(node.getStart(sourceFile), node.end).replace(/\s+/g, ' ').trim();
+}
+function signatureForCall(sourceFile, node) {
+	if (!ts.isPropertyAccessExpression(node.expression)) return null;
+	const method = node.expression.name.text;
+	let receiver = node.expression.expression;
+	let negated = false;
+	if (ts.isPropertyAccessExpression(receiver) && receiver.name.text === 'not') {
+		negated = true;
+		receiver = receiver.expression;
+	}
+	if (ts.isCallExpression(receiver) && ts.isIdentifier(receiver.expression) && receiver.expression.text === 'expect') {
+		return {
+			operator: 'expect',
+			callKind: 'matcher',
+			negated,
+			matcher: method,
+			operands: receiver.arguments.map(argument => normalizedText(sourceFile, argument)),
+			arguments: node.arguments.map(argument => normalizedText(sourceFile, argument)),
+			source: rangeOf(sourceFile, node, sourceFile.fileName),
+		};
+	}
+	if (ts.isIdentifier(receiver) && receiver.text === 'assert') {
+		return {
+			operator: 'assert',
+			callKind: method,
+			negated: false,
+			matcher: method,
+			operands: node.arguments.map(argument => normalizedText(sourceFile, argument)),
+			arguments: node.arguments.map(argument => normalizedText(sourceFile, argument)),
+			source: rangeOf(sourceFile, node, sourceFile.fileName),
+		};
+	}
+	return null;
+}
+function extractAssertionSignatures(sourceFile, registration) {
+	const signatures = [];
+	const visit = node => {
+		if (ts.isCallExpression(node)) {
+			const signature = signatureForCall(sourceFile, node);
+			if (signature) signatures.push(signature);
+		}
+		ts.forEachChild(node, visit);
+	};
+	visit(registration.arguments[1]);
+	return signatures.sort((left, right) => left.source.startOffset - right.source.startOffset);
+}
+function caseEvidence(text, file, title) {
+	const found = findRegistration(text, file, title);
+	return {
+		sourceRange: found.range,
+		title: found.title,
+		assertions: extractAssertionSignatures(found.sourceFile, found.registration),
+	};
 }
 
 export function stableKey(caseDef, oldEntryIndex) {
 	return `${caseDef.runner}:${oldEntryIndex}:${sha(caseDef.oldFullId)}`;
 }
-
-const manualRecorder = {
+const manualInputs = {
 	'begin owns in-flight requests before a terminal callback exists': {
-		input: {
-			contextId: 'context-1',
-			url: 'https://example.test/a.js',
-			category: 'code',
-			owner: 'journey',
-			startInMs: 10,
-		},
-		expected: 'pending=1;terminal=unknown;decodedBodySizeInBytes=null',
-		assertion: 'deepEqual snapshot plus pending count',
+		contextId: 'context-1',
+		url: 'https://example.test/a.js',
+		category: 'code',
+		owner: 'journey',
+		startInMs: 10,
 	},
-	'child begun during drain stays owned and has explicit tail scope': {
-		input: {parent: '/parent', child: '/child', terminalBytes: [12, 8]},
-		expected: 'action/finished/12 and tail/finished/8',
-		assertion: 'deepEqual scope/terminal/bytes rows',
+	'child begun during drain stays owned with explicit tail scope': {
+		parent: '/parent',
+		child: '/child',
+		terminalBytes: [12, 8],
 	},
-	'unknown bytes are null, failures remain failures, illegal terminals reject': {
-		input: {url: '/x', terminal: 'failed'},
-		expected: 'failed terminal plus three throws',
-		assertion: 'null bytes, failed status, duplicate/missing-begin errors',
-	},
+	'unknown bytes are null, failures remain failures, illegal terminals reject': {url: '/x', terminal: 'failed'},
 	'page clock reset cannot erase request IDs or preceding owner records': {
-		input: {contextId: 'context-3', owners: ['cold', 'next']},
-		expected: 'context-3:1 and context-3:2',
-		assertion: 'owner snapshots retain IDs',
+		contextId: 'context-3',
+		owners: ['cold', 'next'],
 	},
-	'CMS fixtures reject unknown host, path, query and method': {
-		input: {unknownHosts: ['player.example.test'], method: 'POST'},
-		expected: 'null for each rejected fixture',
-		assertion: 'fixtureFor returns null',
-	},
+	'CMS fixtures reject unknown host, path, query and method': {unknownHosts: ['player.example.test'], method: 'POST'},
 	'detail fixture matches actual CMS arrays and rich markdown exercises overrides': {
-		input: {releaseId: 1, markdown: ['bold', 'link', 'image']},
-		expected: 'release arrays and markdown overrides',
-		assertion: 'deepEqual/match/assertion set',
+		releaseId: 1,
+		markdown: ['bold', 'link', 'image'],
 	},
 };
+function sameAssertionSemantics(base, final) {
+	return (
+		JSON.stringify(base.map(({source, ...item}) => item)) === JSON.stringify(final.map(({source, ...item}) => item))
+	);
+}
 
 export function buildBeforeEvidence(observationMap, baseTap) {
 	const entries = observationMap.entries ?? [];
@@ -228,15 +313,13 @@ export function buildBeforeEvidence(observationMap, baseTap) {
 	}
 	return PILOT_CASES.map(caseDef => {
 		const old = entries.find(
-			(entry, index) =>
+			entry =>
 				entry.oldFullTestId === caseDef.oldFullId &&
 				(caseDef.runner === 'angular' ? entry.runner === 'angular' : entry.runner === 'node-tap'),
 		);
-		const runnerOrdinal = caseDef.runner === 'node-tap' ? tapOrdinals.get(caseDef.oldFullId) : null;
-		const oldEntryIndex = old ? entries.indexOf(old) : runnerOrdinal;
+		const oldEntryIndex = old ? entries.indexOf(old) : tapOrdinals.get(caseDef.oldFullId);
 		if (!Number.isInteger(oldEntryIndex)) throw new Error(`old observation index missing: ${caseDef.oldFullId}`);
-		const sourceLocation = locateCaseInText(sourceTextAtCommit(caseDef.baseFile), caseDef.baseFile, caseDef.oldFullId);
-		const manual = manualRecorder[caseDef.oldFullId];
+		const evidence = caseEvidence(sourceTextAtCommit(caseDef.baseFile), caseDef.baseFile, caseDef.baseTitle);
 		return {
 			oldEntryIndex,
 			indexBasis: old
@@ -247,21 +330,20 @@ export function buildBeforeEvidence(observationMap, baseTap) {
 			oldFullId: caseDef.oldFullId,
 			baseCommit: BASE_COMMIT,
 			baseFile: caseDef.baseFile,
-			baseSourceRange: sourceLocation,
-			meaningfulInput: old?.scenarioSignificantInput ?? manual.input,
+			baseSourceRange: evidence.sourceRange,
+			baseCaseTitle: evidence.title,
+			meaningfulInput: old?.scenarioSignificantInput ?? manualInputs[caseDef.oldFullId] ?? null,
 			expectedResult: old?.expectedResult ?? 'passed',
 			originalRunnerAssertion: old?.importantAssertion ?? null,
-			normalizedAssertion: {
-				signature: caseDef.assertionWitnesses.join(';'),
-				matcherWitnesses: caseDef.assertionWitnesses,
-			},
-			assertionWitnesses: caseDef.assertionWitnesses,
-			errorBoundary: [...(old?.boundaryObservation ?? []), caseDef.boundary],
+			normalizedAssertions: evidence.assertions,
+			errorBoundary: [
+				...(old?.boundaryObservation ?? []),
+				caseDef.classification === 'concrete-regression' ? 'concrete-regression' : 'bounded pilot case',
+			],
 			classification: caseDef.classification ?? 'normative-specification',
 		};
 	});
 }
-
 export function buildPlan(before) {
 	return before.map(entry => {
 		const caseDef = PILOT_CASES.find(item => item.oldFullId === entry.oldFullId);
@@ -277,52 +359,56 @@ export function buildPlan(before) {
 
 export function parseAngularReport(report, command) {
 	const events = [];
-	for (const fileResult of report.testResults ?? []) {
+	for (const fileResult of report.testResults ?? [])
 		for (const assertion of fileResult.assertionResults ?? []) {
+			const file = rel(fileResult.name);
+			const evidence = caseEvidence(sourceText(file), file, assertion.title);
 			events.push({
 				eventId: `angular:${assertion.fullName}`,
 				runner: 'angular',
 				fullId: assertion.fullName,
-				file: rel(fileResult.name),
+				file,
 				status: assertion.status === 'passed' ? 'PASS' : 'FAIL',
-				title: assertion.title,
-				sourceRange: locateCaseInFile(rel(fileResult.name), assertion.title),
+				title: evidence.title,
+				sourceRange: evidence.sourceRange,
+				assertions: evidence.assertions,
 				command,
 				commandExit: report.success ? 0 : 1,
 			});
 		}
-	}
 	return events;
 }
-
 export function parseNodeTap(tap, command, file = 'scripts/performance/recorder.spec.test.mjs', commandExit = 0) {
 	const events = [];
 	for (const line of tap.split('\n')) {
 		const match = line.match(/^(ok|not ok) (\d+) - (.+)$/);
 		if (!match) continue;
 		const title = match[3];
+		const evidence = caseEvidence(sourceText(file), file, title);
 		events.push({
 			eventId: `node-tap:${match[2]}:${title}`,
 			runner: 'node-tap',
 			fullId: title,
 			file,
 			status: match[1] === 'ok' ? 'PASS' : 'FAIL',
-			title,
-			sourceRange: locateCaseInFile(file, title),
+			title: evidence.title,
+			sourceRange: evidence.sourceRange,
+			assertions: evidence.assertions,
 			command,
 			commandExit,
 		});
 	}
 	return events;
 }
-
 export function buildAfterEvidence(before, plan, events) {
 	return before.map(entry => {
 		const planned = plan.find(item => item.oldStableKey === entry.stableKey);
 		const final = planned?.plannedFinalCases?.[0];
-		const event = events.find(item => item.fullId === final?.fullId && item.file === final.file);
-		const caseDef = PILOT_CASES.find(item => item.oldFullId === entry.oldFullId);
-		if (!event) throw new Error(`actual runner event missing: ${final?.fullId}`);
+		const matches = events.filter(
+			item => item.runner === entry.runner && item.fullId === final?.fullId && item.file === final.file,
+		);
+		if (matches.length !== 1) throw new Error(`actual runner event is missing or ambiguous: ${final?.fullId}`);
+		const event = matches[0];
 		return {
 			oldEntryIndex: entry.oldEntryIndex,
 			oldStableKey: entry.stableKey,
@@ -331,8 +417,12 @@ export function buildAfterEvidence(before, plan, events) {
 			finalFile: final.file,
 			finalFullId: final.fullId,
 			finalSourceRange: event.sourceRange,
-			assertionSignature: caseDef.assertionWitnesses.join(';'),
-			assertionWitnesses: caseDef.assertionWitnesses,
+			finalCaseTitle: event.title,
+			baseAssertions: entry.normalizedAssertions,
+			finalAssertions: event.assertions,
+			assertionSemantics: sameAssertionSemantics(entry.normalizedAssertions, event.assertions)
+				? 'SUPPORTED_EQUAL'
+				: 'UNKNOWN/manual independent review required',
 			errorBoundary: entry.errorBoundary,
 			status: event.status,
 			runnerEvidence: {
@@ -342,26 +432,34 @@ export function buildAfterEvidence(before, plan, events) {
 				commandExit: event.commandExit,
 				fullId: event.fullId,
 				file: event.file,
+				title: event.title,
 				status: event.status,
 				sourceRange: event.sourceRange,
+				assertions: event.assertions,
 			},
 		};
 	});
 }
-
+function identityOf(event) {
+	return `${event.runner}\u0000${event.file}\u0000${event.fullId}`;
+}
+function rangesEqual(left, right) {
+	return (
+		left?.file === right?.file &&
+		left?.startLine === right?.startLine &&
+		left?.endLine === right?.endLine &&
+		left?.startOffset === right?.startOffset &&
+		left?.endOffset === right?.endOffset
+	);
+}
 export function verifyEvidence({before, plan, after, events, sourceRoot = REPO_ROOT, commandExits = []}) {
 	if (before.length !== 12 || plan.length !== 12 || after.length !== 12)
 		throw new Error('pilot evidence must contain exactly 12 old observations');
-	for (const item of before)
-		if (
-			!item.baseSourceRange ||
-			item.baseSourceRange.startLine <= 1 ||
-			item.baseSourceRange.endLine < item.baseSourceRange.startLine
-		)
-			throw new Error(`invalid base source range: ${item.oldFullId}`);
-	const stableKeys = before.map(item => item.stableKey);
-	if (new Set(stableKeys).size !== stableKeys.length) throw new Error('duplicate stable key');
+	if (new Set(before.map(item => item.stableKey)).size !== before.length) throw new Error('duplicate stable key');
 	if (new Set(after.map(item => item.finalFullId)).size !== after.length) throw new Error('duplicate final full ID');
+	const identities = new Map();
+	for (const event of events) identities.set(identityOf(event), (identities.get(identityOf(event)) ?? 0) + 1);
+	if ([...identities.values()].some(count => count !== 1)) throw new Error('runner identity is missing or duplicated');
 	if (new Set(events.map(item => item.eventId)).size !== events.length) throw new Error('duplicate runner event ID');
 	if (commandExits.some(item => item.exitCode !== 0)) throw new Error('whole-command exit is nonzero');
 	for (const item of after) {
@@ -371,32 +469,31 @@ export function verifyEvidence({before, plan, after, events, sourceRoot = REPO_R
 		if (matches.length !== 1) throw new Error(`runner event is missing or ambiguous: ${item.oldFullId}`);
 		const event = matches[0];
 		if (
+			event.runner !== item.runnerEvidence.runner ||
 			event.fullId !== item.finalFullId ||
 			event.file !== item.finalFile ||
 			event.status !== 'PASS' ||
 			event.commandExit !== 0
 		)
 			throw new Error(`runner event is missing, ambiguous, failed, or forged: ${item.oldFullId}`);
-		if (item.status !== 'PASS') throw new Error(`after status is not PASS: ${item.oldFullId}`);
-		if (
-			!item.finalSourceRange ||
-			item.finalSourceRange.startLine <= 1 ||
-			item.finalSourceRange.endLine < item.finalSourceRange.startLine
-		)
-			throw new Error(`invalid final source range: ${item.oldFullId}`);
-		const text = sourceText(item.finalFile, sourceRoot);
-		for (const witness of item.assertionWitnesses ?? [])
-			if (!text.includes(witness)) throw new Error(`dropped assertion witness ${witness}: ${item.oldFullId}`);
-		if (
-			!item.assertionSignature ||
-			item.assertionSignature.split(';').some(token => !(item.assertionWitnesses ?? []).includes(token))
-		)
-			throw new Error(`dropped matcher signature: ${item.oldFullId}`);
+		if (item.status !== 'PASS' || !rangesEqual(item.finalSourceRange, event.sourceRange))
+			throw new Error(`final source range is not the complete registered case: ${item.oldFullId}`);
+		const parsed = caseEvidence(
+			sourceText(item.finalFile, sourceRoot),
+			item.finalFile,
+			item.finalCaseTitle ?? item.runnerEvidence.title,
+		);
+		if (!rangesEqual(item.finalSourceRange, parsed.sourceRange))
+			throw new Error(`final source range is foreign or truncated: ${item.oldFullId}`);
+		if (!sameAssertionSemantics(item.finalAssertions ?? [], parsed.assertions))
+			throw new Error(`final assertions are not bound to the registered case: ${item.oldFullId}`);
+		if (!item.assertionSemantics) throw new Error(`missing assertion judgment: ${item.oldFullId}`);
 	}
 	return {
 		oldRows: before.length,
 		reconciled: after.length,
 		statuses: Object.groupBy(after, item => item.status),
+		assertionJudgments: Object.groupBy(after, item => item.assertionSemantics),
 		explicitOneToMany: after.filter(item => Array.isArray(item.finalFullIds) && item.finalFullIds.length > 1).length,
 	};
 }

@@ -1,8 +1,9 @@
 const sha = /^[a-f0-9]{40}$/;
 const text = value => typeof value === 'string' && value.trim() !== '';
-// Pages latest_stage is successful only when the documented Success name is paired with an allowlisted success status.
-const successfulStageStatuses = new Set(['success', 'successfully_deployed']);
-
+// Official schema: https://developers.cloudflare.com/api/resources/pages/subresources/projects/subresources/deployments/methods/list/
+// Retrieved 2026-09-22. The documented deployment stage uses name "deploy" and terminal status "success".
+export const CLOUDFLARE_PAGES_DEPLOYMENTS_SOURCE =
+	'https://developers.cloudflare.com/api/resources/pages/subresources/projects/subresources/deployments/methods/list/';
 function commitOf(deployment) {
 	return (
 		deployment?.deployment_trigger?.metadata?.commit_hash ??
@@ -13,12 +14,11 @@ function commitOf(deployment) {
 }
 function stageSucceeded(deployment) {
 	const stage = deployment?.latest_stage;
-	return stage?.name === 'Success' && successfulStageStatuses.has(stage?.status);
+	return stage?.name === 'deploy' && stage?.status === 'success';
 }
 function aliasesOf(deployment) {
 	return [deployment?.url, ...(Array.isArray(deployment?.aliases) ? deployment.aliases : [])].filter(text);
 }
-
 /** Pure, fail-closed selection of exactly one Pages preview deployment. */
 export function selectPreviewDeployment(payload, expected) {
 	const deployments = payload?.result;
@@ -59,7 +59,6 @@ export function selectPreviewDeployment(payload, expected) {
 		latestStage: deployment.latest_stage.name,
 	};
 }
-
 export function parseDeploymentsResponse(textBody) {
 	try {
 		return JSON.parse(textBody);

@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {parseDeploymentsResponse, selectPreviewDeployment} from './preview-deployment.mjs';
+import {
+	CLOUDFLARE_PAGES_DEPLOYMENTS_SOURCE,
+	parseDeploymentsResponse,
+	selectPreviewDeployment,
+} from './preview-deployment.mjs';
 
 const commitSha = 'a'.repeat(40);
 const expected = {
@@ -16,10 +20,14 @@ const deployment = {
 	branch: expected.branch,
 	environment: 'preview',
 	deployment_trigger: {metadata: {commit_hash: commitSha}},
-	latest_stage: {name: 'Success', status: 'success'},
+	latest_stage: {name: 'deploy', status: 'success'},
 };
 
-test('selector accepts exactly one successful matching preview deployment', () => {
+test('selector records and accepts the official Pages deployment stage contract', () => {
+	assert.equal(
+		CLOUDFLARE_PAGES_DEPLOYMENTS_SOURCE,
+		'https://developers.cloudflare.com/api/resources/pages/subresources/projects/subresources/deployments/methods/list/',
+	);
 	assert.deepEqual(selectPreviewDeployment({result: [deployment]}, expected), {
 		id: 'dep-1',
 		url: expected.actionUrl,
@@ -27,7 +35,7 @@ test('selector accepts exactly one successful matching preview deployment', () =
 		branch: expected.branch,
 		environment: 'preview',
 		commitSha,
-		latestStage: 'Success',
+		latestStage: 'deploy',
 	});
 });
 
@@ -36,12 +44,13 @@ for (const [name, result] of [
 	['ambiguous matches', [deployment, {...deployment, id: 'dep-2'}]],
 	['production environment', [{...deployment, environment: 'production'}]],
 	['mismatched branch', [{...deployment, branch: 'master'}]],
-	['failed stage', [{...deployment, latest_stage: {name: 'Failed', status: 'failure'}}]],
+	['failed stage', [{...deployment, latest_stage: {name: 'deploy', status: 'failure'}}]],
+	['invented success stage', [{...deployment, latest_stage: {name: 'Success', status: 'success'}}]],
 	[
 		'contradictory success name and failure status',
 		[{...deployment, latest_stage: {name: 'Success', status: 'failure'}}],
 	],
-	['missing stage status', [{...deployment, latest_stage: {name: 'Success'}}]],
+	['missing stage status', [{...deployment, latest_stage: {name: 'deploy'}}]],
 	['mismatched commit', [{...deployment, deployment_trigger: {metadata: {commit_hash: 'b'.repeat(40)}}}]],
 	['missing URL', [{...deployment, url: ''}]],
 	['malformed payload', [{...deployment, latest_stage: null}]],
@@ -49,5 +58,4 @@ for (const [name, result] of [
 	test(`selector fails closed for ${name}`, () => {
 		assert.throws(() => selectPreviewDeployment({result}, expected));
 	});
-
 test('parser rejects malformed API JSON', () => assert.throws(() => parseDeploymentsResponse('{not-json')));

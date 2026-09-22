@@ -11,25 +11,32 @@ const valid = verifyEvidence({before, plan, after, events: eventBundle.events, c
 const fixtures = JSON.parse(readFileSync(new URL('./negative-fixtures.json', import.meta.url), 'utf8'));
 const rejected = [];
 for (const fixture of fixtures) {
-	const mutatedBefore = structuredClone(before);
-	const mutatedPlan = structuredClone(plan);
 	const mutatedAfter = structuredClone(after);
 	const mutatedEvents = structuredClone(eventBundle.events);
 	if (fixture.mutation === 'missing-id') mutatedAfter[0].runnerEvidence.eventId = null;
 	if (fixture.mutation === 'duplicate-id')
 		mutatedAfter[1].runnerEvidence.eventId = mutatedAfter[0].runnerEvidence.eventId;
-	if (fixture.mutation === 'fake-source-range') mutatedAfter[0].finalSourceRange = {startLine: 1, endLine: 1};
-	if (fixture.mutation === 'dropped-matcher') mutatedAfter[0].assertionWitnesses = [];
+	if (fixture.mutation === 'fake-source-range')
+		mutatedAfter[0].finalSourceRange = {
+			file: mutatedAfter[0].finalFile,
+			startLine: 1,
+			endLine: 1,
+			startOffset: 0,
+			endOffset: 1,
+		};
+	if (fixture.mutation === 'dropped-matcher') mutatedAfter[0].finalAssertions = [];
 	if (fixture.mutation === 'forged-pass')
 		mutatedEvents.find(event => event.eventId === mutatedAfter[0].runnerEvidence.eventId).status = 'FAIL';
+	if (fixture.mutation === 'truncated-range')
+		mutatedAfter[1].finalSourceRange = {
+			...mutatedAfter[1].finalSourceRange,
+			endLine: mutatedAfter[1].finalSourceRange.startLine,
+			endOffset: mutatedAfter[1].finalSourceRange.startOffset + 1,
+		};
+	if (fixture.mutation === 'duplicate-identity')
+		mutatedEvents.push({...mutatedEvents[0], eventId: `${mutatedEvents[0].eventId}:duplicate`});
 	try {
-		verifyEvidence({
-			before: mutatedBefore,
-			plan: mutatedPlan,
-			after: mutatedAfter,
-			events: mutatedEvents,
-			commandExits: commands,
-		});
+		verifyEvidence({before, plan, after: mutatedAfter, events: mutatedEvents, commandExits: commands});
 	} catch {
 		rejected.push(fixture.name);
 	}
