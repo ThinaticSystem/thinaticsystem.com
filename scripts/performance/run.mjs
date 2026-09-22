@@ -20,14 +20,14 @@ import {captureSourceIdentity, captureBuildIdentity} from '../paired-identity.mj
 import {collectInitialAssets} from '../performance-check.mjs';
 import {evaluatePerformance} from './contract.mjs';
 
-const baselineSha = '33b4ef4e8d21276130127a61aede6f0a8e1c47cb';
+const baselineSha = '7a8352242951516a2380e8fc69c5fb902b0c0e5d';
 const schedule = ['baseline', 'candidate', 'candidate', 'baseline', 'candidate', 'baseline', 'baseline', 'candidate'];
 const calibrationSchedule = ['baseline', 'candidate', 'candidate', 'baseline'];
 const cwd = process.cwd();
-const root = resolve('.artifacts/performance-v2');
+const root = resolve('.artifacts/performance-v3');
 mkdirSync(root, {recursive: true});
 const directory = mkdtempSync(join(root, 'run-'));
-const baselineRoot = resolve(cwd, '..', `performance-v2-${directory.split('/').at(-1)}-baseline`);
+const baselineRoot = resolve(cwd, '..', `performance-v3-${directory.split('/').at(-1)}-baseline`);
 const json = (name, value) => writeFileSync(join(directory, name), JSON.stringify(value, null, 2) + '\n');
 const hash = path => createHash('sha256').update(readFileSync(path)).digest('hex');
 const git = args => execFileSync('git', args, {cwd, encoding: 'utf8', timeout: 60_000}).trim();
@@ -57,7 +57,7 @@ const observations = [],
 	calibration = [];
 const cleanupErrors = [];
 const result = {
-	schema: 'thinaticsystem/performance-run/v2',
+	schema: 'thinaticsystem/performance-run/v3',
 	directory,
 	verdict: 'INVALID_EVIDENCE',
 	cleanup: false,
@@ -105,19 +105,19 @@ async function command(name, executable, args, options = {}) {
 	}
 }
 
-console.log('Performance v2 evidence: ' + directory);
+console.log('Performance v3 evidence: ' + directory);
 try {
 	sourceBefore = captureSourceIdentity(cwd);
 	headBefore = git(['rev-parse', 'HEAD']);
 	json('source-before.json', sourceBefore);
 	if (process.version !== 'v' + readFileSync('.node-version', 'utf8').trim())
 		throw new Error('Candidate Node pin mismatch');
-	const policy = JSON.parse(readFileSync('test/performance-policy-v2.json', 'utf8'));
+	const policy = JSON.parse(readFileSync('test/performance-policy-v3.json', 'utf8'));
 	json('policy.json', policy);
 	json('identity.json', {
 		head: headBefore,
 		sourceSha256: sourceBefore.sha256,
-		policySha256: hash('test/performance-policy-v2.json'),
+		policySha256: hash('test/performance-policy-v3.json'),
 		node: process.version,
 		execPath: process.execPath,
 		host: hostname(),
