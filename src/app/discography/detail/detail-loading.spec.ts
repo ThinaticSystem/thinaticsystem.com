@@ -8,7 +8,7 @@ import DetailComponent from './detail.component';
 import {LoadingService} from '../../services/loading.service';
 import {environment} from '../../../environments/environment';
 
-describe('Detail content pending owns HTTP, not artwork events', () => {
+describe('Given discography detail loading owns an HTTP request', () => {
 	beforeEach(() => {
 		TestBed.configureTestingModule({
 			providers: [
@@ -22,8 +22,11 @@ describe('Detail content pending owns HTTP, not artwork events', () => {
 		TestBed.resetTestingModule();
 		vi.restoreAllMocks();
 	});
-	for (const artwork of [null, {url: '/synthetic-cover.png', alternativeText: 'Synthetic cover'}]) {
-		it(`settles successful content with ${artwork ? 'failed artwork' : 'absent artwork'}`, () => {
+	it.each(['absent artwork', 'failed artwork'])(
+		'When content succeeds with %s Then detail loading settles the content',
+		artworkKind => {
+			const artwork =
+				artworkKind === 'failed artwork' ? {url: '/synthetic-cover.png', alternativeText: 'Synthetic cover'} : null;
 			const fixture = TestBed.createComponent(DetailComponent);
 			fixture.detectChanges();
 			const http = TestBed.inject(HttpTestingController),
@@ -47,9 +50,9 @@ describe('Detail content pending owns HTTP, not artwork events', () => {
 			image.dispatchEvent(new Event('load'));
 			expect(loading.loading).toBe(true);
 			http.verify();
-		});
-	}
-	it('Given discography detail loading owns an HTTP request when the request settles or is superseded Then settles failed HTTP before its fallback navigation completes', async () => {
+		},
+	);
+	it('When settles failed HTTP before its fallback navigation completes', async () => {
 		vi.spyOn(console, 'error').mockImplementation(() => undefined);
 		const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 		const fixture = TestBed.createComponent(DetailComponent);
@@ -62,7 +65,7 @@ describe('Detail content pending owns HTTP, not artwork events', () => {
 		expect(console.error).toHaveBeenCalledOnce();
 		http.verify();
 	});
-	it('Given discography detail loading owns an HTTP request when the request settles or is superseded Then cancels outgoing HTTP without clearing a newer load', () => {
+	it('When cancels outgoing HTTP without clearing a newer load', () => {
 		const fixture = TestBed.createComponent(DetailComponent);
 		fixture.detectChanges();
 		const http = TestBed.inject(HttpTestingController);

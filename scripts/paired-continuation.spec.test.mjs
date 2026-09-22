@@ -11,7 +11,7 @@ import {
 } from './paired-baseline-control.mjs';
 import {captureSourceIdentity, captureBuildIdentity} from './paired-identity.mjs';
 const control = () => readHistoricalControl(controlSelection);
-test('Given a continuation receipt describes a paired measurement when the continuation is validated Then v2 retains parent and precisely two additional measured nodes', () => {
+test('Given a continuation receipt describes a paired measurement When the continuation is validated Then v2 retains parent and precisely two additional measured nodes', () => {
 	const current = control();
 	const old = JSON.parse(readFileSync('test/paired-baseline-debt.json'));
 	const expected = structuredClone(old.axe);
@@ -34,7 +34,7 @@ for (const [name, selection] of [
 	],
 ])
 	test('reject selection ' + name, () => assert.throws(() => readHistoricalControl(selection)));
-test('Given a continuation receipt describes a paired measurement when the continuation is validated Then runtime requires actual Node22, exact executable, Corepack, pnpm and lock', () => {
+test('Given a continuation receipt describes a paired measurement When the continuation is validated Then runtime requires actual Node22, exact executable, Corepack, pnpm and lock', () => {
 	const c = control();
 	const runtime = {
 		node: 'v22.23.2',
@@ -54,7 +54,7 @@ test('Given a continuation receipt describes a paired measurement when the conti
 	])
 		assert.ok(validateControlRuntime(c, {...runtime, [key]: value}).length, key);
 });
-test('Given a continuation receipt describes a paired measurement when the continuation is validated Then measurement rejects missing/wrong browser, axe, driver and Playwright', () => {
+test('Given a continuation receipt describes a paired measurement When the continuation is validated Then measurement rejects missing/wrong browser, axe, driver and Playwright', () => {
 	const c = control();
 	const evidence = {
 		browser: {version: c.measurement.chromium},
@@ -70,7 +70,7 @@ test('Given a continuation receipt describes a paired measurement when the conti
 	}
 	assert.ok(validateMeasurementControl(c, {...evidence, browser: {version: '141.0.0.0'}}).length);
 });
-test('Given a continuation receipt describes a paired measurement when the continuation is validated Then source identity covers tracked/untracked bytes, modes, additions/deletions; excludes generated', () => {
+test('Given a continuation receipt describes a paired measurement When the continuation is validated Then source identity covers tracked/untracked bytes, modes, additions/deletions; excludes generated', () => {
 	mkdirSync('.artifacts/paired-ci', {recursive: true});
 	const dir = mkdtempSync(resolve('.artifacts/paired-ci/identity-fixture-'));
 	const git = args => execFileSync('git', args, {cwd: dir, stdio: 'pipe'});
@@ -105,7 +105,7 @@ test('Given a continuation receipt describes a paired measurement when the conti
 		rmSync(dir, {recursive: true, force: true});
 	}
 });
-test('Given a continuation receipt describes a paired measurement when the continuation is validated Then build identity detects output bytes and missing index', () => {
+test('Given a continuation receipt describes a paired measurement When the continuation is validated Then build identity detects output bytes and missing index', () => {
 	const dir = mkdtempSync(resolve('.artifacts/paired-ci/build-identity-fixture-'));
 	try {
 		writeFileSync(join(dir, 'index.html'), 'fixture');
@@ -141,13 +141,18 @@ for (const [name, mutate] of Object.entries({
 		c.measurement.axe = '4.10.2';
 	},
 }))
-	test('content-addressed v2 rejects mutated ' + name, () => {
-		const changed = control();
-		mutate(changed);
-		const read = p => (p === controlSelection.path ? Buffer.from(JSON.stringify(changed)) : readFileSync(p));
-		assert.throws(() => readHistoricalControl(controlSelection, read), /content changed/);
-	});
-test('Given a continuation receipt describes a paired measurement when the continuation is validated Then parent and substrate bytes cannot be silently changed', () => {
+	test(
+		'Given a continuation receipt is content-addressed When the ' +
+			name +
+			' field is mutated Then validation rejects it',
+		() => {
+			const changed = control();
+			mutate(changed);
+			const read = p => (p === controlSelection.path ? Buffer.from(JSON.stringify(changed)) : readFileSync(p));
+			assert.throws(() => readHistoricalControl(controlSelection, read), /content changed/);
+		},
+	);
+test('Given a continuation receipt describes a paired measurement When the continuation is validated Then parent and substrate bytes cannot be silently changed', () => {
 	const c = control();
 	for (const target of [c.parent.path, ...Object.keys(c.inputHashes)])
 		assert.throws(() =>
@@ -155,7 +160,7 @@ test('Given a continuation receipt describes a paired measurement when the conti
 		);
 });
 
-test('Given a continuation receipt describes a paired measurement when the continuation is validated Then CI selects baseline before candidate, runs required local gates, and never ignores failure', () => {
+test('Given a continuation receipt describes a paired measurement When the continuation is validated Then CI selects baseline before candidate, runs required local gates, and never ignores failure', () => {
 	const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
 	const baseline = workflow.indexOf('node-version-file: .baseline-node-version');
 	const saved = workflow.indexOf('BASELINE_NODE_EXECUTABLE=');

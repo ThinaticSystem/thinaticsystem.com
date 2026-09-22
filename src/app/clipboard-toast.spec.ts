@@ -10,7 +10,7 @@ import HomeComponent from './index/index.component';
 import {NotificationService} from './services/notification.service';
 import {environment} from '../environments/environment';
 
-describe('Clipboard toast admission', () => {
+describe('Given clipboard feedback starts with no prior success', () => {
 	afterEach(() => {
 		TestBed.resetTestingModule();
 		vi.restoreAllMocks();
@@ -31,8 +31,9 @@ describe('Clipboard toast admission', () => {
 		expect(screen.queryByRole('button', {name: '通知を閉じる'})).toBeNull();
 	});
 
-	for (const key of ['{Enter}', ' ']) {
-		it('admits a toast only after successful home-copy activation with ' + key, async () => {
+	it.each(['{Enter}', ' '])(
+		'When the focused home-copy control is activated with %s Then it admits a toast only after a successful copy',
+		async key => {
 			const {fixture} = await render('<app-root /> <app-index />', {
 				imports: [AppComponent, HomeComponent],
 				providers: [provideHttpClient(), provideHttpClientTesting()],
@@ -62,8 +63,8 @@ describe('Clipboard toast admission', () => {
 			expect(document.activeElement).toBe(button);
 			await user.click(screen.getByRole('button', {name: '通知を閉じる'}));
 			expect(screen.queryByRole('button', {name: '通知を閉じる'})).toBeNull();
-		});
-	}
+		},
+	);
 
 	it('Given clipboard feedback starts with no prior success when the component starts or copy feedback changes Then expires success feedback without manual change detection and refreshes its owned timer', async () => {
 		const {fixture} = await render(AppComponent);

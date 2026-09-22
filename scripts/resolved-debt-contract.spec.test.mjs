@@ -46,7 +46,7 @@ const make = () => ({
 		],
 	},
 });
-test('Given a resolved-debt receipt claims a known regression when the receipt is validated Then accepts only the declared real passing regression projection', () =>
+test('Given a resolved-debt receipt claims a known regression When the receipt is validated Then accepts only the declared real passing regression projection', () =>
 	assert.deepEqual(validateResolvedDebtRun(make()), []));
 for (const [name, poison] of [
 	['missing resolution', r => delete r.manifest.resolvedCheck],
@@ -92,8 +92,11 @@ for (const [name, poison] of [
 		r => (r.report.testResults[0].assertionResults[0].fullName = {toString: null, valueOf: null}),
 	],
 ])
-	test('rejects ' + name, () => {
-		const value = make();
-		poison(value);
-		assert.ok(validateResolvedDebtRun(value).length > 0);
-	});
+	test(
+		'Given a resolved-debt receipt is malformed When validation receives ' + name + ' Then it rejects the receipt',
+		() => {
+			const value = make();
+			poison(value);
+			assert.ok(validateResolvedDebtRun(value).length > 0);
+		},
+	);

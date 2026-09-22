@@ -13,7 +13,7 @@ import {vi} from 'vitest';
 import {LoadingService} from './loading.service';
 import {NavigateService} from './navigate.service';
 
-describe('Delayed loading feedback', () => {
+describe('Given the loading feedback service receives content and router transitions', () => {
 	let loading: LoadingService;
 	let events: Subject<Event>;
 	const navigate = vi.fn<Router['navigate']>();
@@ -30,7 +30,7 @@ describe('Delayed loading feedback', () => {
 		vi.useRealTimers();
 	});
 
-	it('Given the loading feedback service receives content and router transitions when content or router work changes Then keeps explicit short content work invisible without changing pending truth', () => {
+	it('When keeps explicit short content work invisible without changing pending truth', () => {
 		expect(loading.loading).toBe(true);
 		expect(loading).toHaveProperty('feedbackVisible', false);
 		vi.advanceTimersByTime(199);
@@ -38,7 +38,7 @@ describe('Delayed loading feedback', () => {
 		vi.advanceTimersByTime(1_000);
 		expect(loading).toHaveProperty('feedbackVisible', false);
 	});
-	it('Given the loading feedback service receives content and router transitions when content or router work changes Then settles pending immediately but retains a just-shown interstitial for a gentle exit', () => {
+	it('When settles pending immediately but retains a just-shown interstitial for a gentle exit', () => {
 		vi.advanceTimersByTime(201);
 		expect(loading).toHaveProperty('feedbackVisible', true);
 		loading.loading = false;
@@ -52,7 +52,7 @@ describe('Delayed loading feedback', () => {
 		vi.advanceTimersByTime(1);
 		expect(loading).toHaveProperty('feedbackVisible', false);
 	});
-	it('Given the loading feedback service receives content and router transitions when content or router work changes Then keeps long work visibly pending and cancels an old exit when new work begins', () => {
+	it('When keeps long work visibly pending and cancels an old exit when new work begins', () => {
 		vi.advanceTimersByTime(5_000);
 		expect(loading).toHaveProperty('feedbackVisible', true);
 		loading.loading = false;
@@ -68,7 +68,7 @@ describe('Delayed loading feedback', () => {
 		expect(loading).toHaveProperty('feedbackVisible', false);
 		expect(vi.getTimerCount()).toBe(0);
 	});
-	it('Given the loading feedback service receives content and router transitions when content or router work changes Then does not postpone feedback on repeated true and cancels a completed generation', () => {
+	it('When does not postpone feedback on repeated true and cancels a completed generation', () => {
 		vi.advanceTimersByTime(100);
 		loading.loading = true;
 		vi.advanceTimersByTime(100);
@@ -81,7 +81,7 @@ describe('Delayed loading feedback', () => {
 		vi.advanceTimersByTime(1_000);
 		expect(loading).toHaveProperty('feedbackVisible', false);
 	});
-	it('Given the loading feedback service receives content and router transitions when content or router work changes Then starts feedback for native router navigation and releases cancellation/error', () => {
+	it('When starts feedback for native router navigation and releases cancellation/error', () => {
 		loading.loading = false;
 		events.next(new NavigationStart(1, '/about'));
 		expect(loading.loading).toBe(true);
@@ -95,7 +95,7 @@ describe('Delayed loading feedback', () => {
 		vi.advanceTimersByTime(420);
 		expect(loading).toHaveProperty('feedbackVisible', false);
 	});
-	it('Given the loading feedback service receives content and router transitions when content or router work changes Then ignores a superseded navigation cancellation after the newer start', () => {
+	it('When ignores a superseded navigation cancellation after the newer start', () => {
 		events.next(new NavigationStart(1, '/about'));
 		events.next(new NavigationStart(2, '/blog'));
 		events.next(new NavigationCancel(1, '/about', 'superseded', NavigationCancellationCode.SupersededByNewNavigation));
@@ -103,7 +103,7 @@ describe('Delayed loading feedback', () => {
 		vi.advanceTimersByTime(200);
 		expect(loading).toHaveProperty('feedbackVisible', true);
 	});
-	it('Given the loading feedback service receives content and router transitions when content or router work changes Then settles route-only work without clearing independently pending page content', () => {
+	it('When settles route-only work without clearing independently pending page content', () => {
 		loading.loading = false;
 		events.next(new NavigationStart(4, '/blog?page=2'));
 		events.next(new NavigationEnd(4, '/blog?page=2', '/blog?page=2'));
@@ -120,7 +120,7 @@ describe('Delayed loading feedback', () => {
 		vi.advanceTimersByTime(420);
 		expect(loading).toHaveProperty('feedbackVisible', false);
 	});
-	it('Given the loading feedback service receives content and router transitions when content or router work changes Then contains a rejected navigation promise after the Router emits its error', async () => {
+	it('When contains a rejected navigation promise after the Router emits its error', async () => {
 		loading.loading = false;
 		navigate.mockRejectedValueOnce(new Error('synthetic route failure'));
 		const result = TestBed.inject(NavigateService).go('/about');
@@ -131,15 +131,16 @@ describe('Delayed loading feedback', () => {
 		expect(loading.loading).toBe(false);
 		expect(loading).toHaveProperty('feedbackVisible', false);
 	});
-	it('Given the loading feedback service receives content and router transitions when content or router work changes Then releases timers and event subscription when the service owner is destroyed', () => {
+	it('When releases timers and event subscription when the service owner is destroyed', () => {
 		TestBed.resetTestingModule();
 		expect(vi.getTimerCount()).toBe(0);
 		events.next(new NavigationStart(3, '/blog'));
 		vi.advanceTimersByTime(1_000);
 		expect(loading).toHaveProperty('feedbackVisible', false);
 	});
-	for (const elapsedInMs of [200, 5_000]) {
-		it(`cleans up a shown interstitial and its timers on destroy at ${elapsedInMs}ms`, () => {
+	it.each([200, 5_000])(
+		'When a shown interstitial is destroyed at %sms Then its timers and presentation are released',
+		elapsedInMs => {
 			vi.advanceTimersByTime(elapsedInMs);
 			loading.loading = false;
 			expect(loading.feedbackVisible).toBe(true);
@@ -148,9 +149,9 @@ describe('Delayed loading feedback', () => {
 			vi.advanceTimersByTime(1_000);
 			expect(loading.feedbackVisible).toBe(false);
 			expect(loading.feedbackExiting).toBe(false);
-		});
-	}
-	it('Given the loading feedback service receives content and router transitions when content or router work changes Then does not let a stale content release terminate a newer owner or its presentation', () => {
+		},
+	);
+	it('When does not let a stale content release terminate a newer owner or its presentation', () => {
 		const staleRelease = loading.beginContentLoad();
 		vi.advanceTimersByTime(200);
 		const release = loading.beginContentLoad();
@@ -163,7 +164,7 @@ describe('Delayed loading feedback', () => {
 		vi.advanceTimersByTime(180);
 		expect(loading.feedbackVisible).toBe(false);
 	});
-	it('Given the loading feedback service receives content and router transitions when content or router work changes Then navigates immediately, rather than enqueueing a 300ms transition', async () => {
+	it('When navigates immediately, rather than enqueueing a 300ms transition', async () => {
 		const service = TestBed.inject(NavigateService);
 		service.go('/about');
 		expect(navigate).toHaveBeenCalledExactlyOnceWith(['/about']);

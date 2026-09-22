@@ -26,7 +26,7 @@ const raw = {
 	cleanup: true,
 	cleanupErrno: 0,
 };
-test('Given a budget run produces an evidence receipt when the run is recorded Then clean expected comparator FAIL remains usable data, not whole-job PASS', () =>
+test('Given a budget run produces an evidence receipt When the run is recorded Then clean expected comparator FAIL remains usable data, not whole-job PASS', () =>
 	assert.deepEqual(validateBudgetReceipt(receipt, raw, 1), []));
 for (const [key, value] of [
 	['status', 0],
@@ -52,11 +52,11 @@ for (const [key, value] of [
 	test('reject raw supervision ' + key, () =>
 		assert.ok(validateBudgetReceipt(receipt, {...raw, [key]: value}, 1).length),
 	);
-test('Given a budget run produces an evidence receipt when the run is recorded Then missing raw/owner receipt rejected', () => {
+test('Given a budget run produces an evidence receipt When the run is recorded Then missing raw/owner receipt rejected', () => {
 	assert.ok(validateBudgetReceipt(null, raw, 1).length);
 	assert.ok(validateBudgetReceipt(receipt, null, 1).length);
 });
-test('Given a budget run produces an evidence receipt when the run is recorded Then historical size plus timing plus requests remain distinct exact failures', () => {
+test('Given a budget run produces an evidence receipt When the run is recorded Then historical size plus timing plus requests remain distinct exact failures', () => {
 	const baseline = {
 		initial: {rawBytes: 1, gzipBytes: 1, brotliBytes: 1},
 		policy: {timing: {maxRelativeRegression: 0.2}},
@@ -80,7 +80,7 @@ test('Given a budget run produces an evidence receipt when the run is recorded T
 	assert.match(failures[1], /^Timing regression/);
 	assert.match(failures[2], /^Lazy-route resource regression/);
 });
-test('Given a budget run produces an evidence receipt when the run is recorded Then real CLI writes a new explicit failure on every invalid invocation; no stale PASS receipt', () => {
+test('Given a budget run produces an evidence receipt When the run is recorded Then real CLI writes a new explicit failure on every invalid invocation; no stale PASS receipt', () => {
 	const root = mkdtempSync(join(tmpdir(), 'functional-cli-'));
 	const cli = resolve('scripts/functional-budget.mjs');
 	try {

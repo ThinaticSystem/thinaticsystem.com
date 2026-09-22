@@ -13,8 +13,8 @@ const data: Blog = {
 	blogTags: [{id: 1, tag: 'fixture'}],
 	eyecatch: null,
 };
-describe('BlogCardComponent navigation', () => {
-	it('Given a blog card receives optional tag metadata when optional tag inputs are rendered Then [blog-card-nested-anchor] exposes independent article and tag links in keyboard order', async () => {
+describe('Given a blog card receives optional tag metadata', () => {
+	it('When [blog-card-nested-anchor] exposes independent article and tag links in keyboard order', async () => {
 		await render(BlogCardComponent, {componentInputs: {data}});
 		const article = screen.getByRole('link', {name: /記事の見出し/});
 		const tag = screen.getByRole('link', {name: 'fixture'});
@@ -27,7 +27,7 @@ describe('BlogCardComponent navigation', () => {
 		await user.tab();
 		expect(document.activeElement).toBe(tag);
 	});
-	it('Given a blog card receives optional tag metadata when optional tag inputs are rendered Then does not render an absent input and preserves a tag-free article destination', async () => {
+	it('When does not render an absent input and preserves a tag-free article destination', async () => {
 		const rendered = await render(BlogCardComponent);
 		expect(screen.queryAllByRole('link')).toHaveLength(0);
 		rendered.fixture.componentRef.setInput('data', {...data, id: 2, blogTags: []});
@@ -35,7 +35,7 @@ describe('BlogCardComponent navigation', () => {
 		expect(screen.getAllByRole('link')).toHaveLength(1);
 		expect(screen.getByRole('link', {name: /記事の見出し/}).getAttribute('href')).toBe('/blog/article/2');
 	});
-	it('Given a blog card receives optional tag metadata when optional tag inputs are rendered Then omits null, missing, empty and whitespace tag labels but preserves valid destinations', async () => {
+	it('When omits null, missing, empty and whitespace tag labels but preserves valid destinations', async () => {
 		await render(BlogCardComponent, {
 			componentInputs: {data: {...data, blogTags: [null, {tag: ''}, {tag: '  \t\n'}, {tag: 'C++ / A&B?#日本'}]}},
 		});

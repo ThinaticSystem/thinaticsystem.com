@@ -69,7 +69,7 @@ function fixture(side = 'candidate') {
 	});
 }
 
-test('Given a paired comparison receives baseline and candidate receipts when the comparison is evaluated Then accept complete candidate and precisely scoped historical control, not product PASS', () => {
+test('Given a paired comparison receives baseline and candidate receipts When the comparison is evaluated Then it accepts complete candidate and precisely scoped historical control, not product PASS', () => {
 	assert.deepEqual(validateAttempt(fixture()), []);
 	const base = fixture('baseline');
 	assert.deepEqual(validateAttempt(base), []);
@@ -113,12 +113,6 @@ const negatives = {
 	},
 	'repeat mismatch': f => {
 		f.evidence.repeatCount = 4;
-	},
-	'missing journey': f => {
-		f.evidence.runs[0].journeys.pop();
-	},
-	'duplicate journey': f => {
-		f.evidence.runs[0].journeys[1] = f.evidence.runs[0].journeys[0];
 	},
 	'missing timing': f => {
 		delete f.evidence.runs[0].journeys[0].elapsedInMs;
@@ -172,6 +166,16 @@ const negatives = {
 		f.receipt.status = 2;
 	},
 };
+test('Given a paired receipt is malformed When it omits a journey Then validation rejects the receipt', () => {
+	const f = fixture('baseline');
+	f.evidence.runs[0].journeys.pop();
+	assert.notEqual(validateAttempt(f).length, 0);
+});
+test('Given a paired receipt is malformed When it duplicates a journey Then validation rejects the receipt', () => {
+	const f = fixture('baseline');
+	f.evidence.runs[0].journeys[1] = f.evidence.runs[0].journeys[0];
+	assert.notEqual(validateAttempt(f).length, 0);
+});
 for (const [name, mutate] of Object.entries(negatives))
 	test(`reject ${name}`, () => {
 		const f = fixture();
@@ -216,7 +220,7 @@ for (const [name, mutate] of Object.entries({
 		assert.notEqual(validateAttempt(f).length, 0);
 	});
 
-test('Given a paired comparison receives baseline and candidate receipts when the comparison is evaluated Then aggregate requires all four rows and recomputes rather than trusting supplied medians', () => {
+test('Given a paired comparison receives baseline and candidate receipts When the comparison is evaluated Then aggregate requires all four rows and recomputes rather than trusting supplied medians', () => {
 	const rows = [100, 120, 130, 90].map(time => {
 		const e = fixture().evidence;
 		e.runs[0].journeys.forEach(j => {
@@ -229,7 +233,7 @@ test('Given a paired comparison receives baseline and candidate receipts when th
 	assert.throws(() => combineAttempts(rows.slice(0, 3)));
 });
 
-test('Given a paired comparison receives baseline and candidate receipts when the comparison is evaluated Then real child crash, timeout and missing executable cannot masquerade as known baseline', () => {
+test('Given a paired comparison starts a child process When it crashes, times out, or is missing Then the receipt cannot masquerade as a known baseline', () => {
 	for (const [exe, args, timeout] of [
 		[process.execPath, ['-e', 'process.exit(2)'], 2_000],
 		[process.execPath, ['-e', 'setInterval(()=>{},1000)'], 50],
@@ -248,7 +252,7 @@ test('Given a paired comparison receives baseline and candidate receipts when th
 	}
 });
 
-test('Given a paired comparison receives baseline and candidate receipts when the comparison is evaluated Then actual comparison CLI rejects regression in timing/initial/request/route and mismatched v4', () => {
+test('Given a paired comparison invokes the comparison CLI When timing, asset, request, route, or schema evidence changes Then it rejects the regression', () => {
 	mkdirSync('.artifacts/paired-ci', {recursive: true});
 	const dir = mkdtempSync(resolve('.artifacts/paired-ci/fixture-'));
 	try {
@@ -312,7 +316,7 @@ test('Given a paired comparison receives baseline and candidate receipts when th
 	}
 });
 
-test('Given a paired comparison receives baseline and candidate receipts when the comparison is evaluated Then standalone comparison rejects schema mixing in BOTH directions, retains v3/v3 and v4/v4', () => {
+test('Given a standalone comparison receives v3 and v4 evidence When the schema versions differ Then it rejects mixing and accepts matching versions', () => {
 	const dir = mkdtempSync(resolve('.artifacts/paired-ci/schema-fixture-'));
 	try {
 		writeFileSync(join(dir, 'index.html'), '<script src="app.js"></script>');
