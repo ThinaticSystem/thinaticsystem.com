@@ -4,8 +4,13 @@ import {validateResolvedDebtRun} from './resolved-debt-contract.mjs';
 const check = {
 	id: 'unsafe-html-content',
 	spec: 'src/app/pipes/sanitize-html.pipe.spec.ts',
-	suiteName: 'SanitizeHtmlPipe',
-	testNames: ['[unsafe-html-content] blocks scripts', 'ordinary HTML', 'events', 'unapproved iframe'],
+	suiteName: 'Given the sanitizer receives HTML from content input',
+	testNames: [
+		'When preserves ordinary non-executable HTML without marking it trusted',
+		'When [unsafe-html-content] removes executable scripts rather than trusting HTML',
+		'When does not retain event handlers or srcdoc HTML',
+		'When cannot bypass the dedicated player allowlist through generic HTML',
+	],
 };
 const make = () => ({
 	manifest: {schema: 'thinaticsystem-com/known-defects/v1', cases: [], resolvedCheck: structuredClone(check)},
@@ -54,6 +59,8 @@ for (const [name, poison] of [
 	['open debt', r => r.manifest.cases.push({id: 'unknown'})],
 	['wrong resolution ID', r => (r.manifest.resolvedCheck.id = 'unknown')],
 	['wrong source file', r => (r.manifest.resolvedCheck.spec = '../../secret')],
+	['wrong suite identity', r => (r.manifest.resolvedCheck.suiteName = 'SanitizeHtmlPipe')],
+	['wrong runner case identity', r => (r.manifest.resolvedCheck.testNames[0] = 'ordinary HTML')],
 	['undisclosed spec', r => r.openSpecs.push('src/known-defects/hidden.spec.ts')],
 	['failed discovery', r => (r.openSpecs = null)],
 	['nonzero exit', r => (r.status = 1)],
