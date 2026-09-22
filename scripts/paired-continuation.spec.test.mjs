@@ -11,7 +11,7 @@ import {
 } from './paired-baseline-control.mjs';
 import {captureSourceIdentity, captureBuildIdentity} from './paired-identity.mjs';
 const control = () => readHistoricalControl(controlSelection);
-test('v2 retains parent and precisely two additional measured nodes', () => {
+test('When the recorded scenario is exercised Then the contract demonstrates that v2 retains parent and precisely two additional measured nodes', () => {
 	const current = control();
 	const old = JSON.parse(readFileSync('test/paired-baseline-debt.json'));
 	const expected = structuredClone(old.axe);
@@ -34,7 +34,7 @@ for (const [name, selection] of [
 	],
 ])
 	test('reject selection ' + name, () => assert.throws(() => readHistoricalControl(selection)));
-test('runtime requires actual Node22, exact executable, Corepack, pnpm and lock', () => {
+test('When the recorded scenario is exercised Then the contract demonstrates that runtime requires actual Node22, exact executable, Corepack, pnpm and lock', () => {
 	const c = control();
 	const runtime = {
 		node: 'v22.23.2',
@@ -54,7 +54,7 @@ test('runtime requires actual Node22, exact executable, Corepack, pnpm and lock'
 	])
 		assert.ok(validateControlRuntime(c, {...runtime, [key]: value}).length, key);
 });
-test('measurement rejects missing/wrong browser, axe, driver and Playwright', () => {
+test('When the recorded scenario is exercised Then the contract demonstrates that measurement rejects missing/wrong browser, axe, driver and Playwright', () => {
 	const c = control();
 	const evidence = {
 		browser: {version: c.measurement.chromium},
@@ -70,7 +70,7 @@ test('measurement rejects missing/wrong browser, axe, driver and Playwright', ()
 	}
 	assert.ok(validateMeasurementControl(c, {...evidence, browser: {version: '141.0.0.0'}}).length);
 });
-test('source identity covers tracked/untracked bytes, modes, additions/deletions; excludes generated', () => {
+test('When the recorded scenario is exercised Then the contract demonstrates that source identity covers tracked/untracked bytes, modes, additions/deletions; excludes generated', () => {
 	mkdirSync('.artifacts/paired-ci', {recursive: true});
 	const dir = mkdtempSync(resolve('.artifacts/paired-ci/identity-fixture-'));
 	const git = args => execFileSync('git', args, {cwd: dir, stdio: 'pipe'});
@@ -105,7 +105,7 @@ test('source identity covers tracked/untracked bytes, modes, additions/deletions
 		rmSync(dir, {recursive: true, force: true});
 	}
 });
-test('build identity detects output bytes and missing index', () => {
+test('When the recorded scenario is exercised Then the contract demonstrates that build identity detects output bytes and missing index', () => {
 	const dir = mkdtempSync(resolve('.artifacts/paired-ci/build-identity-fixture-'));
 	try {
 		writeFileSync(join(dir, 'index.html'), 'fixture');
@@ -147,7 +147,7 @@ for (const [name, mutate] of Object.entries({
 		const read = p => (p === controlSelection.path ? Buffer.from(JSON.stringify(changed)) : readFileSync(p));
 		assert.throws(() => readHistoricalControl(controlSelection, read), /content changed/);
 	});
-test('parent and substrate bytes cannot be silently changed', () => {
+test('When the recorded scenario is exercised Then the contract demonstrates that parent and substrate bytes cannot be silently changed', () => {
 	const c = control();
 	for (const target of [c.parent.path, ...Object.keys(c.inputHashes)])
 		assert.throws(() =>
@@ -155,7 +155,7 @@ test('parent and substrate bytes cannot be silently changed', () => {
 		);
 });
 
-test('CI selects baseline before candidate, runs required local gates, and never ignores failure', () => {
+test('When the recorded scenario is exercised Then the contract demonstrates that CI selects baseline before candidate, runs required local gates, and never ignores failure', () => {
 	const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
 	const baseline = workflow.indexOf('node-version-file: .baseline-node-version');
 	const saved = workflow.indexOf('BASELINE_NODE_EXECUTABLE=');

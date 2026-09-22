@@ -26,7 +26,7 @@ const raw = {
 	cleanup: true,
 	cleanupErrno: 0,
 };
-test('clean expected comparator FAIL remains usable data, not whole-job PASS', () =>
+test('When the recorded scenario is exercised Then the contract demonstrates that clean expected comparator FAIL remains usable data, not whole-job PASS', () =>
 	assert.deepEqual(validateBudgetReceipt(receipt, raw, 1), []));
 for (const [key, value] of [
 	['status', 0],
@@ -52,11 +52,11 @@ for (const [key, value] of [
 	test('reject raw supervision ' + key, () =>
 		assert.ok(validateBudgetReceipt(receipt, {...raw, [key]: value}, 1).length),
 	);
-test('missing raw/owner receipt rejected', () => {
+test('When the recorded scenario is exercised Then the contract demonstrates that missing raw/owner receipt rejected', () => {
 	assert.ok(validateBudgetReceipt(null, raw, 1).length);
 	assert.ok(validateBudgetReceipt(receipt, null, 1).length);
 });
-test('historical size plus timing plus requests remain distinct exact failures', () => {
+test('When the recorded scenario is exercised Then the contract demonstrates that historical size plus timing plus requests remain distinct exact failures', () => {
 	const baseline = {
 		initial: {rawBytes: 1, gzipBytes: 1, brotliBytes: 1},
 		policy: {timing: {maxRelativeRegression: 0.2}},
@@ -80,7 +80,7 @@ test('historical size plus timing plus requests remain distinct exact failures',
 	assert.match(failures[1], /^Timing regression/);
 	assert.match(failures[2], /^Lazy-route resource regression/);
 });
-test('real CLI writes a new explicit failure on every invalid invocation; no stale PASS receipt', () => {
+test('When the recorded scenario is exercised Then the contract demonstrates that real CLI writes a new explicit failure on every invalid invocation; no stale PASS receipt', () => {
 	const root = mkdtempSync(join(tmpdir(), 'functional-cli-'));
 	const cli = resolve('scripts/functional-budget.mjs');
 	try {

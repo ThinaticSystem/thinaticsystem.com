@@ -9,7 +9,7 @@ const controlArgs = ['--baseline-control', controlSelection.path, '--baseline-co
 import {compileSupervisor, runOwnedCommand} from './paired-process.mjs';
 
 test(
-	'supervisor reaps worker-thread detached descendants on exit0, exit1, crash, timeout and cancel',
+	'When the recorded scenario is exercised Then the contract demonstrates that supervisor reaps worker-thread detached descendants on exit0, exit1, crash, timeout and cancel',
 	{timeout: 20_000},
 	async () => {
 		const {mkdtempSync, mkdirSync, writeFileSync, existsSync, rmSync, openSync, closeSync} = await import('node:fs');
@@ -100,137 +100,145 @@ test(
 	},
 );
 
-test('SIGTERM during registered worktree creation removes only that owned worktree', {timeout: 20_000}, async () => {
-	const {mkdtempSync, mkdirSync, writeFileSync, existsSync, rmSync} = await import('node:fs');
-	const {resolve, join, delimiter} = await import('node:path');
-	const {execFileSync} = await import('node:child_process');
-	const {setTimeout: delay} = await import('node:timers/promises');
-	mkdirSync('.artifacts/paired-ci', {recursive: true});
-	const temporary = mkdtempSync(resolve('.artifacts/paired-ci/cancel-probe-'));
-	const marker = join(temporary, 'registered');
-	const realGit = execFileSync('which', ['git'], {encoding: 'utf8'}).trim();
-	const before = execFileSync(realGit, ['worktree', 'list', '--porcelain'], {encoding: 'utf8'});
-	const shim = `#!${process.execPath}\nconst {spawnSync}=require('node:child_process');const fs=require('node:fs');const args=process.argv.slice(2);const add=args[0]==='worktree'&&args[1]==='add';if(add)args.splice(2,0,'--no-checkout');const r=spawnSync(${JSON.stringify(realGit)},args,{stdio:'inherit'});if(add&&r.status===0){fs.writeFileSync(${JSON.stringify(marker)},'registered');setTimeout(()=>process.exit(0),30000);}else process.exit(r.status??1);\n`;
-	writeFileSync(join(temporary, 'git'), shim, {mode: 0o755});
-	const child = spawn(process.execPath, ['scripts/paired-performance.mjs', ...controlArgs], {
-		env: {...process.env, PATH: temporary + delimiter + process.env.PATH},
-		stdio: ['ignore', 'pipe', 'pipe'],
-	});
-	let output = '';
-	let stderr = '';
-	child.stdout.on('data', data => {
-		output += data;
-	});
-	child.stderr.on('data', data => {
-		stderr += data;
-	});
-	const closed = once(child, 'close');
-	try {
-		for (let attempt = 0; attempt < 100 && !existsSync(marker); attempt += 1) await delay(50);
-		assert.ok(existsSync(marker), `Creation probe never reached registration: ${output} ${stderr}`);
-		child.kill('SIGTERM');
-		const [status, signal] = await closed;
-		assert.equal(status, 1);
-		assert.equal(signal, null);
-		const runPath = output.match(/Paired evidence: (.+)/)?.[1];
-		assert.ok(runPath);
-		const result = JSON.parse(readFileSync(join(runPath, 'result.json')));
-		assert.equal(result.sourceUnchanged, true);
-		assert.ok(JSON.parse(readFileSync(join(runPath, 'source-after.json'))).files.length > 0);
-		assert.equal(result.cleanup, true);
-		assert.equal(result.verdict, 'FAIL');
-		assert.deepEqual(result.attempts, []);
-		assert.equal(execFileSync(realGit, ['worktree', 'list', '--porcelain'], {encoding: 'utf8'}), before);
-		writeFileSync(
-			join(runPath, 'fixture-only.json'),
-			JSON.stringify({
-				purpose: 'Cancellation after real git registration, before checkout command completion',
-				status,
-				signal,
-			}),
-		);
-	} finally {
-		if (child.exitCode === null) child.kill('SIGTERM');
-		rmSync(temporary, {recursive: true, force: true});
-	}
-});
-
-test('real runner reaps detached orphan after failed install before cleanup:true', {timeout: 20_000}, async () => {
-	const {mkdtempSync, writeFileSync, existsSync, rmSync} = await import('node:fs');
-	const {resolve, join, delimiter} = await import('node:path');
-	const {execFileSync} = await import('node:child_process');
-	const {setTimeout: delay} = await import('node:timers/promises');
-	const dir = mkdtempSync(resolve('.artifacts/paired-ci/orphan-fixture-'));
-	const marker = join(dir, 'pid');
-	const before = execFileSync('git', ['worktree', 'list', '--porcelain'], {encoding: 'utf8'});
-	assert.ok(process.env.BASELINE_NODE_EXECUTABLE, 'Nix/setup-node baseline runtime required for process fixture');
-	symlinkSync(realpathSync(process.env.BASELINE_NODE_EXECUTABLE), join(dir, 'node'));
-	writeFileSync(
-		join(dir, 'corepack'),
-		'#!' +
-			process.execPath +
-			'\n' +
-			"if(process.argv[2]==='--version'){console.log('0.34.6');process.exit(0)}if(process.argv[2]==='pnpm'&&process.argv[3]==='--version'){console.log('9.10.0');process.exit(0)}if(process.argv[2]!=='pnpm'||process.argv[3]!=='install')throw Error('Unexpected fixture stage');" +
-			"const {spawn}=require('node:child_process');const fs=require('node:fs');const child=spawn(process.execPath,['-e','setTimeout(()=>{},15000)'],{detached:true,stdio:'ignore'});fs.writeFileSync(" +
-			JSON.stringify(marker) +
-			',String(child.pid));fs.writeFileSync(' +
-			JSON.stringify(marker + '.tmpdir') +
-			', process.env.TMPDIR);child.unref();process.exit(1);\n',
-		{mode: 0o755},
-	);
-	const child = spawn(process.execPath, ['scripts/paired-performance.mjs', ...controlArgs], {
-		env: {...process.env, BASELINE_NODE_EXECUTABLE: join(dir, 'node'), PATH: dir + delimiter + process.env.PATH},
-		stdio: ['ignore', 'pipe', 'pipe'],
-	});
-	let output = '';
-	let stderr = '';
-	let orphan = null;
-	child.stdout.on('data', d => {
-		output += d;
-	});
-	child.stderr.on('data', d => {
-		stderr += d;
-	});
-	const timer = setTimeout(() => child.kill('SIGTERM'), 10_000);
-	try {
-		const [status, signal] = await once(child, 'close');
-		assert.equal(status, 1, stderr);
-		assert.equal(signal, null);
-		assert.ok(existsSync(marker), 'Fixture did not reach failed install: ' + output + stderr);
-		orphan = Number(readFileSync(marker, 'utf8'));
-		const stageTemporary = readFileSync(marker + '.tmpdir', 'utf8');
-		assert.ok(
-			Buffer.byteLength(stageTemporary + '/org.chromium.Chromium.123456/SingletonSocket') < 108,
-			'Chromium socket must fit AF_UNIX',
-		);
-		assert.equal(existsSync(stageTemporary), false, 'Stage temporary directory must be removed after cleanup');
-		const run = output.match(/Paired evidence: (.+)/)?.[1];
-		assert.ok(run, output);
-		const result = JSON.parse(readFileSync(join(run, 'result.json')));
-		assert.equal(result.sourceUnchanged, true);
-		assert.ok(JSON.parse(readFileSync(join(run, 'source-after.json'))).files.length > 0);
-		writeFileSync(
-			join(run, 'fixture-only.json'),
-			JSON.stringify({purpose: 'orphan failed install regression', orphan}),
-		);
-		assert.equal(result.verdict, 'FAIL');
-		assert.equal(result.cleanup, true);
-		assert.equal(execFileSync('git', ['worktree', 'list', '--porcelain'], {encoding: 'utf8'}), before);
-		assert.equal(existsSync('/proc/' + orphan), false, 'Orphan must be terminated AND reaped before cleanup:true');
-	} finally {
-		clearTimeout(timer);
-		if (orphan) {
-			try {
-				process.kill(orphan, 'SIGKILL');
-			} catch {}
+test(
+	'When the recorded scenario is exercised Then the contract demonstrates that SIGTERM during registered worktree creation removes only that owned worktree',
+	{timeout: 20_000},
+	async () => {
+		const {mkdtempSync, mkdirSync, writeFileSync, existsSync, rmSync} = await import('node:fs');
+		const {resolve, join, delimiter} = await import('node:path');
+		const {execFileSync} = await import('node:child_process');
+		const {setTimeout: delay} = await import('node:timers/promises');
+		mkdirSync('.artifacts/paired-ci', {recursive: true});
+		const temporary = mkdtempSync(resolve('.artifacts/paired-ci/cancel-probe-'));
+		const marker = join(temporary, 'registered');
+		const realGit = execFileSync('which', ['git'], {encoding: 'utf8'}).trim();
+		const before = execFileSync(realGit, ['worktree', 'list', '--porcelain'], {encoding: 'utf8'});
+		const shim = `#!${process.execPath}\nconst {spawnSync}=require('node:child_process');const fs=require('node:fs');const args=process.argv.slice(2);const add=args[0]==='worktree'&&args[1]==='add';if(add)args.splice(2,0,'--no-checkout');const r=spawnSync(${JSON.stringify(realGit)},args,{stdio:'inherit'});if(add&&r.status===0){fs.writeFileSync(${JSON.stringify(marker)},'registered');setTimeout(()=>process.exit(0),30000);}else process.exit(r.status??1);\n`;
+		writeFileSync(join(temporary, 'git'), shim, {mode: 0o755});
+		const child = spawn(process.execPath, ['scripts/paired-performance.mjs', ...controlArgs], {
+			env: {...process.env, PATH: temporary + delimiter + process.env.PATH},
+			stdio: ['ignore', 'pipe', 'pipe'],
+		});
+		let output = '';
+		let stderr = '';
+		child.stdout.on('data', data => {
+			output += data;
+		});
+		child.stderr.on('data', data => {
+			stderr += data;
+		});
+		const closed = once(child, 'close');
+		try {
+			for (let attempt = 0; attempt < 100 && !existsSync(marker); attempt += 1) await delay(50);
+			assert.ok(existsSync(marker), `Creation probe never reached registration: ${output} ${stderr}`);
+			child.kill('SIGTERM');
+			const [status, signal] = await closed;
+			assert.equal(status, 1);
+			assert.equal(signal, null);
+			const runPath = output.match(/Paired evidence: (.+)/)?.[1];
+			assert.ok(runPath);
+			const result = JSON.parse(readFileSync(join(runPath, 'result.json')));
+			assert.equal(result.sourceUnchanged, true);
+			assert.ok(JSON.parse(readFileSync(join(runPath, 'source-after.json'))).files.length > 0);
+			assert.equal(result.cleanup, true);
+			assert.equal(result.verdict, 'FAIL');
+			assert.deepEqual(result.attempts, []);
+			assert.equal(execFileSync(realGit, ['worktree', 'list', '--porcelain'], {encoding: 'utf8'}), before);
+			writeFileSync(
+				join(runPath, 'fixture-only.json'),
+				JSON.stringify({
+					purpose: 'Cancellation after real git registration, before checkout command completion',
+					status,
+					signal,
+				}),
+			);
+		} finally {
+			if (child.exitCode === null) child.kill('SIGTERM');
+			rmSync(temporary, {recursive: true, force: true});
 		}
-		if (child.exitCode === null) child.kill('SIGTERM');
-		await delay(30);
-		rmSync(dir, {recursive: true, force: true});
-	}
-});
+	},
+);
 
-test('owner receipt absence, malformed data and unverified cleanup fail closed', async () => {
+test(
+	'When the recorded scenario is exercised Then the contract demonstrates that real runner reaps detached orphan after failed install before cleanup:true',
+	{timeout: 20_000},
+	async () => {
+		const {mkdtempSync, writeFileSync, existsSync, rmSync} = await import('node:fs');
+		const {resolve, join, delimiter} = await import('node:path');
+		const {execFileSync} = await import('node:child_process');
+		const {setTimeout: delay} = await import('node:timers/promises');
+		const dir = mkdtempSync(resolve('.artifacts/paired-ci/orphan-fixture-'));
+		const marker = join(dir, 'pid');
+		const before = execFileSync('git', ['worktree', 'list', '--porcelain'], {encoding: 'utf8'});
+		assert.ok(process.env.BASELINE_NODE_EXECUTABLE, 'Nix/setup-node baseline runtime required for process fixture');
+		symlinkSync(realpathSync(process.env.BASELINE_NODE_EXECUTABLE), join(dir, 'node'));
+		writeFileSync(
+			join(dir, 'corepack'),
+			'#!' +
+				process.execPath +
+				'\n' +
+				"if(process.argv[2]==='--version'){console.log('0.34.6');process.exit(0)}if(process.argv[2]==='pnpm'&&process.argv[3]==='--version'){console.log('9.10.0');process.exit(0)}if(process.argv[2]!=='pnpm'||process.argv[3]!=='install')throw Error('Unexpected fixture stage');" +
+				"const {spawn}=require('node:child_process');const fs=require('node:fs');const child=spawn(process.execPath,['-e','setTimeout(()=>{},15000)'],{detached:true,stdio:'ignore'});fs.writeFileSync(" +
+				JSON.stringify(marker) +
+				',String(child.pid));fs.writeFileSync(' +
+				JSON.stringify(marker + '.tmpdir') +
+				', process.env.TMPDIR);child.unref();process.exit(1);\n',
+			{mode: 0o755},
+		);
+		const child = spawn(process.execPath, ['scripts/paired-performance.mjs', ...controlArgs], {
+			env: {...process.env, BASELINE_NODE_EXECUTABLE: join(dir, 'node'), PATH: dir + delimiter + process.env.PATH},
+			stdio: ['ignore', 'pipe', 'pipe'],
+		});
+		let output = '';
+		let stderr = '';
+		let orphan = null;
+		child.stdout.on('data', d => {
+			output += d;
+		});
+		child.stderr.on('data', d => {
+			stderr += d;
+		});
+		const timer = setTimeout(() => child.kill('SIGTERM'), 10_000);
+		try {
+			const [status, signal] = await once(child, 'close');
+			assert.equal(status, 1, stderr);
+			assert.equal(signal, null);
+			assert.ok(existsSync(marker), 'Fixture did not reach failed install: ' + output + stderr);
+			orphan = Number(readFileSync(marker, 'utf8'));
+			const stageTemporary = readFileSync(marker + '.tmpdir', 'utf8');
+			assert.ok(
+				Buffer.byteLength(stageTemporary + '/org.chromium.Chromium.123456/SingletonSocket') < 108,
+				'Chromium socket must fit AF_UNIX',
+			);
+			assert.equal(existsSync(stageTemporary), false, 'Stage temporary directory must be removed after cleanup');
+			const run = output.match(/Paired evidence: (.+)/)?.[1];
+			assert.ok(run, output);
+			const result = JSON.parse(readFileSync(join(run, 'result.json')));
+			assert.equal(result.sourceUnchanged, true);
+			assert.ok(JSON.parse(readFileSync(join(run, 'source-after.json'))).files.length > 0);
+			writeFileSync(
+				join(run, 'fixture-only.json'),
+				JSON.stringify({purpose: 'orphan failed install regression', orphan}),
+			);
+			assert.equal(result.verdict, 'FAIL');
+			assert.equal(result.cleanup, true);
+			assert.equal(execFileSync('git', ['worktree', 'list', '--porcelain'], {encoding: 'utf8'}), before);
+			assert.equal(existsSync('/proc/' + orphan), false, 'Orphan must be terminated AND reaped before cleanup:true');
+		} finally {
+			clearTimeout(timer);
+			if (orphan) {
+				try {
+					process.kill(orphan, 'SIGKILL');
+				} catch {}
+			}
+			if (child.exitCode === null) child.kill('SIGTERM');
+			await delay(30);
+			rmSync(dir, {recursive: true, force: true});
+		}
+	},
+);
+
+test('When the recorded scenario is exercised Then the contract demonstrates that owner receipt absence, malformed data and unverified cleanup fail closed', async () => {
 	const {mkdtempSync, writeFileSync, rmSync, openSync, closeSync} = await import('node:fs');
 	const {resolve, join} = await import('node:path');
 	const dir = mkdtempSync(resolve('.artifacts/paired-ci/receipt-fixture-'));

@@ -46,7 +46,7 @@ const make = () => ({
 		],
 	},
 });
-test('accepts only the declared real passing regression projection', () =>
+test('When the recorded scenario is exercised Then the contract demonstrates that accepts only the declared real passing regression projection', () =>
 	assert.deepEqual(validateResolvedDebtRun(make()), []));
 for (const [name, poison] of [
 	['missing resolution', r => delete r.manifest.resolvedCheck],

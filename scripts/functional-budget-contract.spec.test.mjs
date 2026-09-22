@@ -74,7 +74,7 @@ function assertInvalid(result) {
 	assert.deepEqual(JSON.parse(JSON.stringify(result)), result);
 }
 
-test('equal approved limits remain coverage BLOCKED, never production PASS', () => {
+test('When the recorded scenario is exercised Then the contract demonstrates that equal approved limits remain coverage BLOCKED, never production PASS', () => {
 	const result = evaluate();
 	assert.equal(result.schema, 'thinaticsystem/functional-budget-result/v1');
 	assert.equal(result.valid, true);
@@ -222,7 +222,7 @@ for (const [label, times, expected] of [
 	});
 }
 
-test('fresh baseline uses the middle two of four unsorted times', () => {
+test('When the recorded scenario is exercised Then the contract demonstrates that fresh baseline uses the middle two of four unsorted times', () => {
 	const result = evaluate(({measurement}) => {
 		measurement.journeys[0].baseline.timesInMs = [1000, 80, 100, 1];
 		measurement.journeys[0].baseline.medianInMs = 1000;
@@ -231,7 +231,7 @@ test('fresh baseline uses the middle two of four unsorted times', () => {
 	assert.equal(result.timing.status, 'INCONCLUSIVE_OR_FAIL');
 });
 
-test('timing retains the prescribed (middle two sum)/2 rounding at equality', () => {
+test('When the recorded scenario is exercised Then the contract demonstrates that timing retains the prescribed (middle two sum)/2 rounding at equality', () => {
 	const result = evaluate(({measurement}) => {
 		measurement.journeys[0].baseline.timesInMs = [0.04, 0.01, 0.001, 0.03];
 		measurement.journeys[0].candidate.timesInMs = [0.024, 0.024, 0.024, 0.024];
@@ -240,7 +240,7 @@ test('timing retains the prescribed (middle two sum)/2 rounding at equality', ()
 	assert.equal(result.overall, 'BLOCKED');
 });
 
-test('supplied PASS aggregates cannot conceal failing raw observations', () => {
+test('When the recorded scenario is exercised Then the contract demonstrates that supplied PASS aggregates cannot conceal failing raw observations', () => {
 	const result = evaluate(({measurement}) => {
 		measurement.aggregate = {status: 'PASS'};
 		const journey = measurement.journeys[0];
@@ -256,7 +256,7 @@ test('supplied PASS aggregates cannot conceal failing raw observations', () => {
 	assert.equal(result.timing.status, 'INCONCLUSIVE_OR_FAIL');
 });
 
-test('all caps are conjunctive; independently report size, request and timing failures', () => {
+test('When the recorded scenario is exercised Then the contract demonstrates that all caps are conjunctive; independently report size, request and timing failures', () => {
 	const result = evaluate(inputs => {
 		for (const cap of assetCaps) cap.set(inputs, cap.limit(inputs) + 1);
 		for (const cap of routeCaps) cap.set(inputs, cap.limit(inputs) + 1);
@@ -270,7 +270,7 @@ test('all caps are conjunctive; independently report size, request and timing fa
 	assert.equal(result.overall, 'FAIL');
 });
 
-test('fresh baseline maxima, not first observation or supplied aggregates, set ceilings', () => {
+test('When the recorded scenario is exercised Then the contract demonstrates that fresh baseline maxima, not first observation or supplied aggregates, set ceilings', () => {
 	const result = evaluate(({measurement}) => {
 		const journey = measurement.journeys[0];
 		journey.baseline.requestCounts = [1, 2, 12, 3];
@@ -282,7 +282,7 @@ test('fresh baseline maxima, not first observation or supplied aggregates, set c
 	assert.equal(result.overall, 'BLOCKED');
 });
 
-test('policy caps still bind when fresh baseline maxima are higher', () => {
+test('When the recorded scenario is exercised Then the contract demonstrates that policy caps still bind when fresh baseline maxima are higher', () => {
 	const result = evaluate(({measurement}) => {
 		const journey = measurement.journeys[0];
 		journey.baseline.requestCounts[2] = 100;
@@ -535,7 +535,7 @@ for (const field of integerFields) {
 	}
 }
 
-test('no argument throws; malformed access is a validation result', () => {
+test('When the recorded scenario is exercised Then the contract demonstrates that no argument throws; malformed access is a validation result', () => {
 	assertInvalid(evaluateFunctionalBudget());
 	const {policy, measurement} = fixture();
 	Object.defineProperty(measurement, 'initial', {
@@ -546,7 +546,7 @@ test('no argument throws; malformed access is a validation result', () => {
 	assertInvalid(evaluateFunctionalBudget(policy, measurement));
 });
 
-test('does not mutate inputs, sort caller arrays, or alias returned coverage', () => {
+test('When the recorded scenario is exercised Then the contract demonstrates that does not mutate inputs, sort caller arrays, or alias returned coverage', () => {
 	const {policy, measurement} = fixture();
 	const before = structuredClone({policy, measurement});
 	function freeze(value) {
@@ -564,7 +564,7 @@ test('does not mutate inputs, sort caller arrays, or alias returned coverage', (
 	assert.deepEqual(evaluateFunctionalBudget(policy, measurement).coverage.missing, missing);
 });
 
-test('extra policy metadata does not alter the approved numeric contract', () => {
+test('When the recorded scenario is exercised Then the contract demonstrates that extra policy metadata does not alter the approved numeric contract', () => {
 	const result = evaluate(({policy}) => {
 		policy.approval = {approved: true};
 		policy.measurementBindings = {};
@@ -573,7 +573,7 @@ test('extra policy metadata does not alter the approved numeric contract', () =>
 	assert.equal(result.overall, 'BLOCKED');
 });
 
-test('very large finite positive timings produce finite JSON-safe results', () => {
+test('When the recorded scenario is exercised Then the contract demonstrates that very large finite positive timings produce finite JSON-safe results', () => {
 	const result = evaluate(({measurement}) => {
 		measurement.journeys[0].baseline.timesInMs = Array(4).fill(Number.MAX_VALUE);
 		measurement.journeys[0].candidate.timesInMs = Array(4).fill(Number.MAX_VALUE);
