@@ -1,8 +1,8 @@
 import {render, screen} from '@testing-library/angular';
 import {BlogCardComponent} from './blog-card.component';
 
-describe('BlogCardComponent regression witnesses', () => {
-	it('keeps tag navigation outside the article link after rendering a tagged card', async () => {
+describe('BlogCardComponent regression witnesses Given the owner is initialized', () => {
+	it('When the recorded scenario is exercised Then the contract demonstrates that keeps tag navigation outside the article link after rendering a tagged card', async () => {
 		await render(BlogCardComponent, {
 			componentInputs: {
 				data: {

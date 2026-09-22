@@ -41,14 +41,14 @@ class TestResizeObserver implements ResizeObserver {
 	}
 }
 
-describe('MediaEmbedComponent', () => {
+describe('MediaEmbedComponent Given the owner is initialized', () => {
 	beforeEach(() => {
 		currentWidth = 375;
 		observers.clear();
 		vi.stubGlobal('ResizeObserver', TestResizeObserver);
 	});
 	afterEach(() => vi.unstubAllGlobals());
-	it('[EMBED-R2] uses an explicit safe link below minimum width and removes a player when narrowed', async () => {
+	it('When the recorded scenario is exercised Then the contract demonstrates that [EMBED-R2] uses an explicit safe link below minimum width and removes a player when narrowed', async () => {
 		currentWidth = 199;
 		const rendered = await render(MediaEmbedComponent, {componentInputs: {html: youtube}});
 		expect(screen.queryByTitle('YouTubeで試聴')).toBeNull();
@@ -65,13 +65,13 @@ describe('MediaEmbedComponent', () => {
 		expect(screen.queryByTitle('YouTubeで試聴')).toBeNull();
 		expect(screen.getByRole('link', {name: 'YouTubeで開く'}).getAttribute('rel')).toBe('noopener noreferrer');
 	});
-	it('disconnects the owned resize observer when destroyed', async () => {
+	it('When the recorded scenario is exercised Then the contract demonstrates that disconnects the owned resize observer when destroyed', async () => {
 		const rendered = await render(MediaEmbedComponent, {componentInputs: {html: youtube}});
 		expect(observers.size).toBe(1);
 		rendered.fixture.destroy();
 		expect(observers.size).toBe(0);
 	});
-	it('[EMBED-TITLE-1] distinguishes different SoundCloud and YouTube media sharing the supplied Track title', async () => {
+	it('When the recorded scenario is exercised Then the contract demonstrates that [EMBED-TITLE-1] distinguishes different SoundCloud and YouTube media sharing the supplied Track title', async () => {
 		await render(
 			`
       <app-media-embed [html]="soundcloud" [title]="'Track'" />
@@ -116,7 +116,7 @@ describe('MediaEmbedComponent', () => {
 			}
 		},
 	);
-	it('owns the iframe security attributes rather than copying CMS markup', async () => {
+	it('When the recorded scenario is exercised Then the contract demonstrates that owns the iframe security attributes rather than copying CMS markup', async () => {
 		await render(MediaEmbedComponent, {
 			componentInputs: {
 				html: youtube.replace(
@@ -135,7 +135,7 @@ describe('MediaEmbedComponent', () => {
 		expect(frame.getAttribute('referrerpolicy')).toBe('strict-origin-when-cross-origin');
 		expect(frame.getAttribute('loading')).toBe('lazy');
 	});
-	it('replaces an approved player with a blocked message without retaining its old URL', async () => {
+	it('When the recorded scenario is exercised Then the contract demonstrates that replaces an approved player with a blocked message without retaining its old URL', async () => {
 		const rendered = await render(MediaEmbedComponent, {componentInputs: {html: youtube}});
 		expect(screen.getByTitle('YouTubeで試聴')).toBeTruthy();
 		rendered.fixture.componentRef.setInput('html', '<iframe src="https://evil.test/"></iframe>');
@@ -146,14 +146,14 @@ describe('MediaEmbedComponent', () => {
 		rendered.fixture.detectChanges();
 		expect(screen.queryByRole('status')).toBeNull();
 	});
-	it('escapes the visible title and does not turn it into markup', async () => {
+	it('When the recorded scenario is exercised Then the contract demonstrates that escapes the visible title and does not turn it into markup', async () => {
 		await render(MediaEmbedComponent, {componentInputs: {html: youtube, title: '<img onerror="unsafe()">'}});
 		expect(screen.getByTitle('<img onerror="unsafe()"> — YouTube').getAttribute('title')).toBe(
 			'<img onerror="unsafe()"> — YouTube',
 		);
 		expect(screen.queryByRole('img')).toBeNull();
 	});
-	it('changes provider with its own fixed sandbox and permission policy', async () => {
+	it('When the recorded scenario is exercised Then the contract demonstrates that changes provider with its own fixed sandbox and permission policy', async () => {
 		const rendered = await render(MediaEmbedComponent, {componentInputs: {html: youtube}});
 		rendered.fixture.componentRef.setInput(
 			'html',
