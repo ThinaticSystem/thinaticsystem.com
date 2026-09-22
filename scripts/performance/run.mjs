@@ -112,12 +112,12 @@ try {
 	json('source-before.json', sourceBefore);
 	if (process.version !== 'v' + readFileSync('.node-version', 'utf8').trim())
 		throw new Error('Candidate Node pin mismatch');
-	const policy = JSON.parse(readFileSync('test/performance-policy-v3.json', 'utf8'));
+	const policy = JSON.parse(readFileSync('scripts/performance/fixtures/performance-policy-v3.json', 'utf8'));
 	json('policy.json', policy);
 	json('identity.json', {
 		head: headBefore,
 		sourceSha256: sourceBefore.sha256,
-		policySha256: hash('test/performance-policy-v3.json'),
+		policySha256: hash('scripts/performance/fixtures/performance-policy-v3.json'),
 		node: process.version,
 		execPath: process.execPath,
 		host: hostname(),

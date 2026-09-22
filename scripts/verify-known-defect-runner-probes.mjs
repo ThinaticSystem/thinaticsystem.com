@@ -7,27 +7,27 @@ mkdirSync(probeRoot, {recursive: true});
 const probes = [
 	[
 		'assertion-failure',
-		'test/runner-probes/assertion-failure.test.mjs',
+		'scripts/known-defects/fixtures/assertion-failure.fixture.mjs',
 		{testName: 'actual assertion failure', origin: 'test', name: 'AssertionError'},
 	],
 	[
 		'test-typeerror',
-		'test/runner-probes/test-typeerror.test.mjs',
+		'scripts/known-defects/fixtures/test-typeerror.fixture.mjs',
 		{testName: 'actual TypeError in test body', origin: 'test', name: 'TypeError'},
 	],
 	[
 		'before-each-typeerror',
-		'test/runner-probes/before-each-typeerror.test.mjs',
+		'scripts/known-defects/fixtures/before-each-typeerror.fixture.mjs',
 		{testName: 'actual beforeEach failure', origin: 'beforeEach', name: 'TypeError'},
 	],
 	[
 		'after-each-typeerror',
-		'test/runner-probes/after-each-typeerror.test.mjs',
+		'scripts/known-defects/fixtures/after-each-typeerror.fixture.mjs',
 		{testName: 'actual afterEach failure', origin: 'afterEach', name: 'TypeError'},
 	],
 	[
 		'unhandled-typeerror',
-		'test/runner-probes/unhandled-typeerror.test.mjs',
+		'scripts/known-defects/fixtures/unhandled-typeerror.fixture.mjs',
 		{testName: 'actual unhandled asynchronous error', unhandled: true},
 	],
 ];
@@ -43,8 +43,8 @@ for (const [id, spec, expected] of probes) {
 			'vitest',
 			'run',
 			spec,
-			'--dir',
-			'test/runner-probes',
+			'--config',
+			'vitest.known-defects.config.mjs',
 			'--reporter=./scripts/known-defect-reporter.mjs',
 		],
 		{
