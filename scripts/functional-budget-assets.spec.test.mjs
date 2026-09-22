@@ -21,7 +21,7 @@ function fixture(run) {
 	}
 }
 const policy = {detailLogicalRoot: {selector: 'app-detail'}};
-test('When the recorded scenario is exercised Then the contract demonstrates that inventory counts every emitted JS/CSS file and initial compression separately', () =>
+test('Given the bundle inventory receives emitted assets when the inventory is built Then inventory counts every emitted JS/CSS file and initial compression separately', () =>
 	fixture(root => {
 		const r = collectBudgetAssets(root, policy);
 		assert.equal(r.initial.rawBytes, 51);
@@ -71,7 +71,7 @@ const boundary = {
 		packageMetadata: {name: 'fixture'},
 	},
 };
-test('When the recorded scenario is exercised Then the contract demonstrates that unchanged reviewed application inputs permit tooling-only changes', () => {
+test('Given the bundle inventory receives emitted assets when the inventory is built Then unchanged reviewed application inputs permit tooling-only changes', () => {
 	assert.deepEqual(validateApplicationBoundary(source, {name: 'fixture', scripts: {new: 'node script'}}, boundary), []);
 });
 for (const [name, edit] of [
@@ -88,6 +88,6 @@ for (const [name, edit] of [
 		edit(changed);
 		assert.ok(validateApplicationBoundary(changed, {name: 'fixture'}, boundary).length);
 	});
-test('When the recorded scenario is exercised Then the contract demonstrates that dependency metadata changes require review', () => {
+test('Given the bundle inventory receives emitted assets when the inventory is built Then dependency metadata changes require review', () => {
 	assert.ok(validateApplicationBoundary(source, {name: 'fixture', dependencies: {new: '1'}}, boundary).length);
 });

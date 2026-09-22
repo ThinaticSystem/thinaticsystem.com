@@ -23,7 +23,7 @@ const deployment = {
 	latest_stage: {name: 'deploy', status: 'success'},
 };
 
-test('When the recorded scenario is exercised Then the contract demonstrates that selector records and accepts the official Pages deployment stage contract', () => {
+test('Given a Pages deployment response contains candidate metadata when the API response is selected Then selector records and accepts the official Pages deployment stage contract', () => {
 	assert.equal(
 		CLOUDFLARE_PAGES_DEPLOYMENTS_SOURCE,
 		'https://developers.cloudflare.com/api/resources/pages/subresources/projects/subresources/deployments/methods/list/',
@@ -58,5 +58,5 @@ for (const [name, result] of [
 	test(`selector fails closed for ${name}`, () => {
 		assert.throws(() => selectPreviewDeployment({result}, expected));
 	});
-test('When the recorded scenario is exercised Then the contract demonstrates that parser rejects malformed API JSON', () =>
+test('Given a Pages deployment response contains candidate metadata when the API response is selected Then parser rejects malformed API JSON', () =>
 	assert.throws(() => parseDeploymentsResponse('{not-json')));
