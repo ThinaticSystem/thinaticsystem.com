@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -8,6 +9,7 @@ import {
 	buildRegistry,
 	loadBeforeTap,
 	loadObservationMap,
+	normalizedProjection,
 	verifyEvidence,
 	REPO_ROOT,
 	filesAtCommit,
@@ -204,6 +206,10 @@ writeFileSync(
 		2,
 	) + '\n',
 );
+const projectionText =
+	JSON.stringify({schema: 'pr83-v3-full-normalized-projection', entries: normalizedProjection(after)}, null, 2) + '\n';
+writeFileSync(join(runDir, 'normalized-projection.json'), projectionText);
+const projectionSha256 = createHash('sha256').update(projectionText).digest('hex');
 writeFileSync(
 	join(runDir, 'additional-cases.json'),
 	JSON.stringify({schema: 'pr83-v3-full-additional-cases', entries: additionalCases}, null, 2) + '\n',
@@ -226,6 +232,7 @@ console.log(
 				additionalCases: additionalCases.length,
 				preconditionWitnesses: preconditionWitnesses.length,
 			},
+			projectionSha256,
 			verification,
 		},
 		null,

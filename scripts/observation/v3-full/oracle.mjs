@@ -24,7 +24,7 @@ function registrationParts(node) {
 			.slice(1)
 			.reverse()
 			.find(argument => ts.isArrowFunction(argument) || ts.isFunctionExpression(argument));
-		if (callback) return {title: node.arguments[0], callback};
+		if (callback) return {title: node.arguments[0], callback, table: null};
 	}
 	if (
 		ts.isCallExpression(node.expression) &&
@@ -194,6 +194,29 @@ function tableBindings(sf, registration) {
 	visit(sf);
 	return result;
 }
+function rowBindingFor(item, actualTitle, fullId) {
+	const registrationRange = item.range;
+	const tableRange = item.tableRange ?? null;
+	const bindingRanges = item.bindingRanges ?? [item.range];
+	const rowInput = {ancestorTitles: item.ancestors, title: actualTitle, fullId};
+	const expectedResult = {runtimeTitle: fullId};
+	const rowKey = sha(
+		JSON.stringify({file: item.file, registrationRange, tableRange, bindingRanges, rowInput, expectedResult}),
+	);
+	return {
+		registrationRange,
+		tableRange,
+		callsiteRange: item.range,
+		bindingRanges,
+		tableExpression: item.tableExpression ?? null,
+		rowInput,
+		expectedResult,
+		rowKey,
+	};
+}
+function sameRowBinding(left, right) {
+	return JSON.stringify(left ?? null) === JSON.stringify(right ?? null);
+}
 function helperDefinition(sf, helperName) {
 	let result = null;
 	const visit = node => {
@@ -322,6 +345,9 @@ function registrations(text, file) {
 				title: literalText(titleNode),
 				titlePattern: titlePattern(sf, titleNode),
 				titleExpression: normalizedText(sf, titleNode),
+				tableExpression: parts.table ? normalizedText(sf, parts.table) : null,
+				tableRange: parts.table ? rangeOf(sf, parts.table, file) : null,
+				bindingRanges: sourceBindingRanges(sf, {node, range: rangeOf(sf, node, file)}),
 				ancestors,
 				range: rangeOf(sf, node, file),
 				assertions: assertionSignatures(sf, parts.callback),
@@ -593,25 +619,29 @@ function fileVariants(entry) {
 		].filter(Boolean),
 	);
 }
-function findBaseCase(entry, registry, priorSameTitle) {
+function findBaseCase(entry, registry) {
 	const title =
 		entry.runner === 'angular'
 			? entry.scenarioSignificantInput?.title
 			: (entry.scenarioSignificantInput?.title ?? entry.oldFullTestId);
-	let candidates = registry.filter(item => matchesTitle(item, title));
-	if (entry.runner === 'angular' && entry.ownerSource) {
-		const inOwner = candidates.filter(item => item.file === entry.ownerSource);
-		if (inOwner.length) candidates = inOwner;
-	}
-	if (entry.runner === 'angular' && entry.scenarioSignificantInput?.ancestorTitles?.length) {
-		const ancestors = entry.scenarioSignificantInput.ancestorTitles;
-		const withAncestors = candidates.filter(item => JSON.stringify(item.ancestors) === JSON.stringify(ancestors));
-		if (withAncestors.length) candidates = withAncestors;
-	}
-	if (!candidates.length)
-		throw new Error(`base registration not found for old index ${entry.oldEntryIndex ?? '?'}: ${entry.oldFullTestId}`);
-	const index = Math.max(0, priorSameTitle);
-	return candidates[index] ?? candidates[0];
+	if (entry.runner === 'angular' && typeof entry.ownerSource !== 'string')
+		throw new Error(`owner source is missing for old index ${entry.oldEntryIndex ?? '?'}`);
+	const candidates = registry.filter(
+		item =>
+			item.file === entry.ownerSource &&
+			JSON.stringify(item.ancestors) === JSON.stringify(entry.scenarioSignificantInput?.ancestorTitles ?? []) &&
+			matchesTitle(item, title),
+	);
+	if (candidates.length !== 1)
+		throw new Error(
+			`base registration is ${candidates.length === 0 ? 'missing' : 'ambiguous'} for old index ${entry.oldEntryIndex ?? '?'}: ${entry.oldFullTestId}`,
+		);
+	const found = candidates[0];
+	if (entry.runner === 'angular' && found.file !== entry.ownerSource)
+		throw new Error(`base registration owner mismatch for old index ${entry.oldEntryIndex ?? '?'}`);
+	if (entry.runner === 'angular' && [...found.ancestors, title].join(' ') !== entry.oldFullTestId)
+		throw new Error(`base full test ID does not match owner/ancestor/case for old index ${entry.oldEntryIndex ?? '?'}`);
+	return found;
 }
 function locateCurrentCase(event, registry, titleOccurrence) {
 	const candidates = registry.filter(item => matchesTitle(item, event.title));
@@ -639,13 +669,14 @@ export function buildBeforeEvidence(observationMap, baseRegistry, baseTap, baseN
 		const found =
 			entry.runner === 'node-tap'
 				? baseNodeSequence[runnerOrdinal - 1]
-				: findBaseCase({...entry, oldEntryIndex}, baseRegistry, prior);
+				: findBaseCase({...entry, oldEntryIndex}, baseRegistry);
 		if (!found)
 			throw new Error(`base source registration not found for old index ${oldEntryIndex}: ${entry.oldFullTestId}`);
 		if (entry.runner === 'node-tap' && found.tapTitle !== entry.oldFullTestId)
 			throw new Error(
 				`base TAP title mismatch at old index ${oldEntryIndex}: ${found.tapTitle} != ${entry.oldFullTestId}`,
 			);
+		const baseRowBinding = entry.runner === 'angular' ? rowBindingFor(found, title, entry.oldFullTestId) : null;
 		const fileOrdinal = fileCounts.get(found.file) ?? 0;
 		fileCounts.set(found.file, fileOrdinal + 1);
 		return {
@@ -664,6 +695,7 @@ export function buildBeforeEvidence(observationMap, baseRegistry, baseTap, baseN
 			baseRegistrationOrdinal: baseRegistry.filter(item => item.file === found.file).indexOf(found),
 			baseAncestors: found.ancestors,
 			baseCaseTitle: found.title,
+			baseRowBinding,
 			meaningfulInput: entry.scenarioSignificantInput ?? null,
 			expectedResult: entry.expectedResult,
 			originalRunnerAssertion: entry.importantAssertion ?? null,
@@ -677,17 +709,24 @@ export function buildBeforeEvidence(observationMap, baseRegistry, baseTap, baseN
 export function buildEvents(angularReport, nodeOutput, currentRegistry, commands) {
 	const events = [];
 	let angularOrdinal = 0;
-	const angularTitleCounts = new Map();
 	for (const fileResult of angularReport?.testResults ?? [])
 		for (const assertion of fileResult.assertionResults ?? []) {
 			const title = assertion.title;
-			const countKey = `angular\u0000${fileResult.name}\u0000${title}`;
-			const prior = angularTitleCounts.get(countKey) ?? 0;
-			angularTitleCounts.set(countKey, prior + 1);
 			const file = rel(fileResult.name);
-			const candidates = currentRegistry.filter(item => item.file === file && matchesTitle(item, title));
-			const item = candidates[prior] ?? candidates[0];
-			if (!item) throw new Error(`current Angular registration not found: ${file}:${title}`);
+			if (!Array.isArray(assertion.ancestorTitles))
+				throw new Error(`Angular report lacks ancestor identity: ${file}:${title}`);
+			const candidates = currentRegistry.filter(
+				item =>
+					item.file === file &&
+					JSON.stringify(item.ancestors) === JSON.stringify(assertion.ancestorTitles) &&
+					matchesTitle(item, title),
+			);
+			if (candidates.length !== 1)
+				throw new Error(
+					`current Angular registration is ${candidates.length === 0 ? 'missing' : 'ambiguous'}: ${file}:${assertion.fullName}`,
+				);
+			const item = candidates[0];
+			const rowBinding = rowBindingFor(item, title, assertion.fullName);
 			events.push({
 				eventId: `angular:${file}:${assertion.fullName}`,
 				runner: 'angular',
@@ -695,9 +734,11 @@ export function buildEvents(angularReport, nodeOutput, currentRegistry, commands
 				fullId: assertion.fullName,
 				status: assertion.status === 'passed' ? 'PASS' : 'FAIL',
 				title,
+				ancestorTitles: assertion.ancestorTitles,
 				runnerOrdinal: angularOrdinal++,
 				sourceRange: item.range,
 				caseOrdinal: currentRegistry.filter(candidate => candidate.file === file).indexOf(item),
+				rowBinding,
 				assertions: item.assertions,
 				helperEvidence: item.helperEvidence,
 				command: commands.angular.command,
@@ -724,7 +765,8 @@ export function buildEvents(angularReport, nodeOutput, currentRegistry, commands
 	return events;
 }
 export function buildMapping(before, events) {
-	const used = new Set();
+	const usedEventIds = new Set();
+	const usedIdentities = new Set();
 	const byOldTitle = new Map();
 	const after = [];
 	for (const entry of before) {
@@ -745,64 +787,44 @@ export function buildMapping(before, events) {
 					event =>
 						event.runner === 'node-tap' && event.file === entry.finalFileHint && event.fullId === entry.oldFullId,
 				);
-		} else if (pilot)
+		} else if (pilot) {
 			candidates = events.filter(
 				event => event.runner === entry.runner && event.file === pilot.file && event.fullId === pilot.fullId,
 			);
-		else
-			candidates = events.filter(
+		} else {
+			const finalFile = entry.proposedFile ?? entry.baseFile;
+			const sourceCandidates = events.filter(
 				event =>
-					event.runner === entry.runner && fileVariants(entry).has(event.file) && event.fullId === entry.oldFullId,
+					event.runner === entry.runner &&
+					event.file === finalFile &&
+					event.caseOrdinal === entry.baseRegistrationOrdinal,
 			);
-		if (!candidates.length && entry.runner !== 'node-tap' && entry.plannedFinalId) {
-			candidates = events.filter(
-				event =>
-					event.runner === entry.runner && fileVariants(entry).has(event.file) && event.fullId === entry.plannedFinalId,
-			);
-			const ordinalMatch = candidates.filter(event => event.runnerOrdinal === entry.runnerOrdinal);
-			if (ordinalMatch.length) candidates = ordinalMatch;
+			const exactRowTitle = entry.meaningfulInput?.title
+				? sourceCandidates.filter(event => event.title === entry.meaningfulInput.title)
+				: [];
+			candidates = exactRowTitle.length ? exactRowTitle : sourceCandidates;
+			if (candidates.length !== 1)
+				throw new Error(
+					`final Angular source/row binding is ${candidates.length === 0 ? 'missing' : 'ambiguous'} for old index ${entry.oldEntryIndex}: ${entry.oldFullId}`,
+				);
 		}
-		if (!candidates.length && entry.runner !== 'node-tap')
-			candidates = events.filter(
-				event =>
-					event.runner === entry.runner &&
-					fileVariants(entry).has(event.file) &&
-					event.runnerOrdinal === entry.runnerOrdinal,
-			);
-		if (!candidates.length && entry.runner !== 'node-tap')
-			candidates = events.filter(event => event.runner === entry.runner && event.runnerOrdinal === entry.runnerOrdinal);
-		if (!candidates.length && entry.runner !== 'node-tap' && entry.helperEvidence)
-			candidates = events.filter(
-				event =>
-					event.runner === entry.runner &&
-					fileVariants(entry).has(event.file) &&
-					event.caseOrdinal === entry.baseRegistrationOrdinal &&
-					event.helperEvidence,
-			);
 		if (!candidates.length) {
 			if (entry.runner === 'node-tap')
 				throw new Error(
 					`final Node reporter case not found for old index ${entry.oldEntryIndex}: ${entry.oldFullId} at ${entry.finalFileHint} file ordinal ${entry.fileOrdinal}`,
 				);
-			const prior = byOldTitle.get(`${entry.runner}\u0000${entry.oldFullId}`) ?? 0;
-			byOldTitle.set(`${entry.runner}\u0000${entry.oldFullId}`, prior + 1);
-			candidates = events.filter(
-				event =>
-					event.runner === entry.runner &&
-					fileVariants(entry).has(event.file) &&
-					sameAssertions(event.assertions, entry.baseAssertions),
-			);
-			candidates = candidates.filter(event => !used.has(identity(event)));
-			if (!candidates.length)
-				throw new Error(`final runner case not found for old index ${entry.oldEntryIndex}: ${entry.oldFullId}`);
+			throw new Error(`final runner case not found for old index ${entry.oldEntryIndex}: ${entry.oldFullId}`);
 		}
-		const unusedCandidates = candidates.filter(event => !used.has(identity(event)));
-		const reusedIdentity = candidates.length > 0 && unusedCandidates.length === 0;
-		candidates = unusedCandidates.length ? unusedCandidates : candidates;
-		if (!candidates.length)
-			throw new Error(`final runner case is ambiguous/used for old index ${entry.oldEntryIndex}: ${entry.oldFullId}`);
-		const event = candidates[0];
-		used.add(identity(event));
+		const unusedCandidates = candidates.filter(
+			event => !usedEventIds.has(event.eventId) && !usedIdentities.has(identity(event)),
+		);
+		if (unusedCandidates.length !== 1)
+			throw new Error(
+				`final runner case is ${unusedCandidates.length === 0 ? 'used' : 'ambiguous'} for old index ${entry.oldEntryIndex}: ${entry.oldFullId}`,
+			);
+		const event = unusedCandidates[0];
+		usedEventIds.add(event.eventId);
+		usedIdentities.add(identity(event));
 		const helperSupported =
 			entry.helperEvidence?.supported &&
 			event.helperEvidence?.supported &&
@@ -825,28 +847,26 @@ export function buildMapping(before, events) {
 			oldStableKey: entry.stableKey,
 			oldFullId: entry.oldFullId,
 			classification: pilot?.file.includes('.regression.') ? 'concrete-regression' : entry.classification,
-			mappingResolution: reusedIdentity
-				? 'reused-runtime-identity-manual-review'
-				: entry.runner === 'node-tap'
-					? 'source-file-line-column-reporter'
-					: fileVariants(entry).has(event.file)
-						? 'source-file-or-planned-id'
-						: 'runtime-ordinal-manual-review',
+			mappingResolution:
+				entry.runner === 'node-tap' ? 'source-file-line-column-reporter' : 'source-file-case-row-binding',
 			finalFile: event.file,
 			finalFullId: event.fullId,
 			finalSourceRange: event.sourceRange,
 			finalCaseOrdinal: event.caseOrdinal,
 			finalCaseTitle: event.title,
+			baseFile: entry.baseFile,
+			baseSourceRange: entry.baseSourceRange,
+			baseRegistrationOrdinal: entry.baseRegistrationOrdinal,
 			baseAssertions: entry.baseAssertions,
 			finalAssertions: event.assertions,
 			baseHelperEvidence: entry.helperEvidence,
 			finalHelperEvidence: event.helperEvidence,
+			baseRowBinding: entry.baseRowBinding,
+			finalRowBinding: event.rowBinding ?? null,
 			assertionSemantics: judgment,
-			manualReviewItem: reusedIdentity
-				? 'Duplicate source identity requires independent row-level reconciliation; not accepted mechanically.'
-				: judgment.startsWith('UNKNOWN')
-					? 'Compare exact source diff and preserved assertion/boundary semantics independently.'
-					: null,
+			manualReviewItem: judgment.startsWith('UNKNOWN')
+				? 'Compare exact source diff and preserved assertion/boundary semantics independently.'
+				: null,
 			errorBoundary: entry.errorBoundary,
 			status,
 			runnerEvidence: {
@@ -859,6 +879,7 @@ export function buildMapping(before, events) {
 				title: event.title,
 				status: event.status,
 				sourceRange: event.sourceRange,
+				rowBinding: event.rowBinding ?? null,
 				assertions: event.assertions,
 				helperEvidence: event.helperEvidence,
 				fileOrdinal: event.fileOrdinal ?? null,
@@ -868,7 +889,7 @@ export function buildMapping(before, events) {
 			},
 		});
 	}
-	return {after, mappedIdentities: used};
+	return {after, mappedIdentities: usedIdentities};
 }
 function rangesEqual(left, right) {
 	return (
@@ -893,16 +914,26 @@ export function verifyEvidence({before, after, events, commands, sourceRoot = RE
 	if (commands.angular.exitCode !== 0) throw new Error(`unexpected Angular command exit ${commands.angular.exitCode}`);
 	const identities = new Map();
 	for (const event of events) identities.set(identity(event), (identities.get(identity(event)) ?? 0) + 1);
+	const assignedEventIds = new Set();
+	for (const item of after) {
+		const eventId = item.runnerEvidence?.eventId;
+		if (typeof eventId !== 'string' || assignedEventIds.has(eventId))
+			throw new Error(`assigned actual event more than once: ${item.oldFullId}`);
+		assignedEventIds.add(eventId);
+	}
 	for (const item of after)
 		if ((identities.get(`${item.runnerEvidence.runner}\u0000${item.finalFile}\u0000${item.finalFullId}`) ?? 0) !== 1)
 			throw new Error(`missing or duplicate actual identity: ${item.oldFullId}`);
+	const rowBindingKeys = new Set();
 	for (const item of after) {
 		const event = events.find(candidate => candidate.eventId === item.runnerEvidence.eventId);
 		if (!event) throw new Error(`missing actual event: ${item.oldFullId}`);
 		if (
 			event.runner !== item.runnerEvidence.runner ||
 			event.file !== item.finalFile ||
-			event.fullId !== item.finalFullId
+			event.fullId !== item.finalFullId ||
+			item.runnerEvidence.file !== event.file ||
+			item.runnerEvidence.fullId !== event.fullId
 		)
 			throw new Error(`runner event identity does not match final case: ${item.oldFullId}`);
 		if (event.runner !== 'angular') {
@@ -923,6 +954,25 @@ export function verifyEvidence({before, after, events, commands, sourceRoot = RE
 			throw new Error(`foreign/truncated final source range: ${item.oldFullId}`);
 		if (!sameAssertions(item.finalAssertions ?? [], parsed.assertions))
 			throw new Error(`assertions are not bound to final case: ${item.oldFullId}`);
+		if (event.runner === 'angular') {
+			if (!item.baseRowBinding || !item.finalRowBinding || !event.rowBinding)
+				throw new Error(`Angular source row binding is missing: ${item.oldFullId}`);
+			if (
+				!sameRowBinding(item.finalRowBinding, event.rowBinding) ||
+				!sameRowBinding(item.runnerEvidence.rowBinding, event.rowBinding)
+			)
+				throw new Error(`Angular row binding was altered: ${item.oldFullId}`);
+			const expectedBinding = rowBindingFor(parsed, event.title, event.fullId);
+			if (!sameRowBinding(event.rowBinding, expectedBinding))
+				throw new Error(`Angular row binding is not source-derived: ${item.oldFullId}`);
+			const bindingKey = `${event.file}:${event.rowBinding.registrationRange.startOffset}:${event.rowBinding.registrationRange.endOffset}:${event.rowBinding.rowKey}`;
+			if (rowBindingKeys.has(bindingKey)) throw new Error(`Angular source row binding was reused: ${item.oldFullId}`);
+			rowBindingKeys.add(bindingKey);
+			const beforeEntry = before.find(candidate => candidate.oldEntryIndex === item.oldEntryIndex);
+			const pilot = pilotFinal(item.oldFullId);
+			if (!beforeEntry || ![beforeEntry.baseFile, beforeEntry.proposedFile, pilot?.file].includes(event.file))
+				throw new Error(`Angular event has foreign owner: ${item.oldFullId}`);
+		}
 		if (!sameHelperEvidence(item.finalHelperEvidence, parsed.helperEvidence))
 			throw new Error(`helper evidence is not bound to final case: ${item.oldFullId}`);
 		if (
@@ -968,10 +1018,44 @@ export function verifyEvidence({before, after, events, commands, sourceRoot = RE
 		identities: {planned: after.length, actualUnique: [...identities.values()].filter(count => count === 1).length},
 	};
 }
+export function normalizedProjection(after) {
+	return after.map(item => ({
+		oldEntryIndex: item.oldEntryIndex,
+		oldFullId: item.oldFullId,
+		baseFile: item.baseFile,
+		baseSourceRange: item.baseSourceRange,
+		baseRegistrationOrdinal: item.baseRegistrationOrdinal,
+		baseRowBinding: item.baseRowBinding ?? null,
+		finalFile: item.finalFile,
+		finalFullId: item.finalFullId,
+		finalSourceRange: item.finalSourceRange,
+		finalRowBinding: item.finalRowBinding ?? null,
+		eventIdentity: {
+			eventId: item.runnerEvidence.eventId,
+			runner: item.runnerEvidence.runner,
+			file: item.runnerEvidence.file,
+			fullId: item.runnerEvidence.fullId,
+		},
+		assertions: {base: item.baseAssertions, final: item.finalAssertions},
+		helperSemantics: {base: helperSemantic(item.baseHelperEvidence), final: helperSemantic(item.finalHelperEvidence)},
+		assertionSemantics: item.assertionSemantics,
+		status: item.status,
+	}));
+}
 export function loadObservationMap() {
 	return JSON.parse(readFileSync(BEFORE_MAP, 'utf8'));
 }
 export function loadBeforeTap() {
 	return readFileSync(BEFORE_TAP, 'utf8');
 }
-export {buildRegistry, filesAtCommit, fullId, identity, registrations, semanticKey, textAtCommit};
+export {
+	buildRegistry,
+	filesAtCommit,
+	fullId,
+	identity,
+	registrations,
+	semanticKey,
+	textAtCommit,
+	rowBindingFor,
+	sameRowBinding,
+};
