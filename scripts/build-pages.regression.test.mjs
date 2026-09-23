@@ -70,15 +70,31 @@ function assertCompiledPatronsEndpoint(bundles, expectedUrl, label) {
 	);
 }
 
-test('Given a candidate build receives configuration overrides then it rejects both Angular configuration spellings', () => {
-	assert.doesNotThrow(() => validateCandidateBuildConfiguration(['--verbose']));
-	for (const args of [
+test('Given the Pages host uses its exact production selector then candidate validation locks Angular to preview', () => {
+	assert.deepEqual(validateCandidateBuildConfiguration([]), []);
+	assert.deepEqual(validateCandidateBuildConfiguration(['--configuration=production']), []);
+	assert.deepEqual(validateCandidateBuildConfiguration(['--verbose']), ['--verbose']);
+});
+
+test('Given a candidate build receives any other configuration selector then it rejects ambiguous or competing inputs', () => {
+	const rejected = [
 		['-c', 'production'],
 		['-c=production'],
+		['-cproduction'],
 		['--configuration', 'production'],
-		['--configuration=production'],
-	]) {
-		assert.throws(() => validateCandidateBuildConfiguration(args), /locked preview configuration/);
+		['--configuration=preview'],
+		['--configuration=development'],
+		['--configuration=custom'],
+		['--configuration=production', '--configuration=production'],
+		['--configuration=production,preview'],
+		['--configuration=production,'],
+		['--configuration=production', '--verbose'],
+		['--configuration='],
+		['--configurationPreview'],
+		['-c', 'production', '--verbose'],
+	];
+	for (const args of rejected) {
+		assert.throws(() => validateCandidateBuildConfiguration(args), /locked preview configuration/, args.join(' '));
 	}
 });
 
@@ -233,7 +249,7 @@ test('Given candidate Pages output then an ordinary build runs then deployment f
 		CF_PAGES_BRANCH: 'chore/modernization-renovate',
 		CF_PAGES_COMMIT_SHA: headSha,
 	};
-	const candidateBuild = spawnSync(process.execPath, ['scripts/build-pages.mjs'], {
+	const candidateBuild = spawnSync('corepack', ['pnpm', 'build', '--configuration=production'], {
 		cwd: projectRoot,
 		env: candidateEnvironment,
 		encoding: 'utf8',
@@ -264,7 +280,7 @@ test('Given candidate Pages output then an ordinary build runs then deployment f
 	delete ordinaryEnvironment.CF_PAGES;
 	delete ordinaryEnvironment.CF_PAGES_BRANCH;
 	delete ordinaryEnvironment.CF_PAGES_COMMIT_SHA;
-	const ordinaryBuild = spawnSync(process.execPath, ['scripts/build-pages.mjs'], {
+	const ordinaryBuild = spawnSync('corepack', ['pnpm', 'build', '--configuration=production'], {
 		cwd: projectRoot,
 		env: ordinaryEnvironment,
 		encoding: 'utf8',
