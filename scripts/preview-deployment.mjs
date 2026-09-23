@@ -1,3 +1,4 @@
+import {CANDIDATE_BRANCH} from './build-pages.mjs';
 const sha = /^[a-f0-9]{40}$/;
 const text = value => typeof value === 'string' && value.trim() !== '';
 // Official schema: https://developers.cloudflare.com/api/resources/pages/subresources/projects/subresources/deployments/methods/list/
@@ -25,7 +26,7 @@ export function selectPreviewDeployment(payload, expected) {
 	if (!Array.isArray(deployments)) throw new Error('Pages deployments response has no result array');
 	if (
 		!sha.test(expected.commitSha) ||
-		expected.branch !== 'chore-modernization-renovate' ||
+		expected.branch !== CANDIDATE_BRANCH ||
 		expected.environment !== 'preview' ||
 		!text(expected.actionUrl)
 	)
