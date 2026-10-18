@@ -92,30 +92,7 @@ describe('Given the embed policy receives CMS media metadata', () => {
 	])('When the policy receives $scenario Then it returns null', ({value, expected}) => {
 		expect(admitPlayerUrl(value)).toBe(expected);
 	});
-	it.each([
-		{
-			provider: 'youtube',
-			hostname: 'www.youtube.com',
-			value: 'https://fixture-user:fixture-password@www.youtube.com/embed/EDfYEwWGhlg',
-		},
-		{
-			provider: 'spotify',
-			hostname: 'open.spotify.com',
-			value: 'https://fixture-user:fixture-password@open.spotify.com/embed/track/5OkcBpFUdMIVYpjc88RMC6',
-		},
-	])(
-		'When $provider has fixture credentials on its approved host Then URL parsing preserves the host and admission rejects user-info',
-		({provider, hostname, value}) => {
-			const parsed = new URL(value);
-			expect(parsed.hostname).toBe(hostname);
-			expect(parsed.username).toBe('fixture-user');
-			expect(parsed.password).toBe('fixture-password');
-			expect(admitPlayerUrl(value)).toBeNull();
-			parsed.username = '';
-			parsed.password = '';
-			expect(admitPlayerUrl(parsed.href)?.provider).toBe(provider);
-		},
-	);
+
 	it('When retains safe SoundCloud appearance but fixes autoplay off', () => {
 		const admitted = admitPlayerUrl(soundcloud + '&visual=true&color=%23ABCDEF&show_comments=false');
 		expect(admitted?.height).toBe(300);
@@ -210,4 +187,28 @@ describe('Given the embed policy receives CMS media metadata', () => {
 			media: {provider: 'youtube', src: youtube, height: null, watchUrl: 'https://www.youtube.com/watch?v=EDfYEwWGhlg'},
 		});
 	});
+	it.each([
+		{
+			provider: 'youtube',
+			hostname: 'www.youtube.com',
+			value: 'https://fixture-user:fixture-password@www.youtube.com/embed/EDfYEwWGhlg',
+		},
+		{
+			provider: 'spotify',
+			hostname: 'open.spotify.com',
+			value: 'https://fixture-user:fixture-password@open.spotify.com/embed/track/5OkcBpFUdMIVYpjc88RMC6',
+		},
+	])(
+		'When $provider has fixture credentials on its approved host Then URL parsing preserves the host and admission rejects user-info',
+		({provider, hostname, value}) => {
+			const parsed = new URL(value);
+			expect(parsed.hostname).toBe(hostname);
+			expect(parsed.username).toBe('fixture-user');
+			expect(parsed.password).toBe('fixture-password');
+			expect(admitPlayerUrl(value)).toBeNull();
+			parsed.username = '';
+			parsed.password = '';
+			expect(admitPlayerUrl(parsed.href)?.provider).toBe(provider);
+		},
+	);
 });
