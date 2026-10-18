@@ -1,3 +1,8 @@
+---
+description: "旧方式の性能予算コマンドと判定結果を説明する"
+tags: ["performance", "budget", "legacy"]
+---
+
 # 旧方式の性能予算
 
 `perf:budget`は、旧方式の`perf:paired`で取得した測定結果に、機能別のサイズ上限を適用するコマンド  
@@ -28,20 +33,11 @@ corepack pnpm run perf:budget --paired-run .artifacts/paired-ci/run-EXACT \
 上限は[`test/functional-budget-v1.json`](../test/functional-budget-v1.json)で管理する  
 初期表示、各操作、全出力をそれぞれ判定する
 
-| 対象 | 上限 |
-| --- | --- |
-| 初期JS/CSS | raw 458,752 B・gzip 131,072 B・Brotli 114,688 B |
-| ブログ一覧で追加するJS/CSS | 展開後20,480 B |
-| 記事で追加するJS/CSS | 展開後7,168 B |
-| 作品一覧で追加するJS/CSS | 展開後5,120 B |
-| 作品詳細コンポーネントのチャンク | 16,384 B |
-| 全出力JS/CSS | 819,200 B |
+数値上限、journey、資源分類、比較方式は[`test/functional-budget-v1.json`](../test/functional-budget-v1.json)と判定moduleを正本とする
+この文書では閾値や測定値を複製せず、各対象の適用範囲を説明する
 
-作品詳細の上限はコンポーネント単体に適用するもので、画面全体の読み込み量とは異なる  
-全出力は、同じ内容のファイルがあってもファイルごとに数える
-
-そのほかの操作、リクエスト数、リソースの件数には、設定済みの上限と測定した旧版の上限の両方を使う  
-時間はABBA・BAABで各版4回測った中央値を比較し、20%の条件で判定する
+作品詳細のchunk制約はcomponent単体に適用し、画面全体の読み込み量とは分けて扱う
+全出力は同じ内容のファイルがあっても、ファイルごとに数える
 
 ## 結果の読み方
 

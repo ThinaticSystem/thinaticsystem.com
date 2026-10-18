@@ -1,3 +1,8 @@
+---
+description: "Renovateによる依存更新の方針、互換性検査、運用を説明する"
+tags: ["dependencies", "renovate", "maintenance"]
+---
+
 # Renovateによる依存関係の更新
 
 依存パッケージの更新は、Renovateの更新PRをCIとレビューで確認してから採用する  
@@ -19,31 +24,27 @@ Appがセキュリティアラートを取得できる場合は、Renovateの脆
 
 | 更新対象 | 方針 |
 | --- | --- |
-| npm依存関係とpnpm | npm managerを使用し、integrityで固定したpnpmの`packageManager`も更新対象とする。通常のnpmリリースは7日待つ |
+| npm依存関係とpnpm | npm managerを使用し、integrityで固定したpnpmの`packageManager`も更新対象とする  通常のnpmリリースは7日待つ |
 | Angular関連パッケージ | framework・build・template-lintを同じグループにまとめ、major/minorはRenovate標準の規則で分ける |
 | TypeScript ESLint | Angularとは別グループにまとめる |
 | GitHub Actions | SHA digest固定を維持する |
-| 設定のvalidator | `.github/workflows/renovate-config.yml`内のバージョンを、対象を絞った正規表現で検出する。アプリの依存関係とは分けて管理する |
+| 設定のvalidator | `.github/workflows/renovate-config.yml`でversionを固定し、対象を絞った正規表現で検出する  アプリの依存関係とは分けて管理する |
 | lockfile maintenance | 毎月1日00:00–05:59 JSTを実施時間帯とし、Dashboardで承認する |
 | Nixのinput/lock | 更新前に承認し、マージ時にもレビューする |
 
 pnpmのpeer、engine、build-script、release-ageチェックを維持する  
 release-ageの除外設定は自動追加せず、グループ化した更新もfrozen installとテストで互換性を確認する
 
-## バージョンの互換性
+## 互換性の制約
 
-Renovateの更新範囲には、フレームワークや描画との互換性を保つための制限を設けている  
-フレームワークの変更時と定期的な依存関係の保守時に、次の条件を確認して見直す
+TypeScript・Vitest・KaTeXの更新上限は、インストール済みpackage metadataのpeer範囲から導出する
+`deps:check`で`renovate.json`の`[peer-derived]`ルールと照合し、変更時は`deps:sync`で既存ルールだけを書き換える
 
-| 依存関係 | 許可する範囲 | 制限を見直すときの確認 |
-| --- | --- | --- |
-| TypeScript | `>=6.0.0 <6.1.0` | Angularのcompiler/buildとTypeDocのpeer範囲 |
-| Vitest | `>=4.0.8 <5.0.0` | Angular buildのpeer範囲を確認し、テストランナーの契約テストを再実行する |
-| KaTeX | `>=0.16.0 <0.17.0` | ngx-markdownのpeer範囲と数式の描画 |
-| Tailwind | `>=3.0.0 <4.0.0` | 表示と性能の移行を別途完了する |
-| `@types/node` | `>=24.0.0 <25.0.0` | 実際の変更版で使う実行環境との一致 |
+TailwindとNodeの許可範囲は、人が決めた互換policyとして保持する
+変更時はframework/runtimeの設計と対応する契約テストを確認する
 
-制限によってセキュリティ修正が保留になる場合は、関係する依存パッケージの更新を調整して対処する
+手動のversion台帳は作らず、依存policyと正確な値は[`renovate.json`](../renovate.json)、`package.json`、lockfile、installed metadataを正本とする
+checkerはregistryへ問い合わせず、frozen install後のローカルmetadataだけを読む
 
 ### NodeとNixの更新
 
@@ -93,11 +94,8 @@ GitHubのデフォルトブランチは`master`で、Renovateは通常ここか�
 `Renovate configuration` workflowは、バージョンを固定した公式validatorで設定を検証する  
 Appの稼働確認は、上記の有効化手順で行う
 
-workflowで固定したバージョンを使い、次のコマンドで設定の検証を再現できる
-
-```sh
-npm_config_ignore_scripts=true npm exec --yes --package=renovate@44.103.7 -- renovate-config-validator --strict --no-global renovate.json
-```
+workflowのvalidator package versionと実行引数は`.github/workflows/renovate-config.yml`を正本とする
+同じworkflow commandを使って検証し、versionを文書へ複製しない
 
 依存関係の抽出を確認する場合は、隔離したコピーで同じRenovateバージョンを使い、
 `--platform=local --dry-run=extract`を指定する  

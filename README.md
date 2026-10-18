@@ -1,3 +1,8 @@
+---
+description: "サイトの概要と開発・検証・配信の入口を説明する"
+tags: ["site", "development", "verification"]
+---
+
 # ThinaticSystem.com
 
 ブログや音楽作品を公開する、しなちくシステムのWebサイト  

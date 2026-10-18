@@ -56,22 +56,22 @@
 			"dependencyDashboardApproval": true
 		},
 		{
-			"description": "Angular compiler/build and TypeDoc currently require TS 6.0; re-evaluate with their peer ranges.",
+			"description": "TypeScript compiler and documentation peer constraints define this cap. [peer-derived]",
 			"matchManagers": ["npm"],
 			"matchPackageNames": ["typescript"],
-			"allowedVersions": ">=6.0.0 <6.1.0"
+			"allowedVersions": ">=6.0.0 <6.1.0-0 >=4.8.4 <6.1.0"
 		},
 		{
-			"description": "Angular build currently supports Vitest 4; review its peer range before lifting.",
+			"description": "Angular build peer constraints define this cap. [peer-derived]",
 			"matchManagers": ["npm"],
 			"matchPackageNames": ["vitest"],
-			"allowedVersions": ">=4.0.8 <5.0.0"
+			"allowedVersions": ">=4.0.8 <5.0.0-0"
 		},
 		{
-			"description": "ngx-markdown currently requires KaTeX 0.16; re-evaluate its peer range before lifting.",
+			"description": "ngx-markdown peer constraints define this cap. [peer-derived]",
 			"matchManagers": ["npm"],
 			"matchPackageNames": ["katex"],
-			"allowedVersions": ">=0.16.0 <0.17.0"
+			"allowedVersions": ">=0.16.0 <0.19.0-0 <0.17.0-0"
 		},
 		{
 			"description": "Tailwind 4 migration remains a separate visual/performance task, not routine dependency maintenance.",

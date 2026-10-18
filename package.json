@@ -11,7 +11,7 @@
 		"typecheck": "corepack pnpm exec tsc -p tsconfig.spec.json --noEmit",
 		"test:known-defects": "node scripts/verify-known-defects.mjs",
 		"test:known-defects:contract": "node --test scripts/known-defect-probe-selection.spec.test.mjs && node scripts/verify-known-defects-fixtures.mjs && node scripts/verify-known-defect-runner-probes.mjs && node --test scripts/resolved-debt-contract.spec.test.mjs",
-		"docs:check": "typedoc --options typedoc.json",
+		"docs:check": "node scripts/document-policy.mjs check && typedoc --options typedoc.json",
 		"test:e2e": "corepack pnpm run test:browser-contract && EVIDENCE_OUTPUT=.artifacts/browser-smoke.json EVIDENCE_DIR=.artifacts/screenshots node scripts/browser-smoke.mjs",
 		"perf:check": "node scripts/performance-check.mjs",
 		"deploy:check": "node scripts/cloudflare-smoke.mjs",
@@ -30,7 +30,11 @@
 		"test:preview-smoke-contract": "node --test scripts/build-pages.regression.test.mjs scripts/preview-smoke-assets.spec.test.mjs scripts/preview-smoke-article.regression.test.mjs scripts/preview-smoke-shell.regression.test.mjs && node --test scripts/pages-patrons-proxy.spec.test.mjs",
 		"test:performance-policy": "node --test scripts/performance/policy-version.spec.test.mjs scripts/performance/policy-v3.regression.test.mjs scripts/performance/policy-v4.regression.test.mjs",
 		"test:observation-full": "node scripts/observation/v3-full/run.mjs",
-		"test:patrons-proxy-contract": "node --test scripts/pages-patrons-proxy.spec.test.mjs"
+		"test:patrons-proxy-contract": "node --test scripts/pages-patrons-proxy.spec.test.mjs",
+		"deps:check": "node scripts/dependency-policy.mjs check",
+		"deps:sync": "node scripts/dependency-policy.mjs sync",
+		"deps:report": "node scripts/dependency-policy.mjs report",
+		"deps:test": "node --test scripts/dependency-policy.spec.mjs"
 	},
 	"private": true,
 	"dependencies": {
@@ -73,6 +77,7 @@
 		"jsdom": "30.0.1",
 		"playwright": "1.63.0",
 		"postcss": "8.5.28",
+		"semver": "7.8.5",
 		"tailwindcss": "3.4.19",
 		"typedoc": "0.28.20",
 		"typescript": "6.0.3",

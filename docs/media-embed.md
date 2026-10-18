@@ -1,3 +1,8 @@
+---
+description: "作品ページの外部メディア埋め込みとURL検査の契約を説明する"
+tags: ["media", "security", "embed"]
+---
+
 # メディアの埋め込み
 
 CMSに登録された音楽・動画プレーヤーを、作品ページに表示する  
@@ -7,7 +12,7 @@ SoundCloud、Spotify、YouTubeに対応し、検証したURLをサイト側のif
 
 | サービス | 受け付けるURL | URLの扱い |
 | --- | --- | --- |
-| SoundCloud | `https://w.soundcloud.com/player/` | 内部の`url`は`https://api.soundcloud.com/tracks/<digits>`のみ。booleanの表示設定と6桁のcolorを再構築し、`auto_play=false`にする |
+| SoundCloud | `https://w.soundcloud.com/player/` | 内部の`url`は`https://api.soundcloud.com/tracks/<digits>`のみbooleanの表示設定と6桁のcolorを再構築し、`auto_play=false`にする |
 | Spotify | `https://open.spotify.com/embed/track/<22-character-id>` | `utm_source`は受け付けるが、出力URLには含めない |
 | YouTube | `https://www.youtube.com/embed/<11-character-id>`または同じ形式の`www.youtube-nocookie.com` | 入力で指定されたホストを維持し、クエリは付けない |
 

@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [master, develop, "chore/**"]
+    branches: [master, develop]
   pull_request:
     branches: [master, develop]
 
@@ -43,6 +43,8 @@ jobs:
           corepack pnpm install --frozen-lockfile --reporter=append-only
       - name: Typecheck
         run: corepack pnpm run typecheck
+      - name: Dependency policy
+        run: corepack pnpm run deps:check && corepack pnpm run deps:test
       - name: Performance policy version contract
         run: corepack pnpm run test:performance-policy
       - name: Preview delivery contract
@@ -111,6 +113,8 @@ jobs:
             .artifacts/paired-ci/
             .artifacts/performance-v2/
             .artifacts/performance-v3/
+            .artifacts/performance-v4/
+            .artifacts/performance-input-pr83-debobi-v1/
             .artifacts/performance-recorder/
             .artifacts/menu-motion/
             .artifacts/browser*.json

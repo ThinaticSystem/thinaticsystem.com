@@ -1,3 +1,8 @@
+---
+description: "アプリの画面、CMS、API、ビルドと配信の責務を説明する"
+tags: ["architecture", "application", "delivery"]
+---
+
 # アプリの構成
 
 ThinaticSystem.comは、CMSのコンテンツをブラウザーで表示するAngularアプリ  
@@ -20,7 +25,10 @@ ThinaticSystem.comは、CMSのコンテンツをブラウザーで表示するAn
   トップページは`/workers/patrons`へ問い合わせ、取得した支援者の名前を表示する  
   CMSの記事・作品取得とは別のAPIで、画面側は返された情報を使う
 
-APIのサーバー側の実装と配信設定は、このリポジトリには含まれていない
+公開APIのbackendは外部サービス
+Pages候補では`pages-patrons-proxy.mjs`が支援者APIだけを中継する
+build wrapperはcandidate限定のWorker出力を生成する
+本番Pages設定や共有CORS設定はこのリポジトリでは変更しない
 
 ページの入口は`src/app/app.routes.ts`、CMSの取得先は`cms.thinaticsystem.com`  
 CMSとの通信やMarkdownの変換処理は、各機能またはproviderに配置する
@@ -30,7 +38,8 @@ CMSとの通信やMarkdownの変換処理は、各機能またはproviderに配�
 ## ビルドと配信
 
 Angular application builderで、ブラウザー向けの静的ファイルを生成する  
-出力先は`dist/app/browser`。初期表示後の描画や画面遷移はブラウザー側で処理する
+出力先は`dist/app/browser`
+初期表示後の描画や画面遷移はブラウザー側で処理する
 
 配信時は、ページへの直接アクセスとAPIへのリクエストを区別する必要がある  
 `thinaticsystem.com/workers/*`を、SPAのHTMLへフォールバックさせない
@@ -64,27 +73,6 @@ entrypointは、公開を意図した次のコードに限定する
 - pipe
 - provider
 - service
-
-</details>
-
-<details>
-<summary>今回の移行に含めない構成</summary>
-
-今回の移行では、次の共通基盤を導入していない
-
-- ドメイン固有の巨大な抽象repository
-- 共通の状態管理基盤
-- monorepo
-
-次の機能や運用変更も、この移行とは別に扱う
-
-- SSR/SSG
-- RSS
-- CMS更新worker
-- Cloudflare本番設定の変更
-- 外部feed向けの先行設計
-
-将来追加する際も、ページの処理とAPIの役割を分けたまま実装する
 
 </details>
 

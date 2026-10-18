@@ -2,7 +2,7 @@ name: Renovate configuration
 
 on:
   push:
-    branches: [master, develop, "chore/**"]
+    branches: [master, develop]
     paths: ["renovate.json", ".github/workflows/renovate-config.yml"]
   pull_request:
     branches: [master, develop]
