@@ -35,7 +35,7 @@ export function intersectRanges(ranges, semverApi = semverDefault) {
 			.map(c => c.value)
 			.filter(Boolean)
 			.join(' ');
-		if (!candidate || semverApi.minVersion(candidate) === null) continue;
+		if (semverApi.minVersion(candidate) === null) continue;
 		normalized.push(semverApi.validRange(candidate));
 	}
 	const unique = [...new Set(normalized.filter(Boolean))];

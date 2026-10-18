@@ -44,6 +44,13 @@ describe('Given peer ranges, when their intersection is derived', () => {
 		assert.equal(semver.satisfies('3.0.0', range), false);
 	});
 
+	test('unconstrained ordinary peers retain the universal range', () => {
+		const range = intersectRanges(['*', '*']);
+
+		assert.equal(semver.satisfies('0.0.0', range), true);
+		assert.equal(semver.satisfies('99.0.0', range), true);
+	});
+
 	test('OR ranges retain only branches shared by all inputs', () => {
 		const range = intersectRanges(['1.x || 3.x', '>=2.0.0 <4.0.0']);
 
@@ -92,8 +99,11 @@ describe('Given declared pins and installed metadata, when compatibility is chec
 		});
 	}
 
-	test('equal ranges are equivalent but a wider cap is not', () => {
+	test('a present required peer defaults to its presence when compatibility is omitted', () => {
 		assert.equal(peerResolutionIsAcceptable(false, true), true);
+	});
+
+	test('equal ranges are equivalent but a wider cap is not', () => {
 		assert.equal(rangesEquivalent('>=1.0.0 <2.0.0', '>=1.0.0 <2.0.0'), true);
 		assert.equal(rangesEquivalent('>=1 <3', '>=1 <2'), false);
 	});
