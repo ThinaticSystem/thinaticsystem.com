@@ -425,3 +425,185 @@ describe('Dependency policy CLI/filesystem regressions', () => {
 		);
 	}
 });
+
+describe('Given F02-R1 selector variants, when the real CLI validates policy before writing', () => {
+	for (const separator of ['/', '\\/']) {
+		test(
+			'supported prefix separator ' +
+				JSON.stringify(separator) +
+				' keeps check/report/sync equivalent and byte-idempotent',
+			() => {
+				const root = createProject();
+				const configPath = path.join(root, 'renovate.json');
+				const config = readJson(configPath);
+				config.packageRules[0].matchPackageNames = ['/^@angular' + separator + '/'];
+				config.packageRules[1].matchPackageNames = ['/^@typescript-eslint' + separator + '/'];
+				fs.writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n');
+				const before = fs.readFileSync(configPath);
+
+				for (const command of ['check', 'report', 'sync']) {
+					const result = runCli(root, command);
+					assert.equal(result.status, 0, result.stderr);
+				}
+				const report = JSON.parse(runCli(root, 'report').stdout);
+				assert.deepEqual(report.groups[0].packages, config.packageRules[0].matchPackageNames);
+				const firstSync = fs.readFileSync(configPath);
+				assert.deepEqual(firstSync, before);
+				assert.equal(runCli(root, 'sync').status, 0);
+				assert.deepEqual(fs.readFileSync(configPath), firstSync);
+			},
+		);
+	}
+
+	for (const [label, selector, diagnostic] of [
+		['literal duplicate control', '@angular/core', /coverage mismatch/],
+		['brace glob', '@angular/{core,common}', /unsupported Renovate selector/],
+		['character class glob', '@angular/c[oa]re', /unsupported Renovate selector/],
+		['extglob', '@angular/@(core|common)', /unsupported Renovate selector/],
+		['nocase literal', '@ANGULAR/CORE', /unsupported Renovate selector/],
+	]) {
+		test(label + ' is rejected by check, report, sync and dry-run with all target bytes unchanged', () => {
+			const root = createProject();
+			const configPath = path.join(root, 'renovate.json');
+			const config = readJson(configPath);
+			config.packageRules.push({
+				groupName: 'Another Angular alias',
+				matchManagers: ['npm'],
+				matchPackageNames: [selector],
+			});
+			fs.writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n');
+			const before = fs.readFileSync(configPath);
+
+			for (const args of [['check'], ['report'], ['sync'], ['sync', '--dry-run']]) {
+				const result = runCli(root, ...args);
+
+				assert.equal(result.status, 1, args.join(' ') + ': ' + result.stdout + result.stderr);
+				assert.equal(result.signal, null);
+				assert.match(result.stderr, diagnostic);
+				assert.deepEqual(fs.readFileSync(configPath), before);
+			}
+		});
+	}
+
+	for (const selector of ['TypeScript', 'typescript{,}', '/^typescript/']) {
+		test('unsupported peer-derived selector ' + selector + ' fails before sync can change a target', () => {
+			const root = createProject();
+			const configPath = path.join(root, 'renovate.json');
+			const config = readJson(configPath);
+			config.packageRules.find(rule => rule.description === '[peer-derived] typescript').matchPackageNames = [selector];
+			fs.writeFileSync(configPath, JSON.stringify(config));
+			const before = fs.readFileSync(configPath);
+
+			for (const command of ['check', 'report', 'sync']) {
+				const result = runCli(root, command);
+				assert.equal(result.status, 1, result.stderr);
+				assert.match(result.stderr, /unsupported Renovate selector/);
+				assert.deepEqual(fs.readFileSync(configPath), before);
+			}
+		});
+	}
+});
+
+describe('Given npm and non-npm rule contexts, when the selector gate runs', () => {
+	for (const [label, context] of [
+		['implicit npm', {}],
+		['explicit npm manager', {matchManagers: ['npm']}],
+		['explicit npm datasource', {matchDatasources: ['npm']}],
+		['explicit npm manager and datasource', {matchManagers: ['npm'], matchDatasources: ['npm']}],
+	]) {
+		test(label + ' preserves ordinary family coverage and sync/check agreement', () => {
+			const root = createProject();
+			const configPath = path.join(root, 'renovate.json');
+			const config = readJson(configPath);
+			Object.assign(config.packageRules[0], context);
+			fs.writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n');
+
+			for (const command of ['check', 'report', 'sync']) {
+				const result = runCli(root, command);
+				assert.equal(result.status, 0, result.stderr);
+			}
+		});
+	}
+
+	test('Nix-only rules retain their separate selector universe without polluting npm membership', () => {
+		const root = createProject();
+		const configPath = path.join(root, 'renovate.json');
+		const config = readJson(configPath);
+		config.packageRules.push({
+			groupName: 'Nix selector universe',
+			matchManagers: ['nix'],
+			matchPackageNames: ['*', '@ANGULAR/CORE'],
+		});
+		fs.writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n');
+
+		for (const command of ['check', 'report', 'sync']) {
+			const result = runCli(root, command);
+			assert.equal(result.status, 0, result.stderr);
+		}
+	});
+
+	for (const [label, rule, diagnostic] of [
+		[
+			'mixed manager',
+			{groupName: 'Alias', matchManagers: ['npm', 'nix'], matchPackageNames: ['provider']},
+			/manager\/datasource context/,
+		],
+		[
+			'mixed datasource',
+			{groupName: 'Alias', matchDatasources: ['npm', 'docker'], matchPackageNames: ['provider']},
+			/manager\/datasource context/,
+		],
+		[
+			'unknown condition',
+			{groupName: 'Alias', matchPackageNames: ['provider'], matchDepTypes: ['dependencies']},
+			/unsupported npm group condition/,
+		],
+		['non-family duplicate', {groupName: 'Alias', matchPackageNames: ['unrelated']}, /duplicate membership/],
+		[
+			'duplicate canonical group with a non-family selector',
+			{groupName: 'Angular framework and tooling', matchPackageNames: ['provider']},
+			/exactly one Renovate group rule/,
+		],
+	]) {
+		test(label + ' fails closed in check/report/sync without writing', () => {
+			const root = createProject();
+			const configPath = path.join(root, 'renovate.json');
+			const config = readJson(configPath);
+			config.packageRules.push(rule);
+			const pkg = readJson(path.join(root, 'package.json'));
+			pkg.dependencies.unrelated = '1.0.0';
+			fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify(pkg));
+			makeDirectory(root, 'node_modules/unrelated');
+			fs.writeFileSync(
+				path.join(root, 'node_modules/unrelated/package.json'),
+				JSON.stringify({name: 'unrelated', version: '1.0.0'}),
+			);
+			fs.writeFileSync(configPath, JSON.stringify(config));
+			const before = fs.readFileSync(configPath);
+
+			for (const command of ['check', 'report', 'sync']) {
+				const result = runCli(root, command);
+				assert.equal(result.status, 1, result.stderr);
+				assert.match(result.stderr, diagnostic);
+				assert.deepEqual(fs.readFileSync(configPath), before);
+			}
+		});
+	}
+
+	test('an approved family prefix is still not a peer-derived literal identity', () => {
+		const root = createProject();
+		const configPath = path.join(root, 'renovate.json');
+		const config = readJson(configPath);
+		config.packageRules.find(rule => rule.description === '[peer-derived] typescript').matchPackageNames = [
+			'/^@angular//',
+		];
+		fs.writeFileSync(configPath, JSON.stringify(config));
+		const before = fs.readFileSync(configPath);
+
+		const result = runCli(root, 'sync');
+
+		assert.equal(result.status, 1);
+		assert.match(result.stderr, /must select one supported literal package/);
+		assert.deepEqual(fs.readFileSync(configPath), before);
+	});
+});

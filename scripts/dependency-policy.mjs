@@ -64,33 +64,46 @@ function packageMetadataFrom(fromDirectory, name) {
 		if (path.dirname(directory) === directory) return null;
 	}
 }
-function literal(selector) {
-	if (typeof selector !== 'string' || !selector) fail(`unsupported Renovate selector: ${selector}`);
-	const allowedPatterns = new Set([
-		'/^@angular//',
-		'/^@angular-devkit//',
-		'/^@schematics//',
-		'/^@angular-eslint//',
-		'/^@typescript-eslint//',
-		String.raw`/^@angular\//`,
-		String.raw`/^@angular-devkit\//`,
-		String.raw`/^@schematics\//`,
-		String.raw`/^@angular-eslint\//`,
-		String.raw`/^@typescript-eslint\//`,
-	]);
-	if (selector.startsWith('/')) {
-		if (!allowedPatterns.has(selector)) fail(`unsupported Renovate selector: ${selector}`);
-		return selector;
-	}
-	if (/[*?!]/.test(selector)) fail(`unsupported Renovate selector: ${selector}`);
-	return selector;
+// NOTE: This is a conservative npm-name grammar, not Renovate's general glob engine.
+const npmPackageLiteral = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/;
+const prefixSelectors = new Map(
+	['angular', 'angular-devkit', 'schematics', 'angular-eslint', 'typescript-eslint'].flatMap(scope => {
+		const prefix = '@' + scope + '/';
+		return [
+			['/^' + prefix + '/', prefix],
+			['/^@' + scope + String.raw`\//`, prefix],
+		];
+	}),
+);
+function isSupportedPackageName(name) {
+	return (
+		typeof name === 'string' &&
+		name.length <= 214 &&
+		npmPackageLiteral.exec(name)?.[0] === name &&
+		name !== 'node_modules' &&
+		name !== 'favicon.ico'
+	);
+}
+/**
+ * Admit only lowercase npm literals or the five family-scope prefixes above.
+ * Returns an owned literal/prefix value; unknown syntax throws before membership or sync.
+ * No regex flags, glob expansion, case folding or arbitrary regex evaluation is supported.
+ */
+function parsePackageSelector(selector) {
+	if (isSupportedPackageName(selector)) return {type: 'literal', value: selector};
+	const prefix = prefixSelectors.get(selector);
+	if (prefix !== undefined) return {type: 'prefix', value: prefix};
+	fail(
+		`unsupported Renovate selector: ${selector}; expected a lowercase npm literal or an approved family prefix regex`,
+	);
 }
 function selectorMatches(selector, packageName) {
-	if (selector.startsWith('/')) return new RegExp(selector.slice(1, -1)).test(packageName);
-	return selector === packageName;
+	return selector.type === 'prefix' ? packageName.startsWith(selector.value) : selector.value === packageName;
 }
 /** Check local npm group membership; unsupported conditional matching fails closed. */
 export function validateGroups(rules, packageNames) {
+	const invalidPackage = packageNames.find(name => !isSupportedPackageName(name));
+	if (invalidPackage !== undefined) fail('unsupported npm package name: ' + invalidPackage);
 	const npmRules = [];
 	for (const rule of rules) {
 		for (const key of ['matchManagers', 'matchDatasources']) {
@@ -117,7 +130,7 @@ export function validateGroups(rules, packageNames) {
 		if (!Array.isArray(rule.matchPackageNames) || !rule.matchPackageNames.length) {
 			fail('npm groups require explicit package selectors');
 		}
-		const selectors = rule.matchPackageNames.map(literal);
+		const selectors = rule.matchPackageNames.map(parsePackageSelector);
 		const members = packageNames.filter(name => selectors.some(selector => selectorMatches(selector, name)));
 		npmRules.push({rule, members});
 	}
@@ -189,11 +202,16 @@ export function deriveDependencyPolicy(context) {
 			)
 		)
 			fail('unsupported peer-derived rule context');
-		const selectors = (rule.matchPackageNames ?? []).map(literal);
-		if (selectors.length !== 1 || !['typescript', 'vitest', 'katex'].includes(selectors[0]))
+		const selectors = (rule.matchPackageNames ?? []).map(parsePackageSelector);
+		if (
+			selectors.length !== 1 ||
+			selectors[0].type !== 'literal' ||
+			!['typescript', 'vitest', 'katex'].includes(selectors[0].value)
+		)
 			fail('peer-derived rule must select one supported literal package');
-		if (derived[selectors[0]]) fail(`duplicate peer-derived rule: ${selectors[0]}`);
-		derived[selectors[0]] = {rule, constraints: []};
+		const name = selectors[0].value;
+		if (derived[name]) fail(`duplicate peer-derived rule: ${name}`);
+		derived[name] = {rule, constraints: []};
 	}
 	if (Object.keys(derived).sort().join() !== 'katex,typescript,vitest')
 		fail('peer-derived rules must cover exactly katex, typescript, and vitest');

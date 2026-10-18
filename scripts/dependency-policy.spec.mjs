@@ -152,3 +152,111 @@ test('Given an empty cwd, when only the checker module is imported, then no repo
 	assert.equal(result.status, 0, result.stderr);
 	assert.match(result.stdout, /IMPORTED/);
 });
+
+/**
+ * Supported selector contract (over lowercase npm package names):
+ * - literal: [@scope/]name, each component starts with [a-z0-9], then [a-z0-9._-]*;
+ *   total length <=214; unscoped node_modules/favicon.ico are not package names.
+ * - prefix: /^@scope// or /^@scope\// for angular, angular-devkit, schematics,
+ *   angular-eslint and typescript-eslint only; no flags or other regex syntax.
+ * Literals mean equality, prefixes mean startsWith; unsupported syntax is an error,
+ * not a non-match. Renovate's nocase glob semantics are equivalent only over this
+ * admitted lowercase name domain. The separate vendor evidence checks that boundary.
+ */
+describe('Given lowercase npm names, when supported selector syntax is interpreted', () => {
+	for (const [label, name] of [
+		['single letter', 'a'],
+		['single digit', '0'],
+		['literal punctuation', 'a.b_c-9'],
+		['scoped minimum', '@s/p'],
+		['scoped punctuation', '@scope/pkg.name_2-3'],
+		['maximum-length package', 'a'.repeat(214)],
+	]) {
+		test(label + ' accepts one matching membership and rejects a duplicate', () => {
+			const rule = {groupName: 'Literal owner', matchPackageNames: [name]};
+
+			assert.doesNotThrow(() => validateGroups([...supportedGroups, rule], [...familyPackages, name]));
+			assert.throws(
+				() =>
+					validateGroups([...supportedGroups, rule, {...rule, groupName: 'Literal alias'}], [...familyPackages, name]),
+				/duplicate membership/,
+			);
+		});
+	}
+
+	for (const [scope, member] of [
+		['angular', '@angular/core'],
+		['angular-devkit', '@angular-devkit/build'],
+		['schematics', '@schematics/angular'],
+		['angular-eslint', '@angular-eslint/template-parser'],
+		['typescript-eslint', '@typescript-eslint/parser'],
+	]) {
+		for (const separator of ['/', '\\/']) {
+			const selector = '/^@' + scope + separator + '/';
+			test('prefix ' + selector + ' matches its scope but not a neighboring scope', () => {
+				const alias = {groupName: 'Prefix alias', matchPackageNames: [selector]};
+				const neighbor = '@' + scope + 'x/pkg';
+
+				assert.throws(() => validateGroups([...supportedGroups, alias], [member]), /coverage mismatch/);
+				assert.doesNotThrow(() =>
+					validateGroups(
+						[...supportedGroups, alias, {groupName: 'Neighbor owner', matchPackageNames: [neighbor]}],
+						[neighbor],
+					),
+				);
+			});
+		}
+	}
+
+	test('literal punctuation and scope boundaries are not regex or partial-name matches', () => {
+		const rules = [
+			...supportedGroups,
+			{groupName: 'First', matchPackageNames: ['@scope/pkg.name', 'tool.name']},
+			{groupName: 'Second', matchPackageNames: ['@scope/pkgxname', 'toolxname', 'tool.name-more']},
+		];
+
+		assert.doesNotThrow(() =>
+			validateGroups(rules, ['@scope/pkg.name', '@scope/pkgxname', 'tool.name', 'toolxname', 'tool.name-more']),
+		);
+	});
+
+	for (const [label, selector] of [
+		['brace glob', '@angular/{core,common}'],
+		['character class', '@angular/c[oa]re'],
+		['extglob', '@angular/@(core|common)'],
+		['uppercase literal', '@ANGULAR/CORE'],
+		['star glob', '@angular/*'],
+		['negation', '!@angular/core'],
+		['question glob', '@angular/c?re'],
+		['unapproved scope regex', '/^@other//'],
+		['unanchored regex', '/@angular/'],
+		['regex flag', '/^@angular//i'],
+		['regex suffix', '/^@angular/core$/'],
+		['regex alternation', '/^(@angular|@schematics)//'],
+		['escaped literal', String.raw`@angular\\/core`],
+		['leading dot', '.hidden'],
+		['leading underscore', '_hidden'],
+		['leading dash', '-hidden'],
+		['empty component', '@scope/'],
+		['extra slash', '@scope/pkg/extra'],
+		['URL', 'https://example.invalid/pkg'],
+		['backslash', String.raw`some\\name`],
+		['trailing newline', 'typescript\n'],
+		['leading space', ' typescript'],
+		['empty selector', ''],
+		['non-string selector', null],
+		['oversized name', 'a'.repeat(215)],
+		['reserved directory', 'node_modules'],
+		['reserved file', 'favicon.ico'],
+	]) {
+		test(label + ' is rejected even in an otherwise unrelated npm group', () => {
+			const rules = [...supportedGroups, {groupName: 'Unrelated alias', matchPackageNames: [selector]}];
+
+			assert.throws(() => validateGroups(rules, familyPackages), /unsupported Renovate selector/);
+		});
+	}
+
+	test('uppercase package input cannot silently disagree with nocase literal matching', () => {
+		assert.throws(() => validateGroups(supportedGroups, ['@ANGULAR/CORE']), /unsupported npm package name/);
+	});
+});
