@@ -36,7 +36,7 @@
 		"deps:report": "node scripts/dependency-policy.mjs report",
 		"deps:test": "node --test scripts/dependency-policy.spec.mjs scripts/dependency-policy.regression.test.mjs scripts/document-policy.spec.mjs scripts/document-policy.regression.spec.mjs",
 		"test:loading-native": "node --test src/app/loading-feedback.regression.test.mjs",
-		"test:app-browser": "node --test src/app/index/index.browser.test.mjs"
+		"test:app-browser": "node --test src/app/index/index.browser.test.mjs src/app/blog/index/index.browser.regression.test.mjs"
 	},
 	"private": true,
 	"dependencies": {

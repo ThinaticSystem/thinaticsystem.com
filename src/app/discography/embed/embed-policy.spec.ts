@@ -35,10 +35,14 @@ describe('Given the embed policy receives CMS media metadata', () => {
 		{scenario: 'data URL', value: 'data:text/html,unsafe', expected: null},
 		{scenario: 'relative embed path', value: '/embed/EDfYEwWGhlg', expected: null},
 		{scenario: 'evil YouTube hostname', value: 'https://www.youtube.com.evil.test/embed/EDfYEwWGhlg', expected: null},
-		{scenario: 'evil URL userinfo', value: 'https://***@evil.test/embed/EDfYEwWGhlg', expected: null},
+		{scenario: 'evil URL userinfo', value: 'https://www.youtube.com@evil.test/embed/EDfYEwWGhlg', expected: null},
 		{scenario: 'YouTube userinfo', value: 'https://evil@www.youtube.com/embed/EDfYEwWGhlg', expected: null},
 		{scenario: 'nonstandard YouTube port', value: 'https://www.youtube.com:8443/embed/EDfYEwWGhlg', expected: null},
-		{scenario: 'duplicate evil userinfo URL', value: 'https://***@evil.test/embed/EDfYEwWGhlg', expected: null},
+		{
+			scenario: 'duplicate evil userinfo URL',
+			value: 'https://www.youtube.com\\@evil.test/embed/EDfYEwWGhlg',
+			expected: null,
+		},
 		{scenario: 'YouTube fragment', value: youtube + '#fragment', expected: null},
 		{scenario: 'YouTube autoplay query', value: youtube + '?autoplay=1', expected: null},
 		{scenario: 'YouTube redirect query', value: youtube + '?redirect=https://evil.test', expected: null},
@@ -88,6 +92,30 @@ describe('Given the embed policy receives CMS media metadata', () => {
 	])('When the policy receives $scenario Then it returns null', ({value, expected}) => {
 		expect(admitPlayerUrl(value)).toBe(expected);
 	});
+	it.each([
+		{
+			provider: 'youtube',
+			hostname: 'www.youtube.com',
+			value: 'https://fixture-user:fixture-password@www.youtube.com/embed/EDfYEwWGhlg',
+		},
+		{
+			provider: 'spotify',
+			hostname: 'open.spotify.com',
+			value: 'https://fixture-user:fixture-password@open.spotify.com/embed/track/5OkcBpFUdMIVYpjc88RMC6',
+		},
+	])(
+		'When $provider has fixture credentials on its approved host Then URL parsing preserves the host and admission rejects user-info',
+		({provider, hostname, value}) => {
+			const parsed = new URL(value);
+			expect(parsed.hostname).toBe(hostname);
+			expect(parsed.username).toBe('fixture-user');
+			expect(parsed.password).toBe('fixture-password');
+			expect(admitPlayerUrl(value)).toBeNull();
+			parsed.username = '';
+			parsed.password = '';
+			expect(admitPlayerUrl(parsed.href)?.provider).toBe(provider);
+		},
+	);
 	it('When retains safe SoundCloud appearance but fixes autoplay off', () => {
 		const admitted = admitPlayerUrl(soundcloud + '&visual=true&color=%23ABCDEF&show_comments=false');
 		expect(admitted?.height).toBe(300);

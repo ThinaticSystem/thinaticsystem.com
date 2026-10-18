@@ -15,6 +15,7 @@ import {readBlogPage} from './page';
 @Component({
 	selector: 'app-index',
 	templateUrl: './index.component.html',
+	styleUrl: './index.component.scss',
 	changeDetection: ChangeDetectionStrategy.Eager,
 	imports: [BlogCardComponent, NgxPaginationModule, RouterLink],
 })
