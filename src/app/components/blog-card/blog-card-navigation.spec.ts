@@ -2,7 +2,6 @@ import {render, screen} from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import {BlogCardComponent} from './blog-card.component';
 import type {Blog} from '../../interfaces/blog';
-
 const data: Blog = {
 	id: 1,
 	title: '記事の見出し',

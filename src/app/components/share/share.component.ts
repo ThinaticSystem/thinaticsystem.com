@@ -3,9 +3,9 @@ import {ClipboardModule} from 'ngx-clipboard';
 import {NotificationService} from '../../services/notification.service';
 
 interface Share {
-	text: string;
-	url: string;
-	copyMsg?: string;
+	readonly text: string;
+	readonly url: string;
+	readonly copyMsg?: string;
 }
 
 @Component({
@@ -24,5 +24,5 @@ export class ShareComponent {
 		);
 	}
 
-	constructor(public Notification: NotificationService) {}
+	constructor(public readonly Notification: NotificationService) {}
 }

@@ -1,3 +1,5 @@
+@use './loading-feedback';
+
 .pc-menu {
 	@apply hidden md:block md:ml-10 md:pr-4 md:space-x-8;
 
@@ -43,5 +45,18 @@ footer {
 
 	.notification {
 		@apply max-w-sm w-full bg-white bg-opacity-20 shadow-lg rounded-lg pointer-events-auto ring-1 ring-black ring-opacity-5 overflow-hidden;
+	}
+}
+
+.animate__slideInRight {
+	animation-name: slideInRight;
+}
+@keyframes slideInRight {
+	from {
+		transform: translate3d(100%, 0, 0);
+		visibility: visible;
+	}
+	to {
+		transform: translate3d(0, 0, 0);
 	}
 }

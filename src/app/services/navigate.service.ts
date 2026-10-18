@@ -7,8 +7,8 @@ import {LoadingService} from './loading.service';
 })
 export class NavigateService {
 	constructor(
-		private router: Router,
-		public loadingService: LoadingService,
+		private readonly router: Router,
+		public readonly loadingService: LoadingService,
 	) {}
 
 	go(page: string): Promise<boolean> {

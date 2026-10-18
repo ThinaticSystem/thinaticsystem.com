@@ -12,7 +12,6 @@ import {Subject} from 'rxjs';
 import {vi} from 'vitest';
 import {LoadingService} from './loading.service';
 import {NavigateService} from './navigate.service';
-
 describe('Given the loading feedback service receives content and router transitions', () => {
 	let loading: LoadingService;
 	let events: Subject<Event>;
@@ -29,13 +28,12 @@ describe('Given the loading feedback service receives content and router transit
 		TestBed.resetTestingModule();
 		vi.useRealTimers();
 	});
-
 	it('When keeps explicit short content work invisible without changing pending truth', () => {
 		expect(loading.loading).toBe(true);
 		expect(loading).toHaveProperty('feedbackVisible', false);
 		vi.advanceTimersByTime(199);
 		loading.loading = false;
-		vi.advanceTimersByTime(1_000);
+		vi.advanceTimersByTime(1000);
 		expect(loading).toHaveProperty('feedbackVisible', false);
 	});
 	it('When settles pending immediately but retains a just-shown interstitial for a gentle exit', () => {
@@ -53,14 +51,14 @@ describe('Given the loading feedback service receives content and router transit
 		expect(loading).toHaveProperty('feedbackVisible', false);
 	});
 	it('When keeps long work visibly pending and cancels an old exit when new work begins', () => {
-		vi.advanceTimersByTime(5_000);
+		vi.advanceTimersByTime(5000);
 		expect(loading).toHaveProperty('feedbackVisible', true);
 		loading.loading = false;
 		expect(loading).toHaveProperty('feedbackExiting', true);
 		vi.advanceTimersByTime(179);
 		const release = loading.beginContentLoad();
 		expect(loading).toHaveProperty('feedbackExiting', false);
-		vi.advanceTimersByTime(1_000);
+		vi.advanceTimersByTime(1000);
 		expect(loading.loading).toBe(true);
 		expect(loading).toHaveProperty('feedbackVisible', true);
 		release();
@@ -78,7 +76,7 @@ describe('Given the loading feedback service receives content and router transit
 		vi.advanceTimersByTime(199);
 		expect(loading).toHaveProperty('feedbackVisible', true);
 		loading.loading = false;
-		vi.advanceTimersByTime(1_000);
+		vi.advanceTimersByTime(1000);
 		expect(loading).toHaveProperty('feedbackVisible', false);
 	});
 	it('When starts feedback for native router navigation and releases cancellation/error', () => {
@@ -135,10 +133,10 @@ describe('Given the loading feedback service receives content and router transit
 		TestBed.resetTestingModule();
 		expect(vi.getTimerCount()).toBe(0);
 		events.next(new NavigationStart(3, '/blog'));
-		vi.advanceTimersByTime(1_000);
+		vi.advanceTimersByTime(1000);
 		expect(loading).toHaveProperty('feedbackVisible', false);
 	});
-	it.each([200, 5_000])(
+	it.each([200, 5000])(
 		'When a shown interstitial is destroyed at %sms Then its timers and presentation are released',
 		elapsedInMs => {
 			vi.advanceTimersByTime(elapsedInMs);
@@ -146,7 +144,7 @@ describe('Given the loading feedback service receives content and router transit
 			expect(loading.feedbackVisible).toBe(true);
 			TestBed.resetTestingModule();
 			expect(vi.getTimerCount()).toBe(0);
-			vi.advanceTimersByTime(1_000);
+			vi.advanceTimersByTime(1000);
 			expect(loading.feedbackVisible).toBe(false);
 			expect(loading.feedbackExiting).toBe(false);
 		},
@@ -156,7 +154,7 @@ describe('Given the loading feedback service receives content and router transit
 		vi.advanceTimersByTime(200);
 		const release = loading.beginContentLoad();
 		staleRelease();
-		vi.advanceTimersByTime(1_000);
+		vi.advanceTimersByTime(1000);
 		expect(loading.loading).toBe(true);
 		expect(loading.feedbackVisible).toBe(true);
 		release();

@@ -21,7 +21,10 @@ export class NotificationService implements OnDestroy {
 
 	show(message: string | undefined): void {
 		if (this.#destroyed) return;
-		if (this.#timer !== null) clearTimeout(this.#timer);
+		if (this.#timer !== null) {
+			clearTimeout(this.#timer);
+			this.#timer = null;
+		}
 		this.showNotification = true;
 		this.#message.set(message || 'コピーしました！');
 		this.#timer = setTimeout(() => {
@@ -32,8 +35,10 @@ export class NotificationService implements OnDestroy {
 
 	ngOnDestroy(): void {
 		this.#destroyed = true;
-		if (this.#timer !== null) clearTimeout(this.#timer);
-		this.#timer = null;
+		if (this.#timer !== null) {
+			clearTimeout(this.#timer);
+			this.#timer = null;
+		}
 		this.showNotification = false;
 	}
 }

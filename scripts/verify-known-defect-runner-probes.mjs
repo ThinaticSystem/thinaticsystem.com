@@ -2,7 +2,7 @@ import {mkdirSync, readFileSync, rmSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {requireSingleProbeAssertion} from './known-defect-probe-selection.mjs';
 
-const probeRoot = '.artifacts/known-defect-runner-probes';
+const probeRoot = process.env.KNOWN_DEFECT_PROBE_DIR ?? '.artifacts/known-defect-runner-probes';
 mkdirSync(probeRoot, {recursive: true});
 const probes = [
 	[

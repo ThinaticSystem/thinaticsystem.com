@@ -14,9 +14,9 @@ import {NavigateService} from '../../services/navigate.service';
 })
 export default class IndexComponent implements OnInit, OnDestroy {
 	constructor(
-		private titleService: Title,
-		public loadingService: LoadingService,
-		public navigate: NavigateService,
+		private readonly titleService: Title,
+		public readonly loadingService: LoadingService,
+		public readonly navigate: NavigateService,
 	) {}
 
 	ngOnInit(): void {

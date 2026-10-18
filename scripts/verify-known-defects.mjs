@@ -1,9 +1,11 @@
+import {join} from 'node:path';
 import {existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {validateKnownDefectRun} from './known-defect-contract.mjs';
 import {validateResolvedDebtRun} from './resolved-debt-contract.mjs';
 
-const resultPath = '.artifacts/known-defects-result.json';
+const evidenceRoot = process.env.KNOWN_DEFECT_EVIDENCE_DIR ?? '.artifacts';
+const resultPath = join(evidenceRoot, 'known-defects-result.json');
 rmSync(resultPath, {force: true});
 const manifest = JSON.parse(readFileSync('test/known-defects.json', 'utf8'));
 const resolved = Array.isArray(manifest.cases) && manifest.cases.length === 0 && manifest.resolvedCheck !== undefined;
@@ -18,8 +20,8 @@ function discover(path) {
 	}
 }
 if (resolved) discover('src/known-defects');
-mkdirSync('.artifacts', {recursive: true});
-const reportPath = '.artifacts/known-defects-report.json';
+mkdirSync(evidenceRoot, {recursive: true});
+const reportPath = join(evidenceRoot, 'known-defects-report.json');
 rmSync(reportPath, {force: true});
 const result = spawnSync(
 	'corepack',
@@ -31,12 +33,12 @@ const result = spawnSync(
 		'thinaticsystem-com:known-defects',
 		'--watch=false',
 		'--progress=false',
-		...(resolved ? ['--include=src/app/pipes/sanitize-html.pipe.spec.ts'] : []),
+		...(resolved ? ['--include=src/app/pipes/sanitize-html.pipe.regression.spec.ts'] : []),
 	],
-	{encoding: 'utf8'},
+	{encoding: 'utf8', env: {...process.env, KNOWN_DEFECT_REPORT_PATH: reportPath}},
 );
 const rawOutput = `${result.stdout ?? ''}\n${result.stderr ?? ''}`;
-writeFileSync('.artifacts/known-defects.raw.log', rawOutput);
+writeFileSync(join(evidenceRoot, 'known-defects.raw.log'), rawOutput);
 process.stdout.write(rawOutput);
 let report = null;
 try {

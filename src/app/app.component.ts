@@ -1,9 +1,11 @@
+import {loadingArtwork} from './loading-artwork';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {CommonModule} from '@angular/common';
-import {Component, OnDestroy, OnInit, ChangeDetectionStrategy, signal} from '@angular/core';
+import {Component, DestroyRef, inject, OnInit, ChangeDetectionStrategy, signal} from '@angular/core';
 import {ActivatedRoute, RouterLink, RouterOutlet} from '@angular/router';
 import {NgClickOutsideDelayOutsideDirective} from 'ng-click-outside2';
 import {ClipboardService} from 'ngx-clipboard';
-import {Subject, filter, map, takeUntil} from 'rxjs';
+import {filter, map} from 'rxjs';
 import {environment} from '../environments/environment';
 import {LoadingService} from './services/loading.service';
 import {NavigateService} from './services/navigate.service';
@@ -13,16 +15,19 @@ import {NotificationService} from './services/notification.service';
 	selector: 'app-root',
 	templateUrl: './app.component.html',
 	styleUrls: ['./app.component.scss'],
+	// COMPAT: Eager retains pre-v22 Default semantics; async state still requires notification.
 	changeDetection: ChangeDetectionStrategy.Eager,
 	imports: [CommonModule, RouterLink, RouterOutlet, NgClickOutsideDelayOutsideDirective],
 })
-export class AppComponent implements OnInit, OnDestroy {
-	#dispose$ = new Subject<null>();
+export class AppComponent implements OnInit {
+	readonly #destroyRef = inject(DestroyRef);
 
 	// Footerコピーライト表示用西暦取得
-	year = new Date().getFullYear();
-	enviroment = environment;
-	readonly loadingArtworkFailed = signal(false);
+	readonly year = new Date().getFullYear();
+	readonly environment = environment;
+	readonly loadingArtwork = loadingArtwork;
+	readonly #loadingArtworkFailed = signal(false);
+	readonly loadingArtworkFailed = this.#loadingArtworkFailed.asReadonly();
 
 	// テーマ切り替え
 	darkMode = false;
@@ -32,7 +37,7 @@ export class AppComponent implements OnInit, OnDestroy {
 	openMenu = false;
 
 	// Navbar用リンク一覧
-	headerLinks = [
+	readonly headerLinks = [
 		{
 			name: 'Home',
 			url: '/',
@@ -53,10 +58,10 @@ export class AppComponent implements OnInit, OnDestroy {
 			name: 'Vocabulary',
 			url: '/glossary',
 		},
-	];
+	] as const;
 
 	// Footerリンク一覧
-	footerLinks = [
+	readonly footerLinks = [
 		{
 			name: 'ActivityPub',
 			url: 'https://honi.club/@ThinaticSystem',
@@ -85,14 +90,14 @@ export class AppComponent implements OnInit, OnDestroy {
 			name: 'エサをやる',
 			url: 'http://amzn.asia/d8Q1ib7',
 		},
-	];
+	] as const;
 
 	constructor(
-		private route: ActivatedRoute,
-		private _clipboardService: ClipboardService,
-		public loadingService: LoadingService,
-		public navigate: NavigateService,
-		public notification: NotificationService,
+		private readonly route: ActivatedRoute,
+		private readonly _clipboardService: ClipboardService,
+		public readonly loadingService: LoadingService,
+		public readonly navigate: NavigateService,
+		public readonly notification: NotificationService,
 	) {}
 
 	ngOnInit(): void {
@@ -111,7 +116,7 @@ export class AppComponent implements OnInit, OnDestroy {
 			.pipe(
 				filter(map => map.has('inbound')),
 				map(map => map.get('inbound')!),
-				takeUntil(this.#dispose$),
+				takeUntilDestroyed(this.#destroyRef),
 			)
 			.subscribe(paramValue => {
 				switch (paramValue) {
@@ -125,6 +130,10 @@ export class AppComponent implements OnInit, OnDestroy {
 						break;
 				}
 			});
+	}
+
+	loadingArtworkDidFail(): void {
+		this.#loadingArtworkFailed.set(true);
 	}
 
 	toggleTheme(): void {
@@ -142,9 +151,5 @@ export class AppComponent implements OnInit, OnDestroy {
 	share(): void {
 		this._clipboardService.copy(document.title + '\n' + location.href);
 		alert('コピーしました');
-	}
-
-	ngOnDestroy(): void {
-		this.#dispose$.next(null);
 	}
 }

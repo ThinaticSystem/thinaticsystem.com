@@ -8,7 +8,6 @@ import GlossaryComponent from '../glossary/index/index.component';
 import HoniComponent from '../glossary/honi/honi.component';
 import GomamayoComponent from '../glossary/gomamayo/gomamayo.component';
 import {LoadingService} from '../services/loading.service';
-
 describe('Given route content completion has no artificial delay or stale callbacks', () => {
 	beforeEach(() => {
 		vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
@@ -65,6 +64,7 @@ describe('Given route content completion has no artificial delay or stale callba
 			requests: [
 				{endpoint: 'https://cms.thinaticsystem.com/notifications', response: []},
 				{endpoint: 'https://thinaticsystem.com/workers/patrons', response: []},
+				{endpoint: 'https://api.thinaticsystem.com/v1/debobigego', response: {generated: '試験用デボビ'}},
 			],
 			expectedInitialLoading: false,
 			expectedLoadingAfterDestroy: true,
@@ -100,42 +100,16 @@ describe('Given route content completion has no artificial delay or stale callba
 			componentName: 'HomeComponent',
 			component: HomeComponent,
 			endpoint: 'https://cms.thinaticsystem.com/notifications',
-			secondaryRequests: [{endpoint: 'https://thinaticsystem.com/workers/patrons', response: []}],
+			secondaryRequests: [
+				{endpoint: 'https://thinaticsystem.com/workers/patrons', response: []},
+				{endpoint: 'https://api.thinaticsystem.com/v1/debobigego', response: {generated: '試験用デボビ'}},
+			],
 			scenario: 'release error',
 			outcome: 'error',
 			errorResponse: {status: 503, statusText: 'Unavailable'},
 			expectedLoadingAfterError: false,
 			expectedErrorMessage: '読み込めませんでした',
-			expectedRequestCancelled: null,
 			expectedFinalLoading: false,
-		},
-		{
-			route: 'home',
-			componentName: 'HomeComponent',
-			component: HomeComponent,
-			endpoint: 'https://cms.thinaticsystem.com/notifications',
-			secondaryRequests: [{endpoint: 'https://thinaticsystem.com/workers/patrons', response: []}],
-			scenario: 'release cancel',
-			outcome: 'cancel',
-			errorResponse: null,
-			expectedLoadingAfterError: null,
-			expectedErrorMessage: null,
-			expectedRequestCancelled: true,
-			expectedFinalLoading: false,
-		},
-		{
-			route: 'home',
-			componentName: 'HomeComponent',
-			component: HomeComponent,
-			endpoint: 'https://cms.thinaticsystem.com/notifications',
-			secondaryRequests: [{endpoint: 'https://thinaticsystem.com/workers/patrons', response: []}],
-			scenario: 'release superseded',
-			outcome: 'superseded',
-			errorResponse: null,
-			expectedLoadingAfterError: null,
-			expectedErrorMessage: null,
-			expectedRequestCancelled: true,
-			expectedFinalLoading: true,
 		},
 		{
 			route: 'about',
@@ -148,48 +122,17 @@ describe('Given route content completion has no artificial delay or stale callba
 			errorResponse: {status: 503, statusText: 'Unavailable'},
 			expectedLoadingAfterError: false,
 			expectedErrorMessage: '読み込めませんでした',
-			expectedRequestCancelled: null,
 			expectedFinalLoading: false,
-		},
-		{
-			route: 'about',
-			componentName: 'AboutComponent',
-			component: AboutComponent,
-			endpoint: 'https://cms.thinaticsystem.com/about',
-			secondaryRequests: [],
-			scenario: 'release cancel',
-			outcome: 'cancel',
-			errorResponse: null,
-			expectedLoadingAfterError: null,
-			expectedErrorMessage: null,
-			expectedRequestCancelled: true,
-			expectedFinalLoading: false,
-		},
-		{
-			route: 'about',
-			componentName: 'AboutComponent',
-			component: AboutComponent,
-			endpoint: 'https://cms.thinaticsystem.com/about',
-			secondaryRequests: [],
-			scenario: 'release superseded',
-			outcome: 'superseded',
-			errorResponse: null,
-			expectedLoadingAfterError: null,
-			expectedErrorMessage: null,
-			expectedRequestCancelled: true,
-			expectedFinalLoading: true,
 		},
 	])(
-		'When the $route route renders $componentName and the request $outcome Then it preserves newer owner loading state',
+		'When the $route request returns 503 Then the content error releases its current loading owner',
 		({
 			component,
 			endpoint,
 			secondaryRequests,
-			outcome,
 			errorResponse,
 			expectedLoadingAfterError,
 			expectedErrorMessage,
-			expectedRequestCancelled,
 			expectedFinalLoading,
 		}) => {
 			const fixture = TestBed.createComponent<unknown>(component);
@@ -199,19 +142,93 @@ describe('Given route content completion has no artificial delay or stale callba
 			const request = http.expectOne(endpoint);
 			for (const secondaryRequest of secondaryRequests)
 				http.expectOne(secondaryRequest.endpoint).flush(secondaryRequest.response);
-			if (outcome === 'error') {
-				if (errorResponse === null || expectedLoadingAfterError === null || expectedErrorMessage === null)
-					throw new Error('Error row is missing its expected failure result');
-				request.flush({}, errorResponse);
-				fixture.detectChanges();
-				expect(loading.loading).toBe(expectedLoadingAfterError);
-				expect(fixture.nativeElement.textContent).toContain(expectedErrorMessage);
-				if (expectedRequestCancelled !== null) expect(request.cancelled).toBe(expectedRequestCancelled);
-				expect(loading.loading).toBe(expectedFinalLoading);
-				http.verify();
-				return;
-			}
-			if (outcome === 'superseded') loading.loading = true;
+			request.flush({}, errorResponse);
+			fixture.detectChanges();
+			expect(loading.loading).toBe(expectedLoadingAfterError);
+			expect(fixture.nativeElement.textContent).toContain(expectedErrorMessage);
+			expect(loading.loading).toBe(expectedFinalLoading);
+			http.verify();
+		},
+	);
+	it.each([
+		{
+			route: 'home',
+			componentName: 'HomeComponent',
+			component: HomeComponent,
+			endpoint: 'https://cms.thinaticsystem.com/notifications',
+			secondaryRequests: [
+				{endpoint: 'https://thinaticsystem.com/workers/patrons', response: []},
+				{endpoint: 'https://api.thinaticsystem.com/v1/debobigego', response: {generated: '試験用デボビ'}},
+			],
+			scenario: 'release cancel',
+			outcome: 'cancel',
+			expectedRequestCancelled: true,
+			expectedFinalLoading: false,
+		},
+		{
+			route: 'about',
+			componentName: 'AboutComponent',
+			component: AboutComponent,
+			endpoint: 'https://cms.thinaticsystem.com/about',
+			secondaryRequests: [],
+			scenario: 'release cancel',
+			outcome: 'cancel',
+			expectedRequestCancelled: true,
+			expectedFinalLoading: false,
+		},
+	])(
+		'When the $route component is destroyed Then its request is cancelled and loading is released',
+		({component, endpoint, secondaryRequests, expectedRequestCancelled, expectedFinalLoading}) => {
+			const fixture = TestBed.createComponent<unknown>(component);
+			fixture.detectChanges();
+			const http = TestBed.inject(HttpTestingController);
+			const loading = TestBed.inject(LoadingService);
+			const request = http.expectOne(endpoint);
+			for (const secondaryRequest of secondaryRequests)
+				http.expectOne(secondaryRequest.endpoint).flush(secondaryRequest.response);
+			fixture.destroy();
+			expect(request.cancelled).toBe(expectedRequestCancelled);
+			expect(loading.loading).toBe(expectedFinalLoading);
+			http.verify();
+		},
+	);
+	it.each([
+		{
+			route: 'home',
+			componentName: 'HomeComponent',
+			component: HomeComponent,
+			endpoint: 'https://cms.thinaticsystem.com/notifications',
+			secondaryRequests: [
+				{endpoint: 'https://thinaticsystem.com/workers/patrons', response: []},
+				{endpoint: 'https://api.thinaticsystem.com/v1/debobigego', response: {generated: '試験用デボビ'}},
+			],
+			scenario: 'release superseded',
+			outcome: 'superseded',
+			expectedRequestCancelled: true,
+			expectedFinalLoading: true,
+		},
+		{
+			route: 'about',
+			componentName: 'AboutComponent',
+			component: AboutComponent,
+			endpoint: 'https://cms.thinaticsystem.com/about',
+			secondaryRequests: [],
+			scenario: 'release superseded',
+			outcome: 'superseded',
+			expectedRequestCancelled: true,
+			expectedFinalLoading: true,
+		},
+	])(
+		'When a newer route supersedes $route Then cancelling its old request preserves the newer loading owner',
+		({component, endpoint, secondaryRequests, expectedRequestCancelled, expectedFinalLoading}) => {
+			const fixture = TestBed.createComponent<unknown>(component);
+			fixture.detectChanges();
+			const http = TestBed.inject(HttpTestingController);
+			const loading = TestBed.inject(LoadingService);
+			const request = http.expectOne(endpoint);
+			for (const secondaryRequest of secondaryRequests)
+				http.expectOne(secondaryRequest.endpoint).flush(secondaryRequest.response);
+			loading.loading = true;
 			fixture.destroy();
 			expect(request.cancelled).toBe(expectedRequestCancelled);
 			expect(loading.loading).toBe(expectedFinalLoading);

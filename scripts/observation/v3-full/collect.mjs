@@ -15,7 +15,8 @@ import {
 	filesAtCommit,
 } from './oracle.mjs';
 
-const evidenceRoot = '/home/ts/site-development/pr83-ci-test-delivery-evidence/v3-full';
+const evidenceRoot =
+	process.env.PR83_OBSERVATION_EVIDENCE_DIR ?? '/home/ts/site-development/pr83-ci-test-delivery-evidence/v3-full';
 mkdirSync(evidenceRoot, {recursive: true});
 const stamp = new Date()
 	.toISOString()
@@ -28,7 +29,7 @@ mkdirSync(join(runDir, 'raw'), {recursive: true});
 const nodePath = '/nix/store/lfaydgacdyngci7p60s8wwvgdm74fjkx-nodejs-24.19.0/bin/node';
 const env = {
 	...process.env,
-	PATH: `/nix/store/lfaydgacdyngci7p60s8wwvgdm74fjkx-nodejs-24.19.0/bin:/run/current-system/sw/bin`,
+	PATH: `/nix/store/lfaydgacdyngci7p60s8wwvgdm74fjkx-nodejs-24.19.0/bin:${process.env.PATH ?? '/run/current-system/sw/bin'}`,
 };
 const candidateCommit = spawnSync('git', ['rev-parse', 'HEAD'], {cwd: REPO_ROOT, env, encoding: 'utf8'}).stdout.trim();
 

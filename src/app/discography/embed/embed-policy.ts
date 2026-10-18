@@ -1,14 +1,14 @@
 export type MediaEmbed =
 	| Readonly<{
-			provider: 'soundcloud' | 'spotify';
-			src: string;
-			height: number;
+			readonly provider: 'soundcloud' | 'spotify';
+			readonly src: string;
+			readonly height: number;
 	  }>
 	| Readonly<{
-			provider: 'youtube';
-			src: string;
-			height: null;
-			watchUrl: string;
+			readonly provider: 'youtube';
+			readonly src: string;
+			readonly height: null;
+			readonly watchUrl: string;
 	  }>;
 
 const soundCloudFlags = [

@@ -1,6 +1,7 @@
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {DatePipe} from '@angular/common';
 import {HttpClient} from '@angular/common/http';
-import {Component, signal, ChangeDetectionStrategy} from '@angular/core';
+import {Component, DestroyRef, inject, signal, ChangeDetectionStrategy} from '@angular/core';
 import type {OnDestroy, OnInit} from '@angular/core';
 import {Title} from '@angular/platform-browser';
 import {RouterLink} from '@angular/router';
@@ -18,17 +19,20 @@ import {LoadingService} from '../services/loading.service';
 	imports: [DatePipe, NgPipesModule, RouterLink],
 })
 export default class DiscographyComponent implements OnInit, OnDestroy {
+	readonly #destroyRef = inject(DestroyRef);
 	#request: Subscription | null = null;
-	#settledImages = new Set<EventTarget>();
+	readonly #settledImages = new Set<EventTarget>();
 	#destroyed = false;
-	discographies = signal<Discography[] | null>(null);
-	error = signal(false);
-	environment = environment;
+	readonly #discographiesState = signal<readonly Discography[] | null>(null);
+	readonly discographies = this.#discographiesState.asReadonly();
+	readonly #errorState = signal(false);
+	readonly error = this.#errorState.asReadonly();
+	readonly environment = environment;
 
 	constructor(
-		private httpClient: HttpClient,
-		private titleService: Title,
-		public loadingService: LoadingService,
+		private readonly httpClient: HttpClient,
+		private readonly titleService: Title,
+		public readonly loadingService: LoadingService,
 	) {}
 
 	ngOnInit(): void {
@@ -40,19 +44,22 @@ export default class DiscographyComponent implements OnInit, OnDestroy {
 		if (this.#destroyed) return;
 		this.#request?.unsubscribe();
 		this.#settledImages.clear();
-		this.discographies.set(null);
-		this.error.set(false);
+		this.#discographiesState.set(null);
+		this.#errorState.set(false);
 		this.loadingService.loading = true;
-		this.#request = this.httpClient.get<Discography[]>(`${environment.cmsUrl}/discographies`).subscribe({
-			next: data => {
-				this.discographies.set(data);
-				if (data.length === 0) this.loadingService.loading = false;
-			},
-			error: () => {
-				this.error.set(true);
-				this.loadingService.loading = false;
-			},
-		});
+		this.#request = this.httpClient
+			.get<readonly Discography[]>(`${environment.cmsUrl}/discographies`)
+			.pipe(takeUntilDestroyed(this.#destroyRef))
+			.subscribe({
+				next: data => {
+					this.#discographiesState.set(data);
+					if (data.length === 0) this.loadingService.loading = false;
+				},
+				error: () => {
+					this.#errorState.set(true);
+					this.loadingService.loading = false;
+				},
+			});
 	}
 
 	/** Each current image can settle only once, whether decoded or failed. */

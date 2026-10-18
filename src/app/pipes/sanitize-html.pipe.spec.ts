@@ -2,34 +2,62 @@ import {TestBed} from '@angular/core/testing';
 import {DomSanitizer} from '@angular/platform-browser';
 import {vi} from 'vitest';
 import {SanitizeHtmlPipe} from './sanitize-html.pipe';
-
-describe('Given the sanitizer receives HTML from content input', () => {
-	beforeEach(() => {
-		vi.spyOn(console, 'warn').mockImplementation((...args: unknown[]) => {
-			expect(args).toEqual([
-				'WARNING: sanitizing HTML stripped some content, see https://angular.dev/best-practices/security#preventing-cross-site-scripting-xss',
-			]);
-		});
-	});
-	afterEach(() => vi.restoreAllMocks());
+import {htmlSecurityCases} from '../../test-support/html-security-cases.mjs';
+describe('Generic HTML adapter', () => {
 	const makePipe = () => new SanitizeHtmlPipe(TestBed.inject(DomSanitizer));
-	it('When preserves ordinary non-executable HTML without marking it trusted', () => {
-		const value = makePipe().transform('<p>fixture <strong>text</strong></p>');
-		expect(value).toBe('<p>fixture <strong>text</strong></p>');
-	});
-	it('When [unsafe-html-content] removes executable scripts rather than trusting HTML', () => {
-		const value = makePipe().transform('<p>fixture</p><script>unsafe()</script>');
-		expect(String(value)).not.toContain('<script>');
-	});
-	it('When does not retain event handlers or srcdoc HTML', () => {
+	afterEach(() => vi.restoreAllMocks());
+	it('preserves normal formatting, encoded text, Japanese and a safe link', () => {
 		const value = makePipe().transform(
-			'<img src="/fixture.png" onerror="unsafe()"><iframe srcdoc="<script>unsafe()</script>"></iframe>',
+			'<p>日本語 &amp; text <strong>太字</strong><em>斜体</em></p><ul><li>item</li></ul><a href="https://example.test/?a=1&amp;b=2">資料</a>',
 		);
-		expect(String(value)).not.toContain('onerror');
-		expect(String(value)).not.toContain('srcdoc');
-		expect(String(value)).not.toContain('<iframe');
+		const root = document.createElement('div');
+		root.innerHTML = value;
+		expect(root.textContent).toContain('日本語 & text 太字斜体');
+		expect(root.getElementsByTagName('strong').length).toBe(1);
+		expect(root.getElementsByTagName('em').length).toBe(1);
+		expect(root.getElementsByTagName('li').length).toBe(1);
+		expect(root.getElementsByTagName('a')[0]?.href).toBe('https://example.test/?a=1&b=2');
 	});
-	it('When cannot bypass the dedicated player allowlist through generic HTML', () => {
-		expect(makePipe().transform('<iframe src="https://player.example.test/embed/1"></iframe>')).toBe('');
+	it.each([
+		{scenario: 'null', input: null},
+		{scenario: 'omitted', input: undefined},
+		{scenario: 'number', input: 1},
+		{scenario: 'object', input: {}},
+		{scenario: 'array', input: []},
+		{scenario: 'empty text', input: ''},
+		{scenario: 'whitespace', input: ' \n\t'},
+	])('returns safe empty content for $scenario', ({input}) => {
+		const root = document.createElement('div');
+		root.innerHTML = makePipe().transform(input);
+		expect(root.textContent?.trim()).toBe('');
+	});
+	describe('reparsed HTML attack families', () => {
+		beforeEach(() => {
+			vi.spyOn(console, 'warn').mockImplementation(() => {});
+		});
+		it.each(htmlSecurityCases)('does not retain active elements or handlers for $name', ({html}) => {
+			const root = document.createElement('div');
+			root.innerHTML = makePipe().transform(html);
+			const elements = Array.from(root.getElementsByTagName('*'));
+			expect(
+				elements.some(element =>
+					['SCRIPT', 'IFRAME', 'OBJECT', 'EMBED', 'SVG', 'MATH', 'TEMPLATE'].includes(element.tagName.toUpperCase()),
+				),
+			).toBe(false);
+			for (const element of elements) {
+				for (const attribute of Array.from(element.attributes)) {
+					expect(attribute.name.toLowerCase().startsWith('on')).toBe(false);
+					expect(attribute.name.toLowerCase()).not.toBe('srcdoc');
+					if (['href', 'src', 'xlink:href'].includes(attribute.name.toLowerCase())) {
+						expect(
+							attribute.value
+								.replace(/[\u0000-\u0020]/g, '')
+								.toLowerCase()
+								.startsWith('javascript:'),
+						).toBe(false);
+					}
+				}
+			}
+		});
 	});
 });

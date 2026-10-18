@@ -11,8 +11,8 @@ import {LoadingService} from '../../services/loading.service';
 })
 export default class GomamayoComponent implements OnInit, OnDestroy {
 	constructor(
-		private titleService: Title,
-		public loadingService: LoadingService,
+		private readonly titleService: Title,
+		public readonly loadingService: LoadingService,
 	) {}
 
 	ngOnInit(): void {

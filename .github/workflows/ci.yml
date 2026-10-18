@@ -89,6 +89,9 @@ jobs:
       - name: Candidate browser functionality and accessibility
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: corepack pnpm run test:e2e
+      - name: Native loading and application regression
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: corepack pnpm run test:loading-native && corepack pnpm run test:app-browser
       - name: Calibrated same-runner current performance
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         timeout-minutes: 30
@@ -120,6 +123,7 @@ jobs:
             .artifacts/browser*.json
             .artifacts/browser*.png
             .artifacts/screenshots/
+            .artifacts/app-browser/
             .artifacts/axe-*.json
             .artifacts/partial-failure.json
             .artifacts/known-defects*

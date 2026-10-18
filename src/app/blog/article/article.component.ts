@@ -1,6 +1,7 @@
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {AsyncPipe, DatePipe} from '@angular/common';
 import {HttpClient, HttpErrorResponse} from '@angular/common/http';
-import {Component, inject, signal, ChangeDetectionStrategy} from '@angular/core';
+import {Component, DestroyRef, inject, signal, ChangeDetectionStrategy} from '@angular/core';
 import type {OnDestroy, OnInit} from '@angular/core';
 import {Title} from '@angular/platform-browser';
 import {ActivatedRoute, RouterLink} from '@angular/router';
@@ -20,23 +21,26 @@ import {NavigateService} from '../../services/navigate.service';
 	imports: [AsyncPipe, DatePipe, RouterLink, ShareComponent, MarkdownPipe],
 })
 export default class ArticleComponent implements OnInit, OnDestroy {
+	readonly #destroyRef = inject(DestroyRef);
 	readonly #route = inject(ActivatedRoute);
 	readonly #httpClient = inject(HttpClient);
 	readonly #titleService = inject(Title);
 	readonly #navigate = inject(NavigateService);
 	readonly #loadingService = inject(LoadingService);
-	#routeSubscription: Subscription | null = null;
 	#request: Subscription | null = null;
 	#id: string | null = null;
 	#destroyed = false;
-	blog = signal<Blog | null>(null);
-	error = signal(false);
-	environment = environment;
+	readonly #blogState = signal<Blog | null>(null);
+	readonly blog = this.#blogState.asReadonly();
+	readonly #errorState = signal(false);
+	readonly error = this.#errorState.asReadonly();
+	readonly environment = environment;
 	url = location.href;
 
 	ngOnInit(): void {
-		this.#routeSubscription = this.#route.paramMap
+		this.#route.paramMap
 			.pipe(
+				takeUntilDestroyed(this.#destroyRef),
 				map(params => params.get('id')),
 				distinctUntilChanged(),
 			)
@@ -50,8 +54,8 @@ export default class ArticleComponent implements OnInit, OnDestroy {
 	loadArticle(): void {
 		if (this.#destroyed) return;
 		this.#request?.unsubscribe();
-		this.blog.set(null);
-		this.error.set(false);
+		this.#blogState.set(null);
+		this.#errorState.set(false);
 		this.#titleService.setTitle('ブログ | しなちくシステム');
 		if (!this.#id) {
 			this.#navigate.go('/404');
@@ -63,25 +67,25 @@ export default class ArticleComponent implements OnInit, OnDestroy {
 		this.#request = this.#httpClient
 			.get<Blog>(`${environment.cmsUrl}/blogs/${encodeURIComponent(this.#id)}`)
 			.pipe(
+				takeUntilDestroyed(this.#destroyRef),
 				finalize(() => {
 					if (!this.#destroyed) this.#loadingService.loading = false;
 				}),
 			)
 			.subscribe({
 				next: data => {
-					this.blog.set(data);
+					this.#blogState.set(data);
 					this.#titleService.setTitle(`${data.title} | しなちくシステム`);
 				},
 				error: (error: unknown) => {
 					if (error instanceof HttpErrorResponse && error.status === 404) this.#navigate.go('/404');
-					else this.error.set(true);
+					else this.#errorState.set(true);
 				},
 			});
 	}
 
 	ngOnDestroy(): void {
 		this.#destroyed = true;
-		this.#routeSubscription?.unsubscribe();
 		this.#request?.unsubscribe();
 	}
 }

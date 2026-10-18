@@ -9,14 +9,12 @@ import {AppComponent} from './app.component';
 import HomeComponent from './index/index.component';
 import {NotificationService} from './services/notification.service';
 import {environment} from '../environments/environment';
-
 describe('Given clipboard feedback starts with no prior success', () => {
 	afterEach(() => {
 		TestBed.resetTestingModule();
 		vi.restoreAllMocks();
 		vi.useRealTimers();
 	});
-
 	it('Given clipboard feedback starts with no prior success when the component starts or copy feedback changes Then does not mount a toast or dismiss control at cold startup, even during loading', async () => {
 		const {fixture} = await render(AppComponent);
 		expect(fixture.componentInstance.notification.showNotification).toBe(false);
@@ -26,11 +24,10 @@ describe('Given clipboard feedback starts with no prior success', () => {
 		vi.advanceTimersByTime(200);
 		fixture.detectChanges();
 		expect(screen.queryByRole('button', {name: '通知を閉じる'})).toBeNull();
-		vi.advanceTimersByTime(3_000);
+		vi.advanceTimersByTime(3000);
 		fixture.detectChanges();
 		expect(screen.queryByRole('button', {name: '通知を閉じる'})).toBeNull();
 	});
-
 	it.each(['{Enter}', ' '])(
 		'When the focused home-copy control is activated with %s Then it admits a toast only after a successful copy',
 		async key => {
@@ -39,9 +36,11 @@ describe('Given clipboard feedback starts with no prior success', () => {
 				providers: [provideHttpClient(), provideHttpClientTesting()],
 			});
 			const http = TestBed.inject(HttpTestingController);
+			http.expectOne('https://api.thinaticsystem.com/v1/debobigego').flush({generated: 'コピー用デボビ'});
 			http.expectOne(environment.cmsUrl + '/notifications').flush([]);
 			http.expectOne(environment.publicUrl + '/workers/patrons').flush([]);
 			http.verify();
+			await fixture.whenStable();
 			const clipboard = TestBed.inject(ClipboardService);
 			vi.spyOn(clipboard, 'isSupported', 'get').mockReturnValue(true);
 			// NOTE: JSDOM has no OS clipboard. Exercise the real directive and Home success binding,
@@ -65,20 +64,19 @@ describe('Given clipboard feedback starts with no prior success', () => {
 			expect(screen.queryByRole('button', {name: '通知を閉じる'})).toBeNull();
 		},
 	);
-
 	it('Given clipboard feedback starts with no prior success when the component starts or copy feedback changes Then expires success feedback without manual change detection and refreshes its owned timer', async () => {
 		const {fixture} = await render(AppComponent);
 		vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
 		const notification = TestBed.inject(NotificationService);
 		notification.show('First success');
 		fixture.detectChanges();
-		vi.advanceTimersByTime(2_900);
+		vi.advanceTimersByTime(2900);
 		notification.show('Latest success');
 		fixture.detectChanges();
 		vi.advanceTimersByTime(100);
 		await fixture.whenStable();
 		expect(screen.getByText('Latest success')).toBeTruthy();
-		vi.advanceTimersByTime(2_900);
+		vi.advanceTimersByTime(2900);
 		await fixture.whenStable();
 		expect(notification.showNotification).toBe(false);
 		expect(screen.queryByRole('button', {name: '通知を閉じる'})).toBeNull();

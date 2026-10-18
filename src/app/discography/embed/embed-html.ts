@@ -1,7 +1,9 @@
 import {admitPlayerUrl} from './embed-policy';
 import type {MediaEmbed} from './embed-policy';
 
-export type EmbedAdmission = Readonly<{type: 'empty'} | {type: 'blocked'} | {type: 'media'; media: MediaEmbed}>;
+export type EmbedAdmission = Readonly<
+	{readonly type: 'empty'} | {readonly type: 'blocked'} | {readonly type: 'media'; readonly media: MediaEmbed}
+>;
 
 /** Parse in an inert template; no CMS node or attribute is attached to the live document. */
 export function readEmbedHtml(value: unknown, document: Document): EmbedAdmission {

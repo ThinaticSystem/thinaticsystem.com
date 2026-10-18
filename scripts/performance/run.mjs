@@ -14,7 +14,8 @@ import {resolve, join, dirname, delimiter, isAbsolute} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {hostname} from 'node:os';
-import {isDeepStrictEqual} from 'node:util';
+import {isDeepStrictEqual, parseArgs} from 'node:util';
+import {loadInputRevision, validateDebobiRequests} from './input-revision.mjs';
 import {compileSupervisor, runOwnedCommand} from '../paired-process.mjs';
 import {captureSourceIdentity, captureBuildIdentity} from '../paired-identity.mjs';
 import {collectInitialAssets} from '../performance-check.mjs';
@@ -24,10 +25,25 @@ const baselineSha = '7a8352242951516a2380e8fc69c5fb902b0c0e5d';
 const schedule = ['baseline', 'candidate', 'candidate', 'baseline', 'candidate', 'baseline', 'baseline', 'candidate'];
 const calibrationSchedule = ['baseline', 'candidate', 'candidate', 'baseline'];
 const cwd = process.cwd();
-const root = resolve('.artifacts/performance-v4');
+let requestedRevision = null;
+let selectionError = null;
+try {
+	const {values} = parseArgs({options: {'input-revision': {type: 'string'}}});
+	requestedRevision = values['input-revision'] ?? null;
+	if (requestedRevision !== null && requestedRevision !== 'pr83-debobi-v1') throw new Error('Unknown input revision');
+} catch (error) {
+	selectionError = error;
+}
+const root = resolve(
+	requestedRevision !== null || selectionError
+		? '.artifacts/performance-input-pr83-debobi-v1'
+		: '.artifacts/performance-v4',
+);
 mkdirSync(root, {recursive: true});
 const directory = mkdtempSync(join(root, 'run-'));
-const baselineRoot = resolve(cwd, '..', `performance-v4-${directory.split('/').at(-1)}-baseline`);
+const baselineRoot = requestedRevision
+	? join(directory, 'baseline-worktree')
+	: resolve(cwd, '..', `performance-v4-${directory.split('/').at(-1)}-baseline`);
 const json = (name, value) => writeFileSync(join(directory, name), JSON.stringify(value, null, 2) + '\n');
 const hash = path => createHash('sha256').update(readFileSync(path)).digest('hex');
 const git = args => execFileSync('git', args, {cwd, encoding: 'utf8', timeout: 60_000}).trim();
@@ -55,9 +71,10 @@ const outputs = {};
 const receipts = {observations: [], calibration: []};
 const observations = [],
 	calibration = [];
+const apiRequests = [];
 const cleanupErrors = [];
 const result = {
-	schema: 'thinaticsystem/performance-run/v4',
+	schema: requestedRevision ? 'thinaticsystem/performance-run-input/v1' : 'thinaticsystem/performance-run/v4',
 	directory,
 	verdict: 'INVALID_EVIDENCE',
 	cleanup: false,
@@ -112,9 +129,32 @@ try {
 	json('source-before.json', sourceBefore);
 	if (process.version !== 'v' + readFileSync('.node-version', 'utf8').trim())
 		throw new Error('Candidate Node pin mismatch');
-	const policy = JSON.parse(readFileSync('scripts/performance/fixtures/performance-policy-v4.json', 'utf8'));
+	if (selectionError) throw selectionError;
+	const admitted = requestedRevision === null ? null : loadInputRevision(requestedRevision);
+	result.inputValidation =
+		admitted === null ? {legacyV4: true} : {valid: admitted.type === 'success', errors: admitted.errors ?? []};
+	if (admitted?.type === 'error') throw new Error(admitted.errors.join('; '));
+	const policy =
+		admitted?.effectivePolicy ??
+		JSON.parse(readFileSync('scripts/performance/fixtures/performance-policy-v4.json', 'utf8'));
+	if (admitted) {
+		writeFileSync(join(directory, 'input-revision.json'), admitted.bytes, {flag: 'wx'});
+		writeFileSync(join(directory, 'policy.json'), admitted.policyBytes, {flag: 'wx'});
+		json('input-selection.json', admitted.selection);
+		json('effective-policy.json', policy);
+		result.inputIdentity = {
+			revisionId: requestedRevision,
+			revisionSha256: admitted.selection.sha256,
+			policySha256: admitted.revision.policy.sha256,
+			effectivePolicySha256: hash(join(directory, 'effective-policy.json')),
+			evaluatorSha256: admitted.revision.evaluator.sha256,
+			baselineSourceSha: baselineSha,
+			candidateHead: headBefore,
+			githubCheckoutSha: process.env.GITHUB_SHA ?? null,
+		};
+	}
 	const baselineFixture = JSON.parse(readFileSync('scripts/performance/fixtures/performance-baseline-v3.json', 'utf8'));
-	json('policy.json', policy);
+	if (!admitted) json('policy.json', policy);
 	json('identity.json', {
 		head: headBefore,
 		sourceSha256: sourceBefore.sha256,
@@ -224,6 +264,12 @@ try {
 			observation.buildSha256 !== outputs[buildSide].identity.sha256
 		)
 			throw new Error('Observation/source binding mismatch: ' + name);
+		if (admitted) {
+			const api = validateDebobiRequests(observation, buildSide);
+			apiRequests.push({group, side, attemptOrdinal: ordinal, ...api});
+			json('api-requests.json', apiRequests);
+			if (!api.valid) throw new Error(api.errors.join('; '));
+		}
 		receipts[group].push({
 			side,
 			attemptOrdinal: ordinal,

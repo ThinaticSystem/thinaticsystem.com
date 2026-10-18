@@ -1,3 +1,6 @@
+@use '../../content-actions' as content;
+@include content.tag;
+
 .article {
 	@apply flex flex-col justify-end relative rounded-xl shadow-md hover:shadow-lg transition-all aspect-video overflow-hidden bg-cover bg-center w-full;
 

@@ -1,9 +1,7 @@
 import {render, screen} from '@testing-library/angular';
 import {vi} from 'vitest';
 import {MediaEmbedComponent} from './media-embed.component';
-
 const youtube = '<iframe src="https://www.youtube.com/embed/EDfYEwWGhlg" width="560" height="315"></iframe>';
-
 let currentWidth = 375;
 const observers = new Set<TestResizeObserver>();
 class TestResizeObserver implements ResizeObserver {
@@ -40,7 +38,6 @@ class TestResizeObserver implements ResizeObserver {
 		);
 	}
 }
-
 describe('Given a media embed receives provider and viewport changes', () => {
 	beforeEach(() => {
 		currentWidth = 375;

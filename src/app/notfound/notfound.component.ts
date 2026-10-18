@@ -13,8 +13,8 @@ import {NavigateService} from '../services/navigate.service';
 })
 export default class NotfoundComponent implements OnInit, OnDestroy {
 	constructor(
-		public loadingService: LoadingService,
-		public navigate: NavigateService,
+		public readonly loadingService: LoadingService,
+		public readonly navigate: NavigateService,
 	) {}
 
 	ngOnInit(): void {

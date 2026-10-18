@@ -1,5 +1,6 @@
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {HttpClient} from '@angular/common/http';
-import {Component, inject, signal, ChangeDetectionStrategy} from '@angular/core';
+import {Component, DestroyRef, inject, signal, ChangeDetectionStrategy} from '@angular/core';
 import type {OnDestroy, OnInit} from '@angular/core';
 import {Title} from '@angular/platform-browser';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
@@ -18,29 +19,33 @@ import {readBlogPage} from './page';
 	imports: [BlogCardComponent, NgxPaginationModule, RouterLink],
 })
 export default class IndexComponent implements OnInit, OnDestroy {
+	readonly #destroyRef = inject(DestroyRef);
 	readonly #route = inject(ActivatedRoute);
 	readonly #router = inject(Router);
-	#routeSubscription: Subscription | null = null;
 	#urlPage: number | null = null;
 	#pageRequest: Subscription | null = null;
 	#countRequest: Subscription | null = null;
 	#destroyed = false;
-	blogs = signal<Blog[] | null>(null);
-	error = signal(false);
-	countError = signal(false);
-	ITEMS_PER_PAGE = 6;
+	readonly #blogsState = signal<readonly Blog[] | null>(null);
+	readonly blogs = this.#blogsState.asReadonly();
+	readonly #errorState = signal(false);
+	readonly error = this.#errorState.asReadonly();
+	readonly #countErrorState = signal(false);
+	readonly countError = this.#countErrorState.asReadonly();
+	readonly ITEMS_PER_PAGE = 6;
 	page = 1;
-	totalItems = signal<number | null>(null);
+	readonly #totalItemsState = signal<number | null>(null);
+	readonly totalItems = this.#totalItemsState.asReadonly();
 
 	constructor(
-		private httpClient: HttpClient,
-		private titleService: Title,
-		public loadingService: LoadingService,
+		private readonly httpClient: HttpClient,
+		private readonly titleService: Title,
+		public readonly loadingService: LoadingService,
 	) {}
 
 	ngOnInit(): void {
 		this.titleService.setTitle('ブログ | しなちくシステム');
-		this.#routeSubscription = this.#route.queryParamMap.subscribe(query => {
+		this.#route.queryParamMap.pipe(takeUntilDestroyed(this.#destroyRef)).subscribe(query => {
 			const state = readBlogPage(query.get('page'));
 			if (state.invalid) this.changePage(1, true);
 			if (this.#urlPage === state.page) return;
@@ -52,7 +57,6 @@ export default class IndexComponent implements OnInit, OnDestroy {
 
 	ngOnDestroy(): void {
 		this.#destroyed = true;
-		this.#routeSubscription?.unsubscribe();
 		this.#pageRequest?.unsubscribe();
 		this.#countRequest?.unsubscribe();
 	}
@@ -69,7 +73,7 @@ export default class IndexComponent implements OnInit, OnDestroy {
 				preserveFragment: true,
 				replaceUrl,
 			})
-			.catch(() => this.error.set(true));
+			.catch(() => this.#errorState.set(true));
 	}
 
 	/** Only the current request owns data and loading completion; retry does not add history. */
@@ -78,20 +82,21 @@ export default class IndexComponent implements OnInit, OnDestroy {
 		// NOTE: finish the outgoing request before the new one acquires loading.
 		this.#pageRequest?.unsubscribe();
 		this.page = page;
-		this.blogs.set(null);
-		this.error.set(false);
+		this.#blogsState.set(null);
+		this.#errorState.set(false);
 		this.loadingService.loading = true;
 		const query = `_sort=published_at:desc&_limit=${this.ITEMS_PER_PAGE}&_start=${this.ITEMS_PER_PAGE * (page - 1)}`;
 		this.#pageRequest = this.httpClient
-			.get<Blog[]>(`${environment.cmsUrl}/blogs?${query}`)
+			.get<readonly Blog[]>(`${environment.cmsUrl}/blogs?${query}`)
 			.pipe(
+				takeUntilDestroyed(this.#destroyRef),
 				finalize(() => {
 					if (!this.#destroyed) this.loadingService.loading = false;
 				}),
 			)
 			.subscribe({
-				next: data => this.blogs.set(data),
-				error: () => this.error.set(true),
+				next: data => this.#blogsState.set(data),
+				error: () => this.#errorState.set(true),
 			});
 	}
 
@@ -99,9 +104,10 @@ export default class IndexComponent implements OnInit, OnDestroy {
 	loadCount(): void {
 		if (this.#destroyed) return;
 		this.#countRequest?.unsubscribe();
-		this.countError.set(false);
+		this.#countErrorState.set(false);
 		this.#countRequest = this.httpClient
 			.get<number>(`${environment.cmsUrl}/blogs/count`)
-			.subscribe({next: count => this.totalItems.set(count), error: () => this.countError.set(true)});
+			.pipe(takeUntilDestroyed(this.#destroyRef))
+			.subscribe({next: count => this.#totalItemsState.set(count), error: () => this.#countErrorState.set(true)});
 	}
 }

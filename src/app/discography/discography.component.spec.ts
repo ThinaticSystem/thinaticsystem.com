@@ -7,7 +7,6 @@ import {provideRouter} from '@angular/router';
 import DiscographyComponent from './discography.component';
 import {environment} from '../../environments/environment';
 import {LoadingService} from '../services/loading.service';
-
 const release = (id: number, withArtwork = true) => ({
 	id,
 	title: `Release ${id}`,
@@ -29,7 +28,6 @@ describe('Given the discography view receives releases and artwork results', () 
 	afterEach(() => {
 		http.verify();
 	});
-
 	it('When preserves artwork and fallback image attributes and descending release order', () => {
 		const later = {...release(2, false), release: '2025-01-01'};
 		http.expectOne(`${environment.cmsUrl}/discographies`).flush([release(1), later]);
@@ -50,14 +48,12 @@ describe('Given the discography view receives releases and artwork results', () 
 		artwork.dispatchEvent(new Event('error'));
 		expect(loading.loading).toBe(false);
 	});
-
 	it('When [discography-empty-loading] settles an empty result without inventing an image completion', () => {
 		http.expectOne(`${environment.cmsUrl}/discographies`).flush([]);
 		expect(loading.loading).toBe(false);
 		fixture.detectChanges();
 		expect(screen.getByText('まだ作品がありません')).toBeTruthy();
 	});
-
 	it('When [discography-image-error-loading] settles each failed image once including fallback artwork', () => {
 		http.expectOne(`${environment.cmsUrl}/discographies`).flush([release(1), release(2, false)]);
 		fixture.detectChanges();
@@ -74,7 +70,6 @@ describe('Given the discography view receives releases and artwork results', () 
 		second.dispatchEvent(new Event('load'));
 		expect(loading.loading).toBe(true);
 	});
-
 	it('When settles a mixture of successful and failed images without changing destinations', () => {
 		http.expectOne(`${environment.cmsUrl}/discographies`).flush([release(1), release(2)]);
 		fixture.detectChanges();
@@ -84,7 +79,6 @@ describe('Given the discography view receives releases and artwork results', () 
 		expect(loading.loading).toBe(false);
 		expect(screen.getByRole('link', {name: /Release 1/}).getAttribute('href')).toBe('/discography/1');
 	});
-
 	it('When handles HTTP failure without unhandled errors, distinguishes empty success and retries', async () => {
 		http.expectOne(`${environment.cmsUrl}/discographies`).flush({}, {status: 503, statusText: 'Unavailable'});
 		await new Promise(resolve => setTimeout(resolve, 0));
@@ -98,7 +92,6 @@ describe('Given the discography view receives releases and artwork results', () 
 		expect(screen.queryByRole('alert')).toBeNull();
 		expect(screen.getByText('まだ作品がありません')).toBeTruthy();
 	});
-
 	it('When cancels pending HTTP and ignores image events after destruction', () => {
 		http.expectOne(`${environment.cmsUrl}/discographies`).flush([release(1)]);
 		fixture.detectChanges();
@@ -108,7 +101,6 @@ describe('Given the discography view receives releases and artwork results', () 
 		image.dispatchEvent(new Event('error'));
 		expect(loading.loading).toBe(true);
 	});
-
 	it('When cancels a still-pending response on destruction', () => {
 		const pending = http.expectOne(`${environment.cmsUrl}/discographies`);
 		fixture.destroy();

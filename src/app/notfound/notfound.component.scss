@@ -1,3 +1,6 @@
+@use '../content-actions' as content;
+@include content.go-home;
+
 .bg {
 	@apply min-h-full bg-cover bg-top sm:bg-top;
 	background-image: url('https://cms.thinaticsystem.com/uploads/notfound_bg_26bcd2fa11.png');

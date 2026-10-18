@@ -14,5 +14,5 @@ import {Blog} from '../../interfaces/blog';
 export class BlogCardComponent {
 	@Input() data: Blog | undefined;
 
-	environment = environment;
+	readonly environment = environment;
 }

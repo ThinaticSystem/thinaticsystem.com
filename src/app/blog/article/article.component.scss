@@ -1,3 +1,6 @@
+@use '../../content-actions' as content;
+@include content.tag;
+
 .eyecatch {
 	@apply -z-10 left-0 right-0 h-48 md:h-72 lg:h-96 bg-cover bg-center rounded-2xl bg-gray-100;
 }

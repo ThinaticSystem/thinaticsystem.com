@@ -1,15 +1,10 @@
-const createMatchMedia = (query: string): MediaQueryList => ({
-	matches: false,
-	media: query,
-	onchange: null,
-	addListener: () => undefined,
-	removeListener: () => undefined,
-	addEventListener: () => undefined,
-	removeEventListener: () => undefined,
-	dispatchEvent: () => false,
-});
+import {beforeAll, afterAll} from 'vitest';
+import {installMatchMedia} from './test-support/match-media';
 
-Object.defineProperty(window, 'matchMedia', {
-	configurable: true,
-	value: createMatchMedia,
+let restoreMatchMedia: (() => void) | null = null;
+beforeAll(() => {
+	restoreMatchMedia = installMatchMedia(window);
+});
+afterAll(() => {
+	restoreMatchMedia?.();
 });

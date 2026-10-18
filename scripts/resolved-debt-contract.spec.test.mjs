@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import {validateResolvedDebtRun} from './resolved-debt-contract.mjs';
 const check = {
 	id: 'unsafe-html-content',
-	spec: 'src/app/pipes/sanitize-html.pipe.spec.ts',
+	spec: 'src/app/pipes/sanitize-html.pipe.regression.spec.ts',
 	suiteName: 'Given the sanitizer receives HTML from content input',
 	testNames: [
 		'When preserves ordinary non-executable HTML without marking it trusted',

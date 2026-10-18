@@ -77,6 +77,7 @@ const fixtures = new Map([
 	],
 	['https://cms.thinaticsystem.com/uploads/noimage_f16114bd25.png', image(svg)],
 	['https://cms.thinaticsystem.com/uploads/small_noimage_f16114bd25.png', image(svg)],
+	['https://api.thinaticsystem.com/v1/debobigego', json({generated: '性能検証デボビ'})],
 ]);
 
 /** Exact origin/path/query/method fixtures. Unknown traffic is never a generic successful API/player response. */

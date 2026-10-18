@@ -1,5 +1,4 @@
 import {readBlogPage} from './page';
-
 describe('Given the blog page receives URL state', () => {
 	it.each([
 		{input: null, expectedPage: 1, expectedInvalid: false},

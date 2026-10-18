@@ -9,7 +9,6 @@ import {environment} from '../../../environments/environment';
 import {LoadingService} from '../../services/loading.service';
 import TagComponent from '../tag/tag.component';
 import IndexComponent from '../index/index.component';
-
 const article = (id: number, tag: string) => ({
 	id,
 	title: `Article ${id}`,
@@ -19,7 +18,6 @@ const article = (id: number, tag: string) => ({
 });
 const pageUrl = (page: number) =>
 	`${environment.cmsUrl}/blogs?_sort=published_at:desc&_limit=6&_start=${6 * (page - 1)}`;
-
 describe('Given social list and tag navigation receive route and query state', () => {
 	let http: HttpTestingController;
 	beforeEach(() => {
@@ -42,7 +40,6 @@ describe('Given social list and tag navigation receive route and query state', (
 			TestBed.resetTestingModule();
 		}
 	});
-
 	it('When [social-tag-loading] distinguishes pending tag results from an empty success', async () => {
 		const harness = await RouterTestingHarness.create('/blog/tag/Music');
 		const request = http.expectOne(`${environment.cmsUrl}/blogs`);
@@ -53,7 +50,6 @@ describe('Given social list and tag navigation receive route and query state', (
 		expect(screen.getByText('記事が見つかりませんでした')).toBeTruthy();
 		expect(screen.getByRole('link', {name: '記事一覧へ'}).getAttribute('href')).toBe('/blog');
 	});
-
 	it('When [social-tag-reuse] replaces a reused tag route and cancels stale data/title/loading ownership', async () => {
 		const harness = await RouterTestingHarness.create('/blog/tag/Music');
 		const first = http.expectOne(`${environment.cmsUrl}/blogs`);
@@ -68,7 +64,6 @@ describe('Given social list and tag navigation receive route and query state', (
 		expect(TestBed.inject(Title).getTitle()).toBe('Other | ブログ | しなちくシステム');
 		expect(TestBed.inject(LoadingService).loading).toBe(false);
 	});
-
 	it('When [social-tag-retry] owns failure, retry and destruction without unhandled HTTP errors', async () => {
 		const harness = await RouterTestingHarness.create('/blog/tag/Music');
 		http.expectOne(`${environment.cmsUrl}/blogs`).flush({}, {status: 503, statusText: 'Unavailable'});
@@ -85,7 +80,6 @@ describe('Given social list and tag navigation receive route and query state', (
 		http.expectOne(pageUrl(1)).flush([]);
 		http.expectOne(`${environment.cmsUrl}/blogs/count`).flush(0);
 	});
-
 	it('When [social-tag-page-url] loads a literal tag and its page from URL; query-only history does not refetch', async () => {
 		const tag = 'C++ / A&B?#日本';
 		const harness = await RouterTestingHarness.create(`/blog/tag/${encodeURIComponent(tag)}?page=2&utm_source=sns`);
@@ -101,7 +95,6 @@ describe('Given social list and tag navigation receive route and query state', (
 		expect(component.page()).toBe(1);
 		expect(screen.getAllByRole('link', {name: /^Article /})).toHaveLength(6);
 	});
-
 	it('When [social-list-page-url] opens page two cold and restores query transitions instead of resetting to page one', async () => {
 		const harness = await RouterTestingHarness.create('/blog?page=2&utm_source=sns');
 		http.expectOne(pageUrl(2)).flush([article(7, 'Music')]);
@@ -116,7 +109,6 @@ describe('Given social list and tag navigation receive route and query state', (
 		expect(component.page).toBe(2);
 		expect(TestBed.inject(Router).url).toContain('utm_source=sns');
 	});
-
 	it('When [social-list-invalid-page] normalizes invalid page with replacement while preserving unrelated query', async () => {
 		const harness = await RouterTestingHarness.create('/blog?page=NaN&utm_source=sns');
 		http.expectOne(pageUrl(1)).flush([]);

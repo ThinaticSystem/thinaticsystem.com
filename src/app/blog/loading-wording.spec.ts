@@ -7,7 +7,6 @@ import {of} from 'rxjs';
 import ArticleComponent from './article/article.component';
 import TagComponent from './tag/tag.component';
 import {environment} from '../../environments/environment';
-
 describe('Given page content is pending', () => {
 	afterEach(() => TestBed.resetTestingModule());
 	for (const component of [ArticleComponent, TagComponent]) {

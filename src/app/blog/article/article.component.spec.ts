@@ -11,7 +11,6 @@ import {LoadingService} from '../../services/loading.service';
 import {NavigateService} from '../../services/navigate.service';
 import ArticleComponent from './article.component';
 import {environment} from '../../../environments/environment';
-
 const blog = (id: number) => ({id, title: `Fixture ${id}`, body: '', blogTags: [], created_at: ''});
 describe('Given an article route receives CMS content and navigation state', () => {
 	let http: HttpTestingController;
@@ -45,7 +44,6 @@ describe('Given an article route receives CMS content and navigation state', () 
 			TestBed.resetTestingModule();
 		}
 	});
-
 	it('When [social-article-local-exit] offers an explicit list destination while pending and after failure', () => {
 		expect(screen.getByRole('link', {name: '記事一覧へ'}).getAttribute('href')).toBe('/blog');
 		expect(screen.getByRole('status').textContent).toContain('読み込み中');
@@ -53,7 +51,6 @@ describe('Given an article route receives CMS content and navigation state', () 
 		fixture.detectChanges();
 		expect(screen.getByRole('link', {name: '記事一覧へ'}).getAttribute('href')).toBe('/blog');
 	});
-
 	it('When [social-article-literal-tag] keeps reserved characters in a single tag path segment', () => {
 		const tag = 'C++ / A&B?#日本';
 		http.expectOne(`${environment.cmsUrl}/blogs/1`).flush({...blog(1), blogTags: [{tag}]});
@@ -64,13 +61,11 @@ describe('Given an article route receives CMS content and navigation state', () 
 		expect(url.search).toBe('');
 		expect(url.hash).toBe('');
 	});
-
 	it('When creates the page after its initial request settles', () => {
 		http.expectOne(`${environment.cmsUrl}/blogs/1`).flush(blog(1));
 		fixture.detectChanges();
 		expect(screen.getByRole('heading', {name: 'Fixture 1'})).toBeTruthy();
 	});
-
 	it('When renders nonempty markdown, the formatted date and native tag links', async () => {
 		http.expectOne(`${environment.cmsUrl}/blogs/1`).flush({
 			...blog(1),
@@ -85,20 +80,17 @@ describe('Given an article route receives CMS content and navigation state', () 
 			'https://example.test/source',
 		);
 	});
-
 	it('When [article-title-level-one] provides the page heading without relying on headings in the article body', () => {
 		http.expectOne(`${environment.cmsUrl}/blogs/1`).flush(blog(1));
 		fixture.detectChanges();
 		expect(screen.queryAllByRole('heading', {level: 1, name: 'Fixture 1'})).toHaveLength(1);
 	});
-
 	it('When [article-sharing-heading-order] introduces sharing as a section below the page heading', () => {
 		http.expectOne(`${environment.cmsUrl}/blogs/1`).flush(blog(1));
 		fixture.detectChanges();
 		expect(screen.getByRole('heading', {level: 1, name: 'Fixture 1'})).toBeTruthy();
 		expect(screen.queryAllByRole('heading', {level: 2, name: 'Share'})).toHaveLength(1);
 	});
-
 	it('When [article-route-parameter-transition] resets old content and reloads title and share URL on reused routes', () => {
 		http.expectOne(`${environment.cmsUrl}/blogs/1`).flush(blog(1));
 		params.next(convertToParamMap({id: '2'}));
@@ -110,7 +102,6 @@ describe('Given an article route receives CMS content and navigation state', () 
 		expect(new URL(fixture.componentInstance.url).pathname).toBe('/blog/article/2');
 		expect(loading.loading).toBe(false);
 	});
-
 	it('When cancels late article effects, ignores repeated IDs and cancels on destroy', () => {
 		const first = http.expectOne(`${environment.cmsUrl}/blogs/1`);
 		params.next(convertToParamMap({id: '2'}));
@@ -125,7 +116,6 @@ describe('Given an article route receives CMS content and navigation state', () 
 		http.expectNone(`${environment.cmsUrl}/blogs/3`);
 		expect(go).not.toHaveBeenCalled();
 	});
-
 	it('When [article-404-loading-cleanup] handles 404 without unhandled errors and releases loading after redirect', async () => {
 		http.expectOne(`${environment.cmsUrl}/blogs/1`).flush({message: 'missing'}, {status: 404, statusText: 'Not found'});
 		await new Promise(resolve => setTimeout(resolve, 0));
@@ -133,7 +123,6 @@ describe('Given an article route receives CMS content and navigation state', () 
 		expect(loading.loading).toBe(false);
 		expect(fixture.componentInstance.blog()).toBeNull();
 	});
-
 	it('When distinguishes server failure from missing content and retries the current ID', async () => {
 		http.expectOne(`${environment.cmsUrl}/blogs/1`).flush({}, {status: 500, statusText: 'Error'});
 		await new Promise(resolve => setTimeout(resolve, 0));
@@ -147,7 +136,6 @@ describe('Given an article route receives CMS content and navigation state', () 
 		expect(screen.queryByRole('alert')).toBeNull();
 		expect(screen.getByRole('heading', {name: 'Fixture 1'})).toBeTruthy();
 	});
-
 	it('When handles a missing route ID without requesting a null article', () => {
 		const pending = http.expectOne(`${environment.cmsUrl}/blogs/1`);
 		params.next(convertToParamMap({}));

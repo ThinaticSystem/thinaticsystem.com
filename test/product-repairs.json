@@ -161,7 +161,7 @@
 				"disposition": "security-review-required"
 			},
 			"archive": ".artifacts/embed-policy-2026-09-11T23-57-59.143Z/source-before.tar.gz",
-			"spec": "src/app/pipes/sanitize-html.pipe.spec.ts",
+			"spec": "src/app/pipes/sanitize-html.pipe.regression.spec.ts",
 			"testName": "[unsafe-html-content] removes executable scripts rather than trusting HTML",
 			"requirement": "Sanitize ordinary markup; allow only canonical, approved media iframe URLs via the dedicated component"
 		}

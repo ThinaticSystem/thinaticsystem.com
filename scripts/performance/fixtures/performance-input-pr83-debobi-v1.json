@@ -1,0 +1,78 @@
+{
+	"schema": "thinaticsystem/performance-input-revision/v1",
+	"id": "pr83-debobi-v1",
+	"scope": "input-only; unchanged-v4-evaluator; not-legacy-functional-acceptance",
+	"policy": {
+		"path": "scripts/performance/fixtures/performance-policy-v4.json",
+		"sha256": "c7616a3b863b04657b67a638f265e4e92d76a6b88b992ccc931bacbb3840da21"
+	},
+	"evaluator": {
+		"path": "scripts/performance/contract.mjs",
+		"sha256": "e6e5d0a35e2dc32e361ce41c0ce1d9e10fe5e71efdf0a7ac837931594787f3e9"
+	},
+	"baseline": {
+		"sourceSha": "7a8352242951516a2380e8fc69c5fb902b0c0e5d",
+		"fixture": {
+			"path": "scripts/performance/fixtures/performance-baseline-v3.json",
+			"sha256": "ceb1e6367ad73557d06b6dee824c325a651d4739eb259add5fee9eceaca8d349"
+		}
+	},
+	"artifacts": [
+		{
+			"path": "scripts/performance/collector.mjs",
+			"sha256": "1b1ba8ceea71675cd4a25b0565b89f878c5dde067a515600c149e386e8b8aef0"
+		},
+		{
+			"path": "scripts/performance/recorder.mjs",
+			"sha256": "deae49b255ff2cfd25a2aa63f101a412a028370c823269245f7305a105771017"
+		},
+		{
+			"path": "scripts/performance/fixtures.mjs",
+			"sha256": "b74e64f8dfc9fdaac4f3b96ff020433110e8936f3d827db60cdc1e2e08695c9a"
+		},
+		{
+			"path": "scripts/browser-environment.mjs",
+			"sha256": "a1a7231808da6d97e403be51b0e7e81951f160ba1e6813943691978638fe0132"
+		},
+		{
+			"path": "scripts/paired-identity.mjs",
+			"sha256": "92024653755291a13ec6710ef6fe0b05adeb590bb12e8a849278ae9b9fa47f30"
+		},
+		{
+			"path": "scripts/performance/run.mjs",
+			"sha256": "60fd1a2bb4b843683e3b45d5e39c668dabbf3c24d4f317afffec0a8812feb565"
+		},
+		{
+			"path": "scripts/performance-check.mjs",
+			"sha256": "dd5f8ed2dc7867502099b4afa1299f8d5dc6039073a6ba79171c7b011eca163d"
+		},
+		{
+			"path": "scripts/paired-process.mjs",
+			"sha256": "ff850d791b4e5a6cdf9aedb7a693bbd1f90d66378beba9ba4d6aed170ae78440"
+		},
+		{
+			"path": "scripts/paired-supervisor.c",
+			"sha256": "cf1b2a1b86048491c906b861bd98fb1c535dbc6c3e359e467d4a51df6c45c707"
+		}
+	],
+	"warmScope": {
+		"status": "REVIEWED_COMPATIBLE",
+		"fixtureSha256": "d34f10f4c682bd11bd6e559f5a48112af75017a30327604bd01cb99584032610",
+		"harnessSha256": "77ae78fa8ba8db3e00061ea20ad3e31493ddf48edc7aaf9fc2c73b01a40a55e1",
+		"reviewReference": "kanban:t_1e6f5cce/U-PERF-IDENTITY",
+		"scope": "decoded-code-action-and-tail",
+		"reason": "Additive exact Debobi GET fixture; unchanged v4 readiness, decoded code scope and evaluator; no legacy-functional waiver."
+	},
+	"addition": {
+		"method": "GET",
+		"url": "https://api.thinaticsystem.com/v1/debobigego",
+		"response": {
+			"status": 200,
+			"contentType": "application/json",
+			"body": "{\"generated\":\"性能検証デボビ\"}",
+			"headers": {
+				"access-control-allow-origin": "*"
+			}
+		}
+	}
+}

@@ -2,19 +2,15 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {screen} from '@testing-library/angular';
 import {ClipboardService} from 'ngx-clipboard';
 import {vi} from 'vitest';
-
 import {ShareComponent} from './share.component';
-
 describe('Given a share control receives a URL and clipboard result', () => {
 	let component: ShareComponent;
 	let fixture: ComponentFixture<ShareComponent>;
-
 	beforeEach(async () => {
 		await TestBed.configureTestingModule({
 			imports: [ShareComponent],
 		}).compileComponents();
 	});
-
 	beforeEach(() => {
 		fixture = TestBed.createComponent(ShareComponent);
 		component = fixture.componentInstance;
@@ -24,7 +20,6 @@ describe('Given a share control receives a URL and clipboard result', () => {
 		});
 		fixture.detectChanges();
 	});
-
 	it('When [social-share-reserved] preserves each query value through one URL decoding', () => {
 		const share = {text: 'A&B #C++ ?日本% /', url: 'https://example.test/a%2Fb?q=A+B&next=%23x#section'};
 		fixture.componentRef.setInput('share', share);
@@ -35,11 +30,9 @@ describe('Given a share control receives a URL and clipboard result', () => {
 		expect([...url.searchParams.keys()]).toEqual(['text', 'url']);
 		expect(url.hash).toBe('');
 	});
-
 	it('When the owner is created Then it is available', () => {
 		expect(component).toBeTruthy();
 	});
-
 	it('When keeps named native share controls and the external destination', () => {
 		expect(screen.getByRole('heading', {name: 'Share', level: 2})).toBeTruthy();
 		expect(screen.getByRole('button', {name: 'このページのURLをコピーします'})).toBeInstanceOf(HTMLButtonElement);
@@ -52,7 +45,6 @@ describe('Given a share control receives a URL and clipboard result', () => {
 		expect(link.getAttribute('target')).toBe('_blank');
 		expect(link.getAttribute('rel')).toBe('noopener noreferrer');
 	});
-
 	it('When copies the current input through the directive and only announces success', () => {
 		const clipboard = TestBed.inject(ClipboardService);
 		vi.spyOn(clipboard, 'isSupported', 'get').mockReturnValue(true);
@@ -77,10 +69,8 @@ describe('Given a share control receives a URL and clipboard result', () => {
 			vi.restoreAllMocks();
 		}
 	});
-
 	it('When does not report a rejected copy as a successful copy', () => {
 		fixture.nativeElement.querySelector('button').dispatchEvent(new Event('cbOnError'));
-
 		expect(component.Notification.showNotification).toBe(false);
 	});
 });

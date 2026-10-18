@@ -1,5 +1,6 @@
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {HttpClient} from '@angular/common/http';
-import {Component, inject, signal, ChangeDetectionStrategy} from '@angular/core';
+import {Component, DestroyRef, inject, signal, ChangeDetectionStrategy} from '@angular/core';
 import type {OnDestroy, OnInit} from '@angular/core';
 import {Title} from '@angular/platform-browser';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
@@ -21,32 +22,36 @@ import {readBlogPage} from '../index/page';
 	imports: [NgPipesModule, BlogCardComponent, NgxPaginationModule, RouterLink],
 })
 export default class TagComponent implements OnInit, OnDestroy {
+	readonly #destroyRef = inject(DestroyRef);
 	readonly #route = inject(ActivatedRoute);
 	readonly #router = inject(Router);
 	readonly #http = inject(HttpClient);
 	readonly #title = inject(Title);
 	readonly #navigate = inject(NavigateService);
 	readonly #loading = inject(LoadingService);
-	#routeSubscription: Subscription | null = null;
 	#request: Subscription | null = null;
 	#destroyed = false;
-	blogs = signal<Blog[] | null>(null);
-	error = signal(false);
-	tag = signal<string | null>(null);
-	page = signal(1);
+	readonly #blogsState = signal<readonly Blog[] | null>(null);
+	readonly blogs = this.#blogsState.asReadonly();
+	readonly #errorState = signal(false);
+	readonly error = this.#errorState.asReadonly();
+	readonly #tagState = signal<string | null>(null);
+	readonly tag = this.#tagState.asReadonly();
+	readonly #pageState = signal(1);
+	readonly page = this.#pageState.asReadonly();
 
 	ngOnInit(): void {
-		this.#routeSubscription = combineLatest([this.#route.paramMap, this.#route.queryParamMap]).subscribe(
-			([params, query]) => {
+		combineLatest([this.#route.paramMap, this.#route.queryParamMap])
+			.pipe(takeUntilDestroyed(this.#destroyRef))
+			.subscribe(([params, query]) => {
 				const state = readBlogPage(query.get('page'));
-				this.page.set(state.page);
+				this.#pageState.set(state.page);
 				if (state.invalid) this.changePage(1, true);
 				const tag = params.get('tag');
 				if (tag === this.tag()) return;
-				this.tag.set(tag);
+				this.#tagState.set(tag);
 				this.loadTag();
-			},
-		);
+			});
 		if (this.tag() === null) this.#navigate.go('/blog');
 	}
 
@@ -54,23 +59,26 @@ export default class TagComponent implements OnInit, OnDestroy {
 	loadTag(): void {
 		if (this.#destroyed) return;
 		this.#request?.unsubscribe();
-		this.blogs.set(null);
-		this.error.set(false);
+		this.#blogsState.set(null);
+		this.#errorState.set(false);
 		const tag = this.tag();
 		if (tag === null) return;
 		this.#title.setTitle(`${tag} | ブログ | しなちくシステム`);
 		this.#loading.loading = true;
 		this.#request = this.#http
-			.get<Blog[]>(`${environment.cmsUrl}/blogs`)
+			.get<readonly Blog[]>(`${environment.cmsUrl}/blogs`)
 			.pipe(
+				takeUntilDestroyed(this.#destroyRef),
 				finalize(() => {
 					if (!this.#destroyed) this.#loading.loading = false;
 				}),
 			)
 			.subscribe({
 				next: articles =>
-					this.blogs.set(articles.filter(article => article.blogTags?.some(entry => entry?.tag === tag) ?? false)),
-				error: () => this.error.set(true),
+					this.#blogsState.set(
+						articles.filter(article => article.blogTags?.some(entry => entry?.tag === tag) ?? false),
+					),
+				error: () => this.#errorState.set(true),
 			});
 	}
 
@@ -85,12 +93,11 @@ export default class TagComponent implements OnInit, OnDestroy {
 				preserveFragment: true,
 				replaceUrl,
 			})
-			.catch(() => this.error.set(true));
+			.catch(() => this.#errorState.set(true));
 	}
 
 	ngOnDestroy(): void {
 		this.#destroyed = true;
-		this.#routeSubscription?.unsubscribe();
 		this.#request?.unsubscribe();
 	}
 }

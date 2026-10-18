@@ -1,11 +1,12 @@
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {CommonModule} from '@angular/common';
 import {HttpClient} from '@angular/common/http';
-import {Component, OnDestroy, OnInit, signal, ChangeDetectionStrategy} from '@angular/core';
+import {Component, DestroyRef, inject, OnInit, signal, ChangeDetectionStrategy} from '@angular/core';
 import {DomSanitizer, Title} from '@angular/platform-browser';
 import {ActivatedRoute, Router} from '@angular/router';
 import {ClipboardService} from 'ngx-clipboard';
 import {MarkdownPipe} from 'ngx-markdown';
-import {finalize, Subject, takeUntil, tap} from 'rxjs';
+import {finalize, tap} from 'rxjs';
 import {ShareComponent} from 'src/app/components/share/share.component';
 import {MediaEmbedComponent} from '../embed/media-embed.component';
 import {environment} from '../../../environments/environment';
@@ -20,23 +21,24 @@ import {NotificationService} from '../../services/notification.service';
 	changeDetection: ChangeDetectionStrategy.Eager,
 	imports: [CommonModule, MediaEmbedComponent, ShareComponent, MarkdownPipe],
 })
-export default class DetailComponent implements OnInit, OnDestroy {
-	#dispose$ = new Subject<null>();
+export default class DetailComponent implements OnInit {
+	readonly #destroyRef = inject(DestroyRef);
 
-	discography = signal<Discography | null>(null);
-	environment = environment;
-	url = location.href;
+	readonly #discographyState = signal<Discography | null>(null);
+	readonly discography = this.#discographyState.asReadonly();
+	readonly environment = environment;
+	readonly url = location.href;
 	id?: string | null;
 
 	constructor(
-		private titleService: Title,
-		private route: ActivatedRoute,
-		private httpClient: HttpClient,
-		private sanitizer: DomSanitizer,
-		private router: Router,
-		private clipboard: ClipboardService,
-		public loadingService: LoadingService,
-		public Notification: NotificationService,
+		private readonly titleService: Title,
+		private readonly route: ActivatedRoute,
+		private readonly httpClient: HttpClient,
+		private readonly sanitizer: DomSanitizer,
+		private readonly router: Router,
+		private readonly clipboard: ClipboardService,
+		public readonly loadingService: LoadingService,
+		public readonly Notification: NotificationService,
 	) {}
 
 	ngOnInit(): void {
@@ -51,11 +53,11 @@ export default class DetailComponent implements OnInit, OnDestroy {
 			.get<Discography>(`${environment.cmsUrl}/discographies/${this.id}`)
 			.pipe(
 				tap(data => {
-					this.discography.set(data);
+					this.#discographyState.set(data);
 					// タイトル設定
 					this.titleService.setTitle(`${data.title} | しなちくシステム`);
 				}),
-				takeUntil(this.#dispose$),
+				takeUntilDestroyed(this.#destroyRef),
 				finalize(finishLoading),
 			)
 			.subscribe({
@@ -65,9 +67,5 @@ export default class DetailComponent implements OnInit, OnDestroy {
 					this.router.navigate(['/discography']);
 				},
 			});
-	}
-
-	ngOnDestroy(): void {
-		this.#dispose$.next(null);
 	}
 }

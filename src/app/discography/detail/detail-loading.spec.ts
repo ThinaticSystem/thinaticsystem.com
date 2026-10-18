@@ -7,7 +7,6 @@ import {vi} from 'vitest';
 import DetailComponent from './detail.component';
 import {LoadingService} from '../../services/loading.service';
 import {environment} from '../../../environments/environment';
-
 describe('Given discography detail loading owns an HTTP request', () => {
 	beforeEach(() => {
 		TestBed.configureTestingModule({

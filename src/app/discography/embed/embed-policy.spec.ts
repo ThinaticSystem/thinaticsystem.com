@@ -1,10 +1,8 @@
 import {admitPlayerUrl} from './embed-policy';
 import {readEmbedHtml} from './embed-html';
 import {observedEmbeds} from '../../../../test/fixtures/observed-media-embeds';
-
 const youtube = 'https://www.youtube.com/embed/EDfYEwWGhlg';
 const soundcloud = 'https://w.soundcloud.com/player/?url=https%3A%2F%2Fapi.soundcloud.com%2Ftracks%2F911614594';
-
 describe('Given the embed policy receives CMS media metadata', () => {
 	it.each(observedEmbeds.filter(item => item.html !== null))(
 		'When release $releaseId demo $demoId provides observed HTML Then it returns a media player',
@@ -86,7 +84,7 @@ describe('Given the embed policy receives CMS media metadata', () => {
 		{scenario: 'unknown SoundCloud option', value: soundcloud + '&unknown=true', expected: null},
 		{scenario: 'trailing newline', value: youtube + '\n', expected: null},
 		{scenario: 'NUL character', value: youtube + '\u0000', expected: null},
-		{scenario: '4,097-character URL', value: 'x'.repeat(4_097), expected: null},
+		{scenario: '4,097-character URL', value: 'x'.repeat(4097), expected: null},
 	])('When the policy receives $scenario Then it returns null', ({value, expected}) => {
 		expect(admitPlayerUrl(value)).toBe(expected);
 	});
@@ -159,7 +157,7 @@ describe('Given the embed policy receives CMS media metadata', () => {
 		{scenario: 'javascript iframe HTML', value: '<iframe src="javascript:unsafe()"></iframe>', expectedType: 'blocked'},
 		{scenario: 'iframe comment HTML', value: '<!-- iframe -->', expectedType: 'blocked'},
 		{scenario: 'object HTML', value: '<object data="https://evil.test"></object>', expectedType: 'blocked'},
-		{scenario: '16,385-character HTML', value: 'x'.repeat(16_385), expectedType: 'blocked'},
+		{scenario: '16,385-character HTML', value: 'x'.repeat(16385), expectedType: 'blocked'},
 		{scenario: 'numeric HTML input', value: 123, expectedType: 'blocked'},
 		{scenario: 'object HTML input', value: {}, expectedType: 'blocked'},
 	])('When the policy receives $scenario Then it returns the blocked result', ({value, expectedType}) => {

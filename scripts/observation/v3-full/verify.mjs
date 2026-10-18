@@ -28,8 +28,8 @@ function sourceMutationRejected(fixture, after) {
 		fixture.mutation === 'source-mutated-row-input'
 			? original.replace("'?autoplay=1'", "'?autoplay=2'")
 			: original.replace(
-					"{scenario: 'YouTube autoplay query', value: youtube + '?autoplay=1', expected: null}",
-					"{scenario: 'YouTube autoplay query', value: youtube + '?autoplay=1', expected: undefined}",
+					/(scenario:\s*'YouTube autoplay query',\s*value:\s*youtube \+ '\?autoplay=1',\s*expected:\s*)null/,
+					'$1undefined',
 				);
 	if (mutation === original) throw new Error(`source mutation did not touch target: ${fixture.name}`);
 	const mutatedText = text.slice(0, range.startOffset) + mutation + text.slice(range.endOffset);

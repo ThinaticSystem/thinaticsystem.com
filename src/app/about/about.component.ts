@@ -1,18 +1,19 @@
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {HttpClient} from '@angular/common/http';
-import {Component, OnDestroy, OnInit, signal, ChangeDetectionStrategy} from '@angular/core';
+import {Component, DestroyRef, inject, OnInit, signal, ChangeDetectionStrategy} from '@angular/core';
 import {Title} from '@angular/platform-browser';
 import {MarkdownComponent} from 'ngx-markdown';
-import {finalize, Subject, takeUntil, tap} from 'rxjs';
+import {finalize, tap} from 'rxjs';
 import {environment} from '../../environments/environment';
 import {LoadingService} from '../services/loading.service';
 
 export interface About {
-	id: number;
-	title: string;
-	body: string;
-	published_at: string;
-	created_at: string;
-	updated_at: string;
+	readonly id: number;
+	readonly title: string;
+	readonly body: string;
+	readonly published_at: string;
+	readonly created_at: string;
+	readonly updated_at: string;
 }
 
 @Component({
@@ -22,17 +23,20 @@ export interface About {
 	changeDetection: ChangeDetectionStrategy.Eager,
 	imports: [MarkdownComponent],
 })
-export default class AboutComponent implements OnInit, OnDestroy {
-	#dispose$ = new Subject<null>();
+export default class AboutComponent implements OnInit {
+	readonly #destroyRef = inject(DestroyRef);
 
-	error = signal(false);
-	title = signal('');
-	body = signal('');
+	readonly #errorState = signal(false);
+	readonly error = this.#errorState.asReadonly();
+	readonly #titleState = signal('');
+	readonly title = this.#titleState.asReadonly();
+	readonly #bodyState = signal('');
+	readonly body = this.#bodyState.asReadonly();
 
 	constructor(
-		private titleService: Title,
-		private httpClient: HttpClient,
-		public loadingService: LoadingService,
+		private readonly titleService: Title,
+		private readonly httpClient: HttpClient,
+		public readonly loadingService: LoadingService,
 	) {}
 
 	ngOnInit(): void {
@@ -43,16 +47,12 @@ export default class AboutComponent implements OnInit, OnDestroy {
 			.get<About>(`${environment.cmsUrl}/about`)
 			.pipe(
 				tap(data => {
-					this.title.set(data.title);
-					this.body.set(data.body);
+					this.#titleState.set(data.title);
+					this.#bodyState.set(data.body);
 				}),
-				takeUntil(this.#dispose$),
+				takeUntilDestroyed(this.#destroyRef),
 				finalize(finishLoading),
 			)
-			.subscribe({error: () => this.error.set(true)});
-	}
-
-	ngOnDestroy(): void {
-		this.#dispose$.next(null);
+			.subscribe({error: () => this.#errorState.set(true)});
 	}
 }

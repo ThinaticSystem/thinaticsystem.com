@@ -15,9 +15,28 @@ const scriptKind = file => (file.endsWith('.ts') ? ts.ScriptKind.TS : ts.ScriptK
 const literalText = node => (ts.isStringLiteralLike(node) ? node.text : null);
 function registrationParts(node) {
 	if (!ts.isCallExpression(node)) return null;
+	let contextTest = false;
 	if (
-		ts.isIdentifier(node.expression) &&
-		(node.expression.text === 'it' || node.expression.text === 'test') &&
+		ts.isPropertyAccessExpression(node.expression) &&
+		node.expression.name.text === 'test' &&
+		ts.isIdentifier(node.expression.expression)
+	) {
+		const receiver = node.expression.expression.text;
+		let owner = node.parent;
+		while (owner && !ts.isSourceFile(owner)) {
+			if (
+				(ts.isArrowFunction(owner) || ts.isFunctionExpression(owner)) &&
+				owner.parameters.some(parameter => ts.isIdentifier(parameter.name) && parameter.name.text === receiver)
+			) {
+				contextTest = ts.isCallExpression(owner.parent) && registrationParts(owner.parent) !== null;
+				break;
+			}
+			owner = owner.parent;
+		}
+	}
+	if (
+		(contextTest ||
+			(ts.isIdentifier(node.expression) && (node.expression.text === 'it' || node.expression.text === 'test'))) &&
 		node.arguments.length >= 2
 	) {
 		const callback = [...node.arguments]
@@ -387,6 +406,19 @@ function finiteRows(item) {
 				sourceFile: imported.file,
 			}));
 	}
+	if (ts.isIdentifier(table)) {
+		const imported = importTarget(item, sf, table.text);
+		if (!imported) throw new Error('Dynamic table import is unresolved: ' + table.text);
+		const importedSf = sourceFile(imported.text, imported.file);
+		const importedTable = variableInitializer(importedSf, imported.importName);
+		if (!importedTable || !ts.isArrayLiteralExpression(importedTable))
+			throw new Error('Imported dynamic table must be a literal array');
+		const context = {...item, file: imported.file, sourceText: imported.text};
+		return importedTable.elements.map(element => {
+			if (ts.isSpreadElement(element)) throw new Error('Spread imported row is unsupported');
+			return {value: finiteValue(context, importedSf, element), sourceNode: element, sourceFile: imported.file};
+		});
+	}
 	if (!ts.isArrayLiteralExpression(table))
 		throw new Error(`dynamic table form is unsupported: ${item.tableExpression}`);
 	return table.elements.map(element => {
@@ -705,6 +737,10 @@ function registrations(text, file, sourceCommit = null) {
 				callback: parts.callback,
 				sourceText: text,
 				sourceCommit,
+				reporterSourceRange:
+					ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === 'test'
+						? rangeOf(sf, node.expression.name, file)
+						: rangeOf(sf, node, file),
 				bindingRanges: sourceBindingRanges(sf, {node, range: rangeOf(sf, node, file)}),
 				ancestors,
 				range: rangeOf(sf, node, file),
@@ -712,6 +748,7 @@ function registrations(text, file, sourceCommit = null) {
 				helperEvidence: helperEvidence(sf, {node, range: rangeOf(sf, node, file)}),
 				node,
 			});
+			ts.forEachChild(parts.callback, child => visit(child, ancestors));
 			return;
 		}
 		if (
@@ -793,6 +830,10 @@ function parseNodeReporter(output) {
 		}
 		if (!['test:pass', 'test:fail'].includes(event.type)) continue;
 		const data = event.data;
+		if (data?.details?.type === 'suite') {
+			if (event.type === 'test:fail') throw new Error('Node suite/setup failed: ' + data.name);
+			continue;
+		}
 		if (
 			!data ||
 			typeof data.file !== 'string' ||
@@ -826,6 +867,7 @@ function parseNodeReporter(output) {
 }
 function nodeFinalFile(baseFile, currentRegistry = null) {
 	if (!baseFile) return null;
+	if (baseFile === 'src/loading-corner.test.mjs') return 'src/app/loading-feedback.regression.test.mjs';
 	if (baseFile.endsWith('.spec.test.mjs')) return baseFile;
 	const candidate = baseFile.endsWith('.test.mjs') ? baseFile.replace(/\.test\.mjs$/, '.spec.test.mjs') : baseFile;
 	if (currentRegistry && !currentRegistry.some(item => item.file === candidate)) return baseFile;
@@ -890,8 +932,8 @@ function locateReporterCase(event, registry) {
 	const candidates = registry.filter(
 		item =>
 			item.file === event.file &&
-			item.range.startLine === event.reporterLine &&
-			item.range.startColumn === event.reporterColumn &&
+			item.reporterSourceRange.startLine === event.reporterLine &&
+			item.reporterSourceRange.startColumn === event.reporterColumn &&
 			sameTitleOrPattern(item, event.title),
 	);
 	if (candidates.length !== 1)
@@ -901,6 +943,19 @@ function locateReporterCase(event, registry) {
 	return candidates[0];
 }
 function pilotFinal(oldFullId) {
+	const htmlWitnesses = new Set([
+		'preserves ordinary non-executable HTML without marking it trusted',
+		'[unsafe-html-content] removes executable scripts rather than trusting HTML',
+		'does not retain event handlers or srcdoc HTML',
+		'cannot bypass the dedicated player allowlist through generic HTML',
+	]);
+	const htmlPrefix = 'SanitizeHtmlPipe ';
+	if (oldFullId.startsWith(htmlPrefix) && htmlWitnesses.has(oldFullId.slice(htmlPrefix.length))) {
+		return {
+			file: 'src/app/pipes/sanitize-html.pipe.regression.spec.ts',
+			fullId: 'Given the sanitizer receives HTML from content input When ' + oldFullId.slice(htmlPrefix.length),
+		};
+	}
 	const values = {
 		'AppComponent should create the app': {
 			file: 'src/app/app.component.spec.ts',
@@ -962,7 +1017,31 @@ function pilotFinal(oldFullId) {
 				'Given the detail and article fixtures, when CMS arrays and rich markdown are consumed, then all overrides remain visible',
 		},
 	};
-	return values[oldFullId] ?? null;
+	const movedSecurityWitnesses = {
+		'Given the sanitizer receives HTML from content input When preserves ordinary non-executable HTML without marking it trusted':
+			{
+				file: 'src/app/pipes/sanitize-html.pipe.regression.spec.ts',
+				fullId:
+					'Given the sanitizer receives HTML from content input When preserves ordinary non-executable HTML without marking it trusted',
+			},
+		'Given the sanitizer receives HTML from content input When [unsafe-html-content] removes executable scripts rather than trusting HTML':
+			{
+				file: 'src/app/pipes/sanitize-html.pipe.regression.spec.ts',
+				fullId:
+					'Given the sanitizer receives HTML from content input When [unsafe-html-content] removes executable scripts rather than trusting HTML',
+			},
+		'Given the sanitizer receives HTML from content input When does not retain event handlers or srcdoc HTML': {
+			file: 'src/app/pipes/sanitize-html.pipe.regression.spec.ts',
+			fullId: 'Given the sanitizer receives HTML from content input When does not retain event handlers or srcdoc HTML',
+		},
+		'Given the sanitizer receives HTML from content input When cannot bypass the dedicated player allowlist through generic HTML':
+			{
+				file: 'src/app/pipes/sanitize-html.pipe.regression.spec.ts',
+				fullId:
+					'Given the sanitizer receives HTML from content input When cannot bypass the dedicated player allowlist through generic HTML',
+			},
+	};
+	return movedSecurityWitnesses[oldFullId] ?? values[oldFullId] ?? null;
 }
 function matchesTitle(item, title) {
 	return item.title === title || (item.titlePattern && new RegExp(item.titlePattern).test(title));
@@ -1113,6 +1192,7 @@ export function buildEvents(angularReport, nodeOutput, currentRegistry, commands
 			...reportEvent,
 			fileOrdinal,
 			sourceRange: item.range,
+			reporterSourceRange: item.reporterSourceRange,
 			caseOrdinal: currentRegistry.filter(candidate => candidate.file === item.file).indexOf(item),
 			assertions: item.assertions,
 			helperEvidence: item.helperEvidence,
@@ -1440,8 +1520,8 @@ export function verifyEvidence({before, after, events, commands, sourceRoot = RE
 			throw new Error(`runner event identity does not match final case: ${item.oldFullId}`);
 		if (event.runner !== 'angular') {
 			if (
-				item.runnerEvidence.reporterLine !== event.sourceRange.startLine ||
-				item.runnerEvidence.reporterColumn !== event.sourceRange.startColumn
+				item.runnerEvidence.reporterLine !== event.reporterSourceRange.startLine ||
+				item.runnerEvidence.reporterColumn !== event.reporterSourceRange.startColumn
 			)
 				throw new Error(`Node reporter location is not the registered source location: ${item.oldFullId}`);
 			if (!Number.isInteger(item.runnerEvidence.fileOrdinal))
@@ -1454,6 +1534,8 @@ export function verifyEvidence({before, after, events, commands, sourceRoot = RE
 		);
 		if (!parsed || !rangesEqual(item.finalSourceRange, parsed.range))
 			throw new Error(`foreign/truncated final source range: ${item.oldFullId}`);
+		if (event.runner !== 'angular' && !rangesEqual(event.reporterSourceRange, parsed.reporterSourceRange))
+			throw new Error('Node reporter callee is not source-bound: ' + item.oldFullId);
 		if (!sameAssertions(item.finalAssertions ?? [], parsed.assertions))
 			throw new Error(`assertions are not bound to final case: ${item.oldFullId}`);
 		if (event.runner === 'angular') {

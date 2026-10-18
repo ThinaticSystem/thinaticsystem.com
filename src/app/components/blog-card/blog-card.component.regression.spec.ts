@@ -1,6 +1,5 @@
 import {render, screen} from '@testing-library/angular';
 import {BlogCardComponent} from './blog-card.component';
-
 describe('Given a tagged blog card renders its historical navigation witness', () => {
 	it('When the tagged card renders Then keeps tag navigation outside the article link after rendering a tagged card', async () => {
 		await render(BlogCardComponent, {

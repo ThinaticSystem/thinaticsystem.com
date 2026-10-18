@@ -1,3 +1,4 @@
+import {browserEnvironment} from '../../scripts/browser-environment.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
@@ -5,16 +6,15 @@ import {chromium} from 'playwright';
 
 // NOTE: Native CSS fixture only; the full application/GIF/lifecycle is covered by parent browser QA.
 test('Given the loading corner receives edge, child, and motion state when corner or child state changes Then native corner headings hold on edges, survive child replacement, and reset for reduced motion', async () => {
-	const styles = readFileSync(process.env.CORNER_CSS_SOURCE ?? new URL('./styles.scss', import.meta.url), 'utf8');
-	const start = styles.indexOf('.loading-feedback {');
-	const end = styles.indexOf('\n.markdown-body {', start);
-	assert(start >= 0 && end > start);
-	const css = styles.slice(start, end).replace(/\/\/[^\n]*/g, '');
+	const styles = readFileSync(
+		process.env.CORNER_CSS_SOURCE ?? new URL('./loading-feedback.scss', import.meta.url),
+		'utf8',
+	);
+	const css = styles.replace(/\/\/[^\n]*/g, '');
 	const browser = await chromium.launch({
 		headless: true,
-		executablePath:
-			process.env.BROWSER_EXECUTABLE_PATH ??
-			'/home/ts/site-development/thinaticsystem.com/.artifacts/dependency-modernization-2026-09-10T15-49-53-297Z/chromium',
+		env: await browserEnvironment(),
+		...(process.env.BROWSER_EXECUTABLE_PATH ? {executablePath: process.env.BROWSER_EXECUTABLE_PATH} : {}),
 	});
 	try {
 		const page = await browser.newPage({viewport: {width: 1280, height: 900}, reducedMotion: 'no-preference'});
@@ -79,7 +79,9 @@ test('Given the loading corner receives edge, child, and motion state when corne
 		const fallbackHeading = await status.evaluate(element => {
 			for (const animation of element.getAnimations()) animation.currentTime = 48000;
 			// NOTE: A native replacement witnesses inherited phase without restarting the stable owner.
-			element.firstElementChild.replaceWith(document.createElementNS('http://www.w3.org/2000/svg', 'svg'));
+			element.firstElementChild.replaceWith(
+				Object.assign(document.createElement('span'), {className: 'loading-fallback'}),
+			);
 			return getComputedStyle(element.firstElementChild).rotate;
 		});
 		assert.equal(fallbackHeading, '-270deg');

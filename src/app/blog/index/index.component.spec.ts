@@ -7,11 +7,9 @@ import {provideRouter} from '@angular/router';
 import IndexComponent from './index.component';
 import {environment} from '../../../environments/environment';
 import {LoadingService} from '../../services/loading.service';
-
 const pageUrl = (page: number) =>
 	`${environment.cmsUrl}/blogs?_sort=published_at:desc&_limit=6&_start=${6 * (page - 1)}`;
 const blog = (id: number) => ({id, title: `Fixture ${id}`, body: '', blogTags: [], created_at: ''});
-
 describe('Given the blog index receives article and count responses', () => {
 	let http: HttpTestingController;
 	let component: IndexComponent;
@@ -29,7 +27,6 @@ describe('Given the blog index receives article and count responses', () => {
 	afterEach(() => {
 		http.verify();
 	});
-
 	it('When creates the page after its initial requests settle', () => {
 		http.expectOne(pageUrl(1)).flush([]);
 		http.expectOne(`${environment.cmsUrl}/blogs/count`).flush(0);
@@ -39,7 +36,6 @@ describe('Given the blog index receives article and count responses', () => {
 		expect(loading.loading).toBe(false);
 		expect(screen.getByText('まだ記事がありません')).toBeTruthy();
 	});
-
 	it('When [blog-http-error-loading] handles a failed page without an unhandled error and releases loading', async () => {
 		http.expectOne(`${environment.cmsUrl}/blogs/count`).flush(0);
 		http.expectOne(pageUrl(1)).flush({message: 'fixture'}, {status: 503, statusText: 'Unavailable'});
@@ -54,7 +50,6 @@ describe('Given the blog index receives article and count responses', () => {
 		fixture.detectChanges();
 		expect(screen.queryByRole('alert')).toBeNull();
 	});
-
 	it('When handles a count failure separately and retries without hiding successful articles', async () => {
 		http.expectOne(pageUrl(1)).flush([blog(1)]);
 		http.expectOne(`${environment.cmsUrl}/blogs/count`).flush({}, {status: 500, statusText: 'Error'});
@@ -69,7 +64,6 @@ describe('Given the blog index receives article and count responses', () => {
 		expect(component.totalItems()).toBe(12);
 		expect(screen.queryByRole('alert')).toBeNull();
 	});
-
 	it('When [blog-concurrent-page-order] cancels the older page and only the current request settles loading', () => {
 		http.expectOne(`${environment.cmsUrl}/blogs/count`).flush(12);
 		const first = http.expectOne(pageUrl(1));
@@ -82,7 +76,6 @@ describe('Given the blog index receives article and count responses', () => {
 		expect(component.page).toBe(2);
 		expect(loading.loading).toBe(false);
 	});
-
 	it('When does not display empty success while pending and cancels both requests on destroy', () => {
 		expect(screen.queryByText('まだ記事がありません')).toBeNull();
 		const page = http.expectOne(pageUrl(1));

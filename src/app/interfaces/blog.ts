@@ -1,54 +1,54 @@
 export interface Blog {
-	id: number;
-	title: string;
-	body: string;
-	published_at: string;
-	created_at: string;
-	updated_at: string;
-	blogTags?: (BlogTagsEntity | null)[] | null;
-	eyecatch?: Eyecatch | null;
+	readonly id: number;
+	readonly title: string;
+	readonly body: string;
+	readonly published_at: string;
+	readonly created_at: string;
+	readonly updated_at: string;
+	readonly blogTags?: readonly (BlogTagsEntity | null)[] | null;
+	readonly eyecatch?: Eyecatch | null;
 }
 
 export interface BlogTagsEntity {
-	id?: number;
-	tag: string;
+	readonly id?: number;
+	readonly tag: string;
 }
 
 interface Eyecatch {
-	id: number;
-	name: string;
-	alternativeText: string;
-	caption: string;
-	width: number;
-	height: number;
-	formats: Formats;
-	hash: string;
-	ext: string;
-	mime: string;
-	size: number;
-	url: string;
-	previewUrl?: null;
-	provider: string;
-	provider_metadata?: null;
-	created_at: string;
-	updated_at: string;
+	readonly id: number;
+	readonly name: string;
+	readonly alternativeText: string;
+	readonly caption: string;
+	readonly width: number;
+	readonly height: number;
+	readonly formats: Formats;
+	readonly hash: string;
+	readonly ext: string;
+	readonly mime: string;
+	readonly size: number;
+	readonly url: string;
+	readonly previewUrl?: null;
+	readonly provider: string;
+	readonly provider_metadata?: null;
+	readonly created_at: string;
+	readonly updated_at: string;
 }
 
 interface Formats {
-	large: LargeOrSmallOrMediumOrThumbnail;
-	small: LargeOrSmallOrMediumOrThumbnail;
-	medium: LargeOrSmallOrMediumOrThumbnail;
-	thumbnail: LargeOrSmallOrMediumOrThumbnail;
+	readonly large: LargeOrSmallOrMediumOrThumbnail;
+	readonly small: LargeOrSmallOrMediumOrThumbnail;
+	readonly medium: LargeOrSmallOrMediumOrThumbnail;
+	readonly thumbnail: LargeOrSmallOrMediumOrThumbnail;
 }
 
 interface LargeOrSmallOrMediumOrThumbnail {
-	ext: string;
-	url: string;
-	hash: string;
-	mime: string;
-	name: string;
-	path?: null;
-	size: number;
-	width: number;
-	height: number;
+	readonly ext: string;
+	readonly url: string;
+	readonly hash: string;
+	readonly mime: string;
+	readonly name: string;
+	readonly path?: null;
+	readonly size: number;
+	readonly width: number;
+	readonly height: number;
 }

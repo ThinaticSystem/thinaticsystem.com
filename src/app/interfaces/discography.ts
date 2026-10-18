@@ -1,61 +1,61 @@
 export interface Discography {
-	title: string;
-	demoComponent: Demo[];
-	detailComponent: Detail[];
-	buyComponent: Buy[];
-	dlComponent: Dl[];
-	detail: string;
-	url: string;
-	release: string;
-	artwork: Artwork;
+	readonly title: string;
+	readonly demoComponent: readonly Demo[];
+	readonly detailComponent: readonly Detail[];
+	readonly buyComponent: readonly Buy[];
+	readonly dlComponent: readonly Dl[];
+	readonly detail: string;
+	readonly url: string;
+	readonly release: string;
+	readonly artwork: Artwork;
 }
 
 interface Demo {
-	title: string;
-	iframe: string;
+	readonly title: string;
+	readonly iframe: string;
 }
 
 interface Detail {
-	title: string;
-	body: string;
-	url: string;
+	readonly title: string;
+	readonly body: string;
+	readonly url: string;
 }
 
 export interface Buy {
-	id: number;
-	store: string;
-	url: string;
+	readonly id: number;
+	readonly store: string;
+	readonly url: string;
 }
 
 export interface Dl {
-	id: number;
-	name: string;
-	url: string;
+	readonly id: number;
+	readonly name: string;
+	readonly url: string;
 }
 
 export interface Artwork {
-	alternativeText: string;
-	width: number;
-	height: number;
-	formats: ArtworkFormats;
-	url: string;
+	readonly alternativeText: string;
+	readonly width: number;
+	readonly height: number;
+	readonly formats: ArtworkFormats;
+	readonly url: string;
 }
 
 export interface ArtworkFormats {
-	large: ArtworkAllSize;
-	small: ArtworkAllSize;
-	medium: ArtworkAllSize;
-	thumbnail: ArtworkAllSize;
+	readonly large: ArtworkAllSize;
+	readonly small: ArtworkAllSize;
+	readonly medium: ArtworkAllSize;
+	readonly thumbnail: ArtworkAllSize;
 }
 
 export interface ArtworkAllSize {
-	ext: string;
-	url: string;
-	hash: string;
-	mime: string;
-	name: string;
-	path?: null;
-	size: number;
-	width: number;
-	height: number;
+	readonly ext: string;
+	readonly url: string;
+	readonly hash: string;
+	readonly mime: string;
+	readonly name: string;
+	readonly path?: null;
+	readonly size: number;
+	readonly width: number;
+	readonly height: number;
 }

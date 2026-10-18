@@ -1,0 +1,28 @@
+@mixin tag {
+	.tag {
+		@apply my-2;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px 8px;
+		min-width: 0;
+		max-width: 100%;
+
+		a {
+			@apply inline-flex items-center px-3 py-0.5 rounded-full text-sm font-medium bg-eclair-100 text-gray-900;
+			margin-inline: 0;
+			min-width: 0;
+			max-width: 100%;
+			overflow-wrap: anywhere;
+		}
+	}
+}
+
+@mixin go-home {
+	.go-home {
+		@apply mt-6;
+
+		a {
+			@apply w-full flex items-center justify-center px-8 py-3 border border-transparent text-base font-medium rounded-md md:py-4 md:text-lg md:px-10 transition-colors text-black bg-eclair-200 hover:bg-eclair-300 cursor-pointer;
+		}
+	}
+}
