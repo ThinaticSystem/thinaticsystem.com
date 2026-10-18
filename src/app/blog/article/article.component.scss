@@ -2,5 +2,20 @@
 @include content.tag;
 
 .eyecatch {
-	@apply -z-10 left-0 right-0 h-48 md:h-72 lg:h-96 bg-cover bg-center rounded-2xl bg-gray-100;
+	z-index: -10;
+	left: 0;
+	right: 0;
+	height: 12rem;
+	background-size: cover;
+	background-position: center;
+	border-radius: 1rem;
+	background-color: #f3f4f6;
+
+	@media (min-width: 768px) {
+		height: 18rem;
+	}
+
+	@media (min-width: 1024px) {
+		height: 24rem;
+	}
 }
