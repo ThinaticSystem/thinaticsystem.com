@@ -12,16 +12,19 @@ SoundCloud、Spotify、YouTubeに対応し、検証したURLをサイト側のif
 
 | サービス | 受け付けるURL | URLの扱い |
 | --- | --- | --- |
-| SoundCloud | `https://w.soundcloud.com/player/` | 内部の`url`は`https://api.soundcloud.com/tracks/<digits>`のみbooleanの表示設定と6桁のcolorを再構築し、`auto_play=false`にする |
+| SoundCloud | `https://w.soundcloud.com/player/` | 内部の`url`は`https://api.soundcloud.com/tracks/<digits>`のみを受け付ける |
 | Spotify | `https://open.spotify.com/embed/track/<22-character-id>` | `utm_source`は受け付けるが、出力URLには含めない |
 | YouTube | `https://www.youtube.com/embed/<11-character-id>`または同じ形式の`www.youtube-nocookie.com` | 入力で指定されたホストを維持し、クエリは付けない |
+
+SoundCloudの表示設定はboolean値と6桁のcolorから再構築し、`auto_play=false`にする
 
 対応するのは上記のプレーヤーURLで、albumやplaylistは対象外  
 サービスやURLの許可範囲を広げるときは、実データ、公式仕様、攻撃を模したテストデータで妥当性を確認する
 
 ## プレーヤーの表示
 
-SoundCloudは通常166px、visualでは300px、Spotifyは80pxの高さで表示する
+SoundCloudは通常166px、visualでは300pxの高さで表示する
+Spotifyは80pxの高さで表示する
 
 YouTubeは幅が足りる場合に16:9で表示し、高さは公式最小値の200px以上を確保する  
 コンテナー幅が200px未満の場合や初回計測前は、iframeの代わりに

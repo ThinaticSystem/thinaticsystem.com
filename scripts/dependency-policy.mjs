@@ -1,289 +1,342 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
-import {realpathSync} from 'node:fs';
-import semver from 'semver';
-
-const root = process.cwd();
-const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-const renovatePath = path.join(root, 'renovate.json');
-const renovate = JSON.parse(fs.readFileSync(renovatePath, 'utf8'));
-const semverPackagePath = realpathSync(path.join(root, 'node_modules/semver/package.json'));
-const semverRequire = createRequire(semverPackagePath);
-const semverApi = semverRequire('./');
-const direct = {...pkg.dependencies, ...pkg.devDependencies};
-const peerDerivedRules = (renovate.packageRules ?? []).filter(rule => rule.description?.includes('[peer-derived]'));
-if (peerDerivedRules.length !== 3)
-	throw new Error(`expected exactly three peer-derived Renovate rules, found ${peerDerivedRules.length}`);
-const peerNames = peerDerivedRules.flatMap(rule => {
-	if (
-		!Array.isArray(rule.matchPackageNames) ||
-		rule.matchPackageNames.length !== 1 ||
-		typeof rule.matchPackageNames[0] !== 'string' ||
-		rule.matchPackageNames[0].startsWith('/')
-	)
-		throw new Error('peer-derived rule must select exactly one literal package');
-	return rule.matchPackageNames;
-});
-const supported = new Set(peerNames);
-if (supported.size !== 3) throw new Error('peer-derived package selectors must be unique');
+import semverDefault from 'semver';
 const fail = message => {
 	throw new Error(message);
 };
-
-export function intersectRanges(ranges) {
-	if (!Array.isArray(ranges) || ranges.length === 0) fail('peer range set is empty');
-	let alternatives = [[]];
-	for (const rangeText of ranges) {
-		if (typeof rangeText !== 'string' || !semverApi.validRange(rangeText)) fail(`invalid peer range: ${rangeText}`);
-		const comparatorSets = new semverApi.Range(rangeText).set;
-		const next = [];
-		for (const left of alternatives)
-			for (const right of comparatorSets) {
-				const candidate = [...left, ...right]
-					.map(comparator => comparator.value)
-					.filter(Boolean)
-					.join(' ');
-				if (candidate && semverApi.minVersion(candidate) === null) continue;
-				next.push([...left, ...right].filter(comparator => comparator.value));
-			}
-		alternatives = next;
-		if (!alternatives.length) fail(`peer range intersection is empty: ${ranges.join(' && ')}`);
-	}
-	const normalized = [
-		...new Set(
-			alternatives.map(
-				set =>
-					semverApi.validRange(
-						set
-							.map(comparator => comparator.value)
-							.filter(Boolean)
-							.join(' '),
-					) || '*',
-			),
+export function intersectRanges(ranges, semverApi = semverDefault) {
+	if (!semverApi) fail('intersectRanges requires explicit semver API');
+	if (!Array.isArray(ranges) || !ranges.length) fail('peer range set is empty');
+	if (ranges.some(r => typeof r !== 'string' || !semverApi.validRange(r))) fail('invalid peer range');
+	const parsed = ranges.map(range => new semverApi.Range(range));
+	// NOTE: Semver expands normal caret ranges to an exclusive next-version -0 upper bound.
+	const admitsPrerelease = parsed.some(range =>
+		range.set.some(set =>
+			set.some(comparator => {
+				const prerelease = comparator.semver.prerelease ?? [];
+				return (
+					prerelease.length > 0 && !(comparator.operator === '<' && prerelease.length === 1 && prerelease[0] === 0)
+				);
+			}),
 		),
-	];
-	if (normalized.some(range => !range)) fail('peer intersection could not be normalized');
-	return normalized.sort().join(' || ');
-}
-function ruleFor(packageName) {
-	const matches = [];
-	for (const rule of renovate.packageRules ?? []) {
-		if (!rule.description?.includes('[peer-derived]')) continue;
-		if (!Array.isArray(rule.matchPackageNames)) fail('peer-derived rule has no matchPackageNames');
-		for (const selector of rule.matchPackageNames) {
-			if (typeof selector !== 'string') fail('unsupported package selector type');
-			if (selector === packageName) matches.push(rule);
-			else if (selector.startsWith('/') && selector.endsWith('/')) {
-				try {
-					if (new RegExp(selector.slice(1, -1)).test(packageName)) matches.push(rule);
-				} catch {
-					fail(`invalid package selector: ${selector}`);
-				}
-			} else if (!selector.includes('*') && !selector.includes('?') && !selector.startsWith('!')) {
-				// A literal selector for another package is supported and simply does not match.
-			} else fail(`unsupported package selector: ${selector}`);
-		}
+	);
+	if (admitsPrerelease) fail('prerelease peer range intersections are unsupported');
+	let products = [[]];
+	for (const range of parsed) {
+		const next = [];
+		for (const a of products) for (const b of range.set) next.push([...a, ...b]);
+		products = next;
 	}
-	if (matches.length !== 1) fail(`${packageName}: expected one peer-derived Renovate rule, found ${matches.length}`);
-	return matches[0];
+	const normalized = [];
+	for (const set of products) {
+		const candidate = set
+			.map(c => c.value)
+			.filter(Boolean)
+			.join(' ');
+		if (!candidate || semverApi.minVersion(candidate) === null) continue;
+		normalized.push(semverApi.validRange(candidate));
+	}
+	const unique = [...new Set(normalized.filter(Boolean))];
+	if (!unique.length) fail(`peer range intersection is empty: ${ranges.join(' && ')}`);
+	return unique.sort().join(' || ');
 }
-
-export function validateGroups(rules = renovate.packageRules ?? [], packageNames = Object.keys(direct)) {
-	const selectorRegex = selector => {
-		if (typeof selector !== 'string') fail('unsupported Renovate selector type');
-		if (selector.startsWith('/') && selector.endsWith('/')) {
-			try {
-				return new RegExp(selector.slice(1, -1));
-			} catch {
-				fail(`invalid Renovate selector: ${selector}`);
+const packageAt = (root, name) => path.join(root, 'node_modules', ...name.split('/'), 'package.json');
+function packageMetadataFrom(fromDirectory, name) {
+	for (let directory = fromDirectory; ; directory = path.dirname(directory)) {
+		const candidate = packageAt(directory, name);
+		const packageDirectory = path.dirname(candidate);
+		let present = false;
+		try {
+			fs.lstatSync(packageDirectory);
+			present = true;
+		} catch (error) {
+			if (error.code !== 'ENOENT') throw error;
+		}
+		if (present) {
+			const realPath = fs.realpathSync(candidate);
+			const metadata = JSON.parse(fs.readFileSync(realPath, 'utf8'));
+			if (metadata.name !== name || !semverDefault.valid(metadata.version))
+				fail(`invalid installed peer metadata for ${name}: ${realPath}`);
+			return {path: realPath, metadata};
+		}
+		if (path.dirname(directory) === directory) return null;
+	}
+}
+function literal(selector) {
+	if (typeof selector !== 'string' || !selector) fail(`unsupported Renovate selector: ${selector}`);
+	const allowedPatterns = new Set([
+		'/^@angular//',
+		'/^@angular-devkit//',
+		'/^@schematics//',
+		'/^@angular-eslint//',
+		'/^@typescript-eslint//',
+		String.raw`/^@angular\//`,
+		String.raw`/^@angular-devkit\//`,
+		String.raw`/^@schematics\//`,
+		String.raw`/^@angular-eslint\//`,
+		String.raw`/^@typescript-eslint\//`,
+	]);
+	if (selector.startsWith('/')) {
+		if (!allowedPatterns.has(selector)) fail(`unsupported Renovate selector: ${selector}`);
+		return selector;
+	}
+	if (/[*?!]/.test(selector)) fail(`unsupported Renovate selector: ${selector}`);
+	return selector;
+}
+function selectorMatches(selector, packageName) {
+	if (selector.startsWith('/')) return new RegExp(selector.slice(1, -1)).test(packageName);
+	return selector === packageName;
+}
+/** Check local npm group membership; unsupported conditional matching fails closed. */
+export function validateGroups(rules, packageNames) {
+	const npmRules = [];
+	for (const rule of rules) {
+		for (const key of ['matchManagers', 'matchDatasources']) {
+			if (
+				rule[key] !== undefined &&
+				(!Array.isArray(rule[key]) || !rule[key].length || rule[key].some(value => typeof value !== 'string'))
+			) {
+				fail('unsupported npm manager/datasource context');
 			}
 		}
-		if (selector.includes('*') || selector.includes('?') || selector.startsWith('!'))
-			fail(`unsupported Renovate selector: ${selector}`);
-		let escaped = '';
-		for (const character of selector) {
-			if ('\\^$.*+?()[]{}|'.includes(character)) escaped += '\\';
-			escaped += character;
+		// NOTE: Explicit non-npm managers are a separate update universe, including Nix-only groups.
+		if (rule.matchManagers && !rule.matchManagers.includes('npm')) continue;
+		if (rule.matchDatasources && !rule.matchDatasources.includes('npm')) continue;
+		if (rule.matchManagers?.some(value => value !== 'npm') || rule.matchDatasources?.some(value => value !== 'npm')) {
+			fail('unsupported npm manager/datasource context');
 		}
-		return new RegExp('^' + escaped + '$');
-	};
-	const findGroup = name => {
-		const found = rules.filter(rule => rule.groupName === name);
-		if (found.length !== 1) fail(`expected exactly one Renovate group rule: ${name}`);
-		for (const selector of found[0].matchPackageNames ?? []) selectorRegex(selector);
-		return found[0];
-	};
-	const angular = findGroup('Angular framework and tooling');
-	const eslint = findGroup('TypeScript ESLint');
-	const matches = (rule, name) => (rule.matchPackageNames ?? []).some(selector => selectorRegex(selector).test(name));
+		const supportedConditions = ['matchManagers', 'matchDatasources', 'matchPackageNames'];
+		const unknownCondition = Object.keys(rule).find(
+			key => /^(match|exclude)/.test(key) && !supportedConditions.includes(key),
+		);
+		if (unknownCondition || rule.enabled === false || typeof rule.groupName !== 'string' || !rule.groupName) {
+			fail('unsupported npm group condition: ' + (unknownCondition ?? 'disabled/empty group'));
+		}
+		if (!Array.isArray(rule.matchPackageNames) || !rule.matchPackageNames.length) {
+			fail('npm groups require explicit package selectors');
+		}
+		const selectors = rule.matchPackageNames.map(literal);
+		const members = packageNames.filter(name => selectors.some(selector => selectorMatches(selector, name)));
+		npmRules.push({rule, members});
+	}
+	const angular = npmRules.filter(({rule}) => rule.groupName === 'Angular framework and tooling');
+	const eslint = npmRules.filter(({rule}) => rule.groupName === 'TypeScript ESLint');
+	if (angular.length !== 1 || eslint.length !== 1)
+		fail('expected exactly one Renovate group rule for each supported family');
+	const isAngular = name =>
+		/^(?:@angular\/|@angular-devkit\/|@schematics\/|@angular-eslint\/)/.test(name) || name === 'angular-eslint';
+	const isEslint = name => name.startsWith('@typescript-eslint/') || name === 'typescript-eslint';
+	for (const name of angular[0].members) {
+		if (isEslint(name)) fail('TypeScript ESLint family mixed into Angular group: ' + name);
+		if (!isAngular(name)) fail('non-family member in Angular group: ' + name);
+	}
+	for (const name of eslint[0].members) {
+		if (isAngular(name)) fail('Angular family mixed into TypeScript ESLint group: ' + name);
+		if (!isEslint(name)) fail('non-family member in TypeScript ESLint group: ' + name);
+	}
 	for (const name of packageNames) {
-		const inAngularFamily =
-			/^(?:@angular\/|@angular-devkit\/|@schematics\/|@angular-eslint\/)/.test(name) || name === 'angular-eslint';
-		const inTypeScriptEslint = name.startsWith('@typescript-eslint/') || name === 'typescript-eslint';
-		if (inAngularFamily && !matches(angular, name)) fail(`Angular family group coverage mismatch: ${name}`);
-		if (inAngularFamily && matches(eslint, name)) fail(`Angular family mixed into TypeScript ESLint group: ${name}`);
-		if (inTypeScriptEslint && (!matches(eslint, name) || matches(angular, name)))
-			fail(`TypeScript ESLint group separation mismatch: ${name}`);
+		const memberships = npmRules.filter(({members}) => members.includes(name));
+		if (isAngular(name) && (!angular[0].members.includes(name) || memberships.length !== 1)) {
+			fail('Angular family group coverage mismatch: ' + name);
+		}
+		if (isEslint(name) && (!eslint[0].members.includes(name) || memberships.length !== 1)) {
+			fail('TypeScript ESLint group coverage mismatch: ' + name);
+		}
+		if (!isAngular(name) && !isEslint(name) && memberships.length > 1) {
+			fail('npm group coverage mismatch: duplicate membership for ' + name);
+		}
 	}
 }
-
-function derive() {
-	validateGroups();
-	const incoming = new Map([...supported].map(name => [name, []]));
-	const diagnostics = [];
+export const metadataMatchesDirectDependency = (name, request, metadata) =>
+	metadata.name === name && metadata.version === request;
+export const peerResolutionIsAcceptable = (optional, present, compatible = present) =>
+	present ? compatible : optional;
+export const rangesEquivalent = (left, right, semver = semverDefault) =>
+	semver.subset(left, right) && semver.subset(right, left);
+export function loadDependencyContext(root = process.cwd()) {
+	const projectRoot = path.resolve(root);
+	const pkg = JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf8'));
+	const renovatePath = path.join(projectRoot, 'renovate.json');
+	const renovateText = fs.readFileSync(renovatePath, 'utf8');
+	return {
+		root: projectRoot,
+		pkg,
+		renovatePath,
+		renovateText,
+		renovate: JSON.parse(renovateText),
+		semver: createRequire(path.join(projectRoot, 'package.json'))('semver'),
+	};
+}
+export function deriveDependencyPolicy(context) {
+	const direct = {...context.pkg.dependencies, ...context.pkg.devDependencies};
+	const rules = context.renovate.packageRules ?? [];
+	validateGroups(
+		rules.filter(r => Object.hasOwn(r, 'groupName')),
+		Object.keys(direct),
+	);
+	const derived = {};
+	for (const rule of rules.filter(r => r.description?.includes('[peer-derived]'))) {
+		const unsupportedCondition = Object.keys(rule).find(
+			key => /^(match|exclude)/.test(key) && !['matchPackageNames', 'matchManagers', 'matchDatasources'].includes(key),
+		);
+		if (
+			unsupportedCondition ||
+			rule.enabled === false ||
+			['matchManagers', 'matchDatasources'].some(
+				key => rule[key] && (!Array.isArray(rule[key]) || rule[key].length !== 1 || rule[key][0] !== 'npm'),
+			)
+		)
+			fail('unsupported peer-derived rule context');
+		const selectors = (rule.matchPackageNames ?? []).map(literal);
+		if (selectors.length !== 1 || !['typescript', 'vitest', 'katex'].includes(selectors[0]))
+			fail('peer-derived rule must select one supported literal package');
+		if (derived[selectors[0]]) fail(`duplicate peer-derived rule: ${selectors[0]}`);
+		derived[selectors[0]] = {rule, constraints: []};
+	}
+	if (Object.keys(derived).sort().join() !== 'katex,typescript,vitest')
+		fail('peer-derived rules must cover exactly katex, typescript, and vitest');
 	for (const [name, requested] of Object.entries(direct)) {
-		const packageJsonPath = path.join(root, 'node_modules', name, 'package.json');
-		if (!fs.existsSync(packageJsonPath)) fail(`installed package metadata missing: ${name}`);
-		const realPackagePath = realpathSync(packageJsonPath);
-		const packageRequire = createRequire(realPackagePath);
-		const metadata = JSON.parse(fs.readFileSync(realPackagePath, 'utf8'));
+		const manifestPath = packageAt(context.root, name);
+		if (!fs.existsSync(manifestPath)) fail(`installed package metadata missing: ${name}`);
+		const realManifest = fs.realpathSync(manifestPath);
+		const metadata = JSON.parse(fs.readFileSync(realManifest, 'utf8'));
 		if (!metadataMatchesDirectDependency(name, requested, metadata))
 			fail(`${name}: installed metadata ${metadata.version} differs from package.json ${requested}`);
-		const peers = metadata.peerDependencies ?? {};
-		const optional = metadata.peerDependenciesMeta ?? {};
-		for (const [peerName, range] of Object.entries(peers)) {
-			const isOptional = optional[peerName]?.optional === true;
-			if (supported.has(peerName)) incoming.get(peerName).push({from: name, range});
-			let peerEntry;
-			try {
-				peerEntry = packageRequire.resolve(peerName);
-			} catch {
-				if (!peerResolutionIsAcceptable(isOptional, false))
-					fail(`${name}: required peer ${peerName} is not resolvable from its real package path`);
-				else continue;
-			}
-			let cursor = path.dirname(realpathSync(peerEntry));
-			let peerMetadataPath = null;
-			while (cursor !== path.dirname(cursor)) {
-				const candidate = path.join(cursor, 'package.json');
-				if (fs.existsSync(candidate)) {
-					const candidateMetadata = JSON.parse(fs.readFileSync(candidate, 'utf8'));
-					if (candidateMetadata.name === peerName) {
-						peerMetadataPath = candidate;
-						break;
-					}
-				}
-				cursor = path.dirname(cursor);
-			}
-			if (!peerMetadataPath) fail(`${name}: could not resolve metadata for peer ${peerName}`);
-			const peerMetadata = JSON.parse(fs.readFileSync(peerMetadataPath, 'utf8'));
-			if (!semverApi.satisfies(peerMetadata.version, range))
-				fail(`${name}: installed peer ${peerName}@${peerMetadata.version} does not satisfy ${range}`);
+		for (const [peerName, range] of Object.entries(metadata.peerDependencies ?? {})) {
+			if (!context.semver.validRange(range)) fail(`${name}: invalid peer range for ${peerName}: ${range}`);
+			const optional = metadata.peerDependenciesMeta?.[peerName]?.optional === true;
+			const installed = packageMetadataFrom(path.dirname(realManifest), peerName);
+			if (derived[peerName])
+				derived[peerName].constraints.push({
+					from: name,
+					range,
+					resolvedPeer: installed ? {version: installed.metadata.version, metadataPath: installed.path} : null,
+				});
+			const compatible = installed && context.semver.satisfies(installed.metadata.version, range);
+			if (!peerResolutionIsAcceptable(optional, Boolean(installed), Boolean(compatible)))
+				fail(
+					`${name}: ${installed ? `installed peer ${peerName}@${installed.metadata.version} does not satisfy ${range}` : `required peer ${peerName} is missing`}`,
+				);
 		}
 	}
-	const derived = {};
-	for (const name of supported) {
-		const constraints = incoming.get(name);
-		if (!constraints.length) fail(`${name}: no installed peer constraints found`);
-		const range = intersectRanges(constraints.map(({range}) => range));
-		const rule = ruleFor(name);
-		if (typeof rule.allowedVersions !== 'string' || !semverApi.validRange(rule.allowedVersions))
-			fail(`${name}: invalid allowedVersions`);
-		derived[name] = {range, rule, constraints};
-	}
-	for (const rule of renovate.packageRules ?? []) {
-		if (!rule.description?.includes('[peer-derived]')) continue;
-		for (const selector of rule.matchPackageNames ?? []) {
-			if (typeof selector === 'string' && !selector.startsWith('/') && supported.has(selector)) continue;
-			if (
-				typeof selector !== 'string' ||
-				(!selector.startsWith('/') && selector !== 'typescript' && selector !== 'vitest' && selector !== 'katex')
-			)
-				fail(`unsupported peer-derived selector: ${selector}`);
-		}
-	}
-	return {derived, diagnostics};
-}
-
-export function metadataMatchesDirectDependency(name, requested, metadata) {
-	return metadata.name === name && metadata.version === requested;
-}
-export function peerResolutionIsAcceptable(optional, resolved) {
-	return resolved || optional;
-}
-export function rangesEquivalent(left, right) {
-	return semverApi.subset(left, right) && semverApi.subset(right, left);
-}
-
-export function validate() {
-	const {derived, diagnostics} = derive();
 	const errors = [];
-	for (const [name, {range, rule, constraints}] of Object.entries(derived)) {
-		const cap = rule.allowedVersions;
-		if (!rangesEquivalent(range, cap))
-			errors.push(`${name}: Renovate cap ${cap} differs from installed peer intersection ${range}`);
-		console.log(`${name}: ${range} <- ${constraints.map(({from, range: r}) => `${from}:${r}`).join(', ')}`);
+	const nodePin = fs.readFileSync(path.join(context.root, '.node-version'), 'utf8').trim();
+	const nix = fs.readFileSync(path.join(context.root, 'flake.nix'), 'utf8');
+	const nixMajor = nix.match(/nodejs_(\d+)/)?.[1];
+	if (!context.pkg.engines?.node || !context.semver.satisfies(nodePin, context.pkg.engines.node))
+		errors.push(
+			`Node pin drift: engines.node ${context.pkg.engines?.node ?? '(missing)'} does not include .node-version ${nodePin}`,
+		);
+	if (!nixMajor || Number(nixMajor) !== Number(nodePin.split('.')[0]))
+		errors.push(`Node pin drift: flake Node ${nixMajor ?? '(missing)'} differs from .node-version ${nodePin}`);
+	for (const [name, item] of Object.entries(derived)) {
+		if (!item.constraints.length) fail(`${name}: no peer constraints`);
+		item.range = intersectRanges(
+			item.constraints.map(c => c.range),
+			context.semver,
+		);
+		const local = packageMetadataFrom(context.root, name);
+		item.root = {
+			requested: direct[name] ?? null,
+			installedVersion: local?.metadata.version ?? null,
+			metadataPath: local?.path ?? null,
+		};
+		item.diagnostics = [];
+		if (direct[name] && !context.semver.subset(direct[name], item.range))
+			item.diagnostics.push(`root request ${direct[name]} is outside derived cap ${item.range}`);
+		if (local && !context.semver.satisfies(local.metadata.version, item.range))
+			item.diagnostics.push(`root installed ${local.metadata.version} is outside derived cap ${item.range}`);
+		const cap = item.rule.allowedVersions;
+		if (typeof cap !== 'string' || !cap.trim() || !context.semver.validRange(cap))
+			item.diagnostics.push(`current Renovate cap is ${cap ? 'invalid' : 'missing'}`);
+		else if (cap && !rangesEquivalent(cap, item.range, context.semver))
+			item.diagnostics.push(`Renovate cap ${cap} differs from installed peer intersection ${item.range}`);
 	}
-	for (const diagnostic of diagnostics) console.warn(`warning: ${diagnostic}`);
-	if (errors.length) fail(errors.join('\n'));
-	return derived;
+	return {
+		derived,
+		errors,
+		direct,
+		groups: rules.filter(r => r.groupName).map(r => ({groupName: r.groupName, packages: r.matchPackageNames ?? []})),
+	};
 }
-
+export function validate(context = loadDependencyContext()) {
+	const result = deriveDependencyPolicy(context);
+	const errors = [...result.errors];
+	for (const [name, item] of Object.entries(result.derived)) {
+		errors.push(...item.diagnostics.map(d => `${name}: ${d}`));
+		console.log(`${name}: ${item.range} <- ${item.constraints.map(({from, range}) => `${from}:${range}`).join(', ')}`);
+		console.log(
+			`${name} root: requested=${item.root.requested ?? '(none)'} installed=${item.root.installedVersion ?? '(missing)'} path=${item.root.metadataPath ?? '(missing)'}`,
+		);
+	}
+	if (errors.length) fail(errors.join('\n'));
+	return result;
+}
 function main() {
 	const command = process.argv[2] ?? 'check';
+	const context = loadDependencyContext();
+	const result = deriveDependencyPolicy(context);
 	if (command === 'check') {
-		validate();
+		validate(context);
 		return;
 	}
 	if (command === 'report') {
-		const derived = validate();
-		const groups = (renovate.packageRules ?? [])
-			.filter(rule => rule.groupName)
-			.map(rule => ({
-				groupName: rule.groupName,
-				packages: Object.keys(direct).filter(name =>
-					(rule.matchPackageNames ?? []).some(
-						selector =>
-							selector === name ||
-							(selector.startsWith('/') && selector.endsWith('/') && new RegExp(selector.slice(1, -1)).test(name)),
-					),
-				),
-			}));
-		const caps = Object.fromEntries(
-			Object.entries(derived).map(([name, item]) => [
-				name,
-				{
-					allowedVersions: item.rule.allowedVersions,
-					derivedIntersection: item.range,
-					peerConstraints: item.constraints,
-				},
-			]),
-		);
 		console.log(
 			JSON.stringify(
-				{references: ['package.json', 'pnpm-lock.yaml', 'renovate.json', 'installed package metadata'], groups, caps},
+				{
+					references: ['package.json', 'pnpm-lock.yaml', 'renovate.json', 'installed package metadata'],
+					groups: result.groups,
+					caps: Object.fromEntries(
+						Object.entries(result.derived).map(([n, x]) => [
+							n,
+							{
+								allowedVersions: x.rule.allowedVersions ?? null,
+								derivedIntersection: x.range,
+								peerConstraints: x.constraints,
+								root: x.root,
+								diagnostics: x.diagnostics,
+							},
+						]),
+					),
+					diagnostics: result.errors,
+				},
 				null,
 				2,
 			),
 		);
+		if (result.errors.length || Object.values(result.derived).some(x => x.diagnostics.length)) process.exitCode = 1;
 		return;
 	}
 	if (command === 'sync') {
-		const derived = derive().derived;
-		let text = fs.readFileSync(renovatePath, 'utf8');
-		const expression =
-			/(\"description\"\s*:\s*\"[^\"]*\[peer-derived\][^\"]*\"[\s\S]*?\"allowedVersions\"\s*:\s*)\"[^\"]*\"/g;
-		let index = 0;
-		text = text.replace(expression, (match, prefix) => {
-			const name = Object.keys(derived)[index++];
-			if (!name || !derived[name]) fail('unexpected number or order of peer-derived Renovate rules');
-			return prefix + JSON.stringify(derived[name].range);
-		});
-		if (index !== Object.keys(derived).length)
-			fail(`expected ${Object.keys(derived).length} peer-derived rules, found ${index}`);
+		if (result.errors.length) fail(result.errors.join('\n'));
+		for (const [name, item] of Object.entries(result.derived)) {
+			if (!['typescript', 'vitest', 'katex'].includes(name)) fail(`unsafe identity ${name}`);
+			const targets = context.renovate.packageRules.filter(
+				r =>
+					r.description?.includes('[peer-derived]') &&
+					r.matchPackageNames?.length === 1 &&
+					r.matchPackageNames[0] === name,
+			);
+			if (targets.length !== 1) fail(`unsafe target rule ${name}`);
+			item.rule.allowedVersions = item.range;
+		}
+		const text = JSON.stringify(context.renovate, null, 2) + '\n';
+		const candidate = JSON.parse(text);
+		if (candidate.packageRules.filter(r => r.description?.includes('[peer-derived]')).length !== 3)
+			fail('candidate identity validation failed');
 		if (process.argv.includes('--dry-run')) process.stdout.write(text);
-		else fs.writeFileSync(renovatePath, text);
+		else fs.writeFileSync(context.renovatePath, text);
 		return;
 	}
-
 	fail(`unknown command: ${command}`);
 }
-if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(new URL(import.meta.url).pathname)) {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
 	try {
 		main();
-	} catch (error) {
-		console.error(error.message);
+	} catch (e) {
+		console.error(e.message);
 		process.exitCode = 1;
 	}
 }

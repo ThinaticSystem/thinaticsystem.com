@@ -1,21 +1,23 @@
 ---
-description: "旧方式の性能予算コマンドと判定結果を説明する"
+description: "旧方式の性能ベースラインコマンドと判定結果を説明する"
 tags: ["performance", "budget", "legacy"]
 ---
 
-# 旧方式の性能予算
+# 旧方式の性能ベースライン
 
 `perf:budget`は、旧方式の`perf:paired`で取得した測定結果に、機能別のサイズ上限を適用するコマンド  
 既存の記録を読み、サイズ・リクエスト数・時間を分けて判定する
 
-現在のCIで使う比較テストは[`perf:current`](current-performance.md)を参照
+現在のCIで使う比較テストは[現行の性能比較テスト](current-performance.md)を参照
 
 ## 実行方法
 
 入力には、旧方式で取得した欠測のないペア比較1回分と、その実行記録を指定する
 
 ```sh
-corepack pnpm run perf:budget --paired-run .artifacts/paired-ci/run-EXACT \
+corepack pnpm run \
+  perf:budget \
+  --paired-run .artifacts/paired-ci/run-EXACT \
   --paired-exit .artifacts/OWNED/paired-once.exit.json
 ```
 
@@ -50,7 +52,8 @@ corepack pnpm run perf:budget --paired-run .artifacts/paired-ci/run-EXACT \
 | `coverage` | 測定範囲の不足を示す`BLOCKED` |
 | `releaseAuthorization` | 公開の許可を含まないことを示す`NOT_GRANTED` |
 
-v1では、記事・作品詳細の初回表示と、作品一覧から詳細への遷移全体に対する予算が未確定  
+v1では、記事・作品詳細の初回表示と、作品一覧から詳細への遷移全体に対するサイズ上限が未確定
+
 サイズの判定にかかわらずCLIの終了コードは1になり、測定範囲の不足を含めて結果を残す
 
 ## 判定処理の変更

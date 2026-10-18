@@ -24,13 +24,15 @@ Appがセキュリティアラートを取得できる場合は、Renovateの脆
 
 | 更新対象 | 方針 |
 | --- | --- |
-| npm依存関係とpnpm | npm managerを使用し、integrityで固定したpnpmの`packageManager`も更新対象とする  通常のnpmリリースは7日待つ |
+| npm依存関係とpnpm | npm managerで依存関係とintegrity固定の`packageManager`を更新し、通常のnpmリリースは7日待つ |
 | Angular関連パッケージ | framework・build・template-lintを同じグループにまとめ、major/minorはRenovate標準の規則で分ける |
 | TypeScript ESLint | Angularとは別グループにまとめる |
 | GitHub Actions | SHA digest固定を維持する |
-| 設定のvalidator | `.github/workflows/renovate-config.yml`でversionを固定し、対象を絞った正規表現で検出する  アプリの依存関係とは分けて管理する |
+| 設定のvalidator | `.github/workflows/renovate-config.yml`でversionを固定し、専用の正規表現で更新を検出する |
 | lockfile maintenance | 毎月1日00:00–05:59 JSTを実施時間帯とし、Dashboardで承認する |
 | Nixのinput/lock | 更新前に承認し、マージ時にもレビューする |
+
+validatorはアプリの依存関係とは分けて管理する
 
 pnpmのpeer、engine、build-script、release-ageチェックを維持する  
 release-ageの除外設定は自動追加せず、グループ化した更新もfrozen installとテストで互換性を確認する
@@ -79,7 +81,7 @@ GitHubのデフォルトブランチは`master`で、Renovateは通常ここか�
 
    `master`にも`renovate.json`を配置し、
    `baseBranchPatterns: ["develop"]`と`useBaseBranchConfig: "merge"`を維持する  
-   フレームワーク固有の方針は、対応するモダナイゼーションが`develop`に入った後に有効化する
+   フレームワーク固有の方針は、対応する移行が`develop`に入った後に有効化する
 
    設定だけの変更でも、`master`への反映が既存サイトのデプロイを起動するかを確認してから承認する
 

@@ -17,7 +17,7 @@ corepack pnpm run check
 ```
 
 型検査、lint、単体テストをまとめて実行するコマンド  
-既知不具合の登録内容とテスト結果の照合、性能予算の判定処理のテストも含む
+既知不具合の登録内容とテスト結果の照合、旧方式の性能ベースラインに使う判定処理のテストも含む
 
 個別に確認したい場合は、次のコマンドを使う
 
@@ -28,7 +28,7 @@ corepack pnpm run check
 | `corepack pnpm run test` | コンポーネントと共通処理 |
 | `corepack pnpm run test:known-defects` | 既知不具合の登録内容とテスト結果 |
 | `corepack pnpm run test:known-defects:contract` | テスト結果の判定処理 |
-| `corepack pnpm run test:budget-contract` | 性能予算の判定処理 |
+| `corepack pnpm run test:budget-contract` | 旧方式の性能ベースラインの判定処理 |
 
 修正済みの不具合は、`test/product-repairs.json`から対応するテストを確認できる  
 既知不具合の検査は、登録した不具合による失敗と、テスト自体の実行エラーを分けて扱う

@@ -44,4 +44,4 @@ corepack pnpm run test:performance-recorder
 ```
 
 ブラウザー操作とアクセシビリティの範囲は[テストと検証](quality.md)を参照
-旧方式の測定と性能予算は[旧方式の性能予算](functional-performance-budget.md)に分けている
+旧方式の測定とサイズ上限は[旧方式の性能ベースライン](functional-performance-budget.md)で説明する
