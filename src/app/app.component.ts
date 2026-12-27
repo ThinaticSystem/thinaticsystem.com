@@ -1,40 +1,32 @@
-import {loadingArtwork} from './loading-artwork';
+import {Component, effect, inject, signal} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {CommonModule} from '@angular/common';
-import {Component, DestroyRef, inject, OnInit, ChangeDetectionStrategy, signal} from '@angular/core';
 import {ActivatedRoute, RouterLink, RouterOutlet} from '@angular/router';
 import {NgClickOutsideDelayOutsideDirective} from 'ng-click-outside2';
-import {ClipboardService} from 'ngx-clipboard';
-import {filter, map} from 'rxjs';
-import {environment} from '../environments/environment';
+import {loadingArtwork} from './loading-artwork';
 import {LoadingService} from './services/loading.service';
-import {NavigateService} from './services/navigate.service';
 import {NotificationService} from './services/notification.service';
 
 @Component({
 	selector: 'app-root',
 	templateUrl: './app.component.html',
-	styleUrls: ['./app.component.scss'],
-	// COMPAT: Eager retains pre-v22 Default semantics; async state still requires notification.
-	changeDetection: ChangeDetectionStrategy.Eager,
-	imports: [CommonModule, RouterLink, RouterOutlet, NgClickOutsideDelayOutsideDirective],
+	styleUrl: './app.component.scss',
+	imports: [RouterLink, RouterOutlet, NgClickOutsideDelayOutsideDirective],
 })
-export class AppComponent implements OnInit {
-	readonly #destroyRef = inject(DestroyRef);
+export class AppComponent {
+	readonly loadingService = inject(LoadingService);
+	readonly notification = inject(NotificationService);
 
 	// Footerコピーライト表示用西暦取得
 	readonly year = new Date().getFullYear();
-	readonly environment = environment;
 	readonly loadingArtwork = loadingArtwork;
-	readonly #loadingArtworkFailed = signal(false);
-	readonly loadingArtworkFailed = this.#loadingArtworkFailed.asReadonly();
+	readonly loadingArtworkFailed = signal(false);
 
 	// テーマ切り替え
-	darkMode = false;
-	inboundMode = false;
+	readonly darkMode = signal(prefersDark());
+	readonly inboundMode = signal(localStorage.getItem('isInboundMode') === 'true');
 
 	// モバイルメニュー開閉用
-	openMenu = false;
+	readonly openMenu = signal(false);
 
 	// Navbar用リンク一覧
 	readonly headerLinks = [
@@ -92,64 +84,29 @@ export class AppComponent implements OnInit {
 		},
 	] as const;
 
-	constructor(
-		private readonly route: ActivatedRoute,
-		private readonly _clipboardService: ClipboardService,
-		public readonly loadingService: LoadingService,
-		public readonly navigate: NavigateService,
-		public readonly notification: NotificationService,
-	) {}
+	constructor() {
+		effect(() => document.documentElement.classList.toggle('dark', this.darkMode()));
 
-	ngOnInit(): void {
-		if (
-			localStorage.getItem('theme') === 'dark' ||
-			(!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)
-		) {
-			document.documentElement.classList.add('dark');
-			this.darkMode = true;
-		}
-		if (localStorage.getItem('isInboundMode') === 'true') {
-			this.inboundMode = true;
-		}
+		inject(ActivatedRoute)
+			.queryParamMap.pipe(takeUntilDestroyed())
+			.subscribe(params => {
+				const inbound = params.get('inbound');
+				if (inbound !== '1' && inbound !== '0') return;
 
-		this.route.queryParamMap
-			.pipe(
-				filter(map => map.has('inbound')),
-				map(map => map.get('inbound')!),
-				takeUntilDestroyed(this.#destroyRef),
-			)
-			.subscribe(paramValue => {
-				switch (paramValue) {
-					case '1':
-						localStorage.setItem('isInboundMode', 'true');
-						this.inboundMode = true;
-						break;
-					case '0':
-						localStorage.setItem('isInboundMode', 'false');
-						this.inboundMode = false;
-						break;
-				}
+				this.inboundMode.set(inbound === '1');
+				localStorage.setItem('isInboundMode', String(inbound === '1'));
 			});
 	}
 
-	loadingArtworkDidFail(): void {
-		this.#loadingArtworkFailed.set(true);
-	}
-
 	toggleTheme(): void {
-		if (document.documentElement.classList.contains('dark')) {
-			document.documentElement.classList.remove('dark');
-			localStorage.setItem('theme', 'light');
-			this.darkMode = false;
-		} else {
-			document.documentElement.classList.add('dark');
-			localStorage.setItem('theme', 'dark');
-			this.darkMode = true;
-		}
+		this.darkMode.update(dark => !dark);
+		localStorage.setItem('theme', this.darkMode() ? 'dark' : 'light');
 	}
+}
 
-	share(): void {
-		this._clipboardService.copy(document.title + '\n' + location.href);
-		alert('コピーしました');
-	}
+/** 利用者が選んだテーマを優先し、未選択ならOSの設定に従う */
+function prefersDark(): boolean {
+	const theme = localStorage.getItem('theme');
+
+	return theme === null ? matchMedia('(prefers-color-scheme: dark)').matches : theme === 'dark';
 }

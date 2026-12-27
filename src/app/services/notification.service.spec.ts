@@ -1,12 +1,43 @@
-import {TestBed} from '@angular/core/testing';
+import {vi} from 'vitest';
 import {NotificationService} from './notification.service';
-describe('NotificationService Given the service is injected', () => {
-	let service: NotificationService;
+
+describe('NotificationService', () => {
+	let notification: NotificationService;
+
 	beforeEach(() => {
-		TestBed.configureTestingModule({});
-		service = TestBed.inject(NotificationService);
+		vi.useFakeTimers();
+		notification = new NotificationService();
 	});
-	it('When the service is created Then it is available', () => {
-		expect(service).toBeTruthy();
+
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it('最初は何も表示しない', () => {
+		expect(notification.message()).toBeNull();
+	});
+
+	it('渡された文言を3秒間表示する', () => {
+		notification.show('記事のリンクをコピーしました');
+
+		vi.advanceTimersByTime(2_999);
+		expect(notification.message()).toBe('記事のリンクをコピーしました');
+
+		vi.advanceTimersByTime(1);
+		expect(notification.message()).toBeNull();
+	});
+
+	it('文言を省略すると、コピーの完了を伝える', () => {
+		notification.show();
+
+		expect(notification.message()).toBe('コピーしました！');
+	});
+
+	it('閉じると、3秒を待たずに消える', () => {
+		notification.show();
+		notification.close();
+
+		expect(notification.message()).toBeNull();
+		expect(vi.getTimerCount()).toBe(0);
 	});
 });

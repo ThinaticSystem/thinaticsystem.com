@@ -1,19 +1,20 @@
 <div class="bg-white dark:bg-gray-800 dark:bg-gray-800">
 	<div class="mx-auto py-8 sm:py-16 lg:max-w-7xl">
-		@if (discography(); as discography) {
+		@if (discography.hasValue()) {
+			@let release = discography.value();
 			<div class="lg:grid lg:grid-rows-1 lg:grid-cols-7 lg:gap-x-8 lg:gap-y-10 xl:gap-x-16">
 				<!-- アートワーク -->
 				<div class="lg:row-end-1 lg:col-span-4">
 					<div class="rounded-3xl shadow-lg bg-gray-100 overflow-hidden">
-						@if (discography?.artwork) {
+						@if (release.artwork) {
 							<img
-								[alt]="discography.artwork.alternativeText"
-								[src]="environment.cmsUrl + discography.artwork.url"
+								[alt]="release.artwork.alternativeText"
+								[src]="environment.cmsUrl + release.artwork.url"
 								class="aspect-square object-cover"
 								width="100%"
 							/>
 						}
-						@if (!discography?.artwork) {
+						@if (!release.artwork) {
 							<img
 								[src]="environment.cmsUrl + '/uploads/noimage_f16114bd25.png'"
 								alt="画像がありません"
@@ -26,23 +27,23 @@
 				<div class="max-w-2xl mx-auto lg:max-w-none lg:row-end-2 lg:row-span-2 lg:col-span-3">
 					<div class="flex flex-col-reverse">
 						<h1 class="text-2xl font-extrabold tracking-tight text-gray-900 dark:text-gray-200 sm:text-3xl">
-							{{ discography.title }}
+							{{ release.title }}
 						</h1>
 						<!-- スクリーンリーダー用 -->
 						<h2 class="sr-only" id="information-heading">リリースについての詳細</h2>
 						<p class="text-sm text-gray-500 dark:text-gray-300 mt-8 mb-2">
-							{{ discography.release | date: 'yyyy年M月d日' }} リリース
+							{{ release.release | date: 'yyyy年M月d日' }} リリース
 						</p>
 					</div>
 					<!-- 紹介文 -->
 					<div
-						[innerHTML]="discography.detail | markdown | async"
+						[innerHTML]="release.detail | markdown | async"
 						class="description text-gray-500 dark:text-gray-300"
 					></div>
 					<!-- 詳細情報がある場合 -->
-					@if (discography.detailComponent.length !== 0) {
+					@if (release.detailComponent.length !== 0) {
 						<div class="mt-10">
-							@for (detail of discography.detailComponent; track detail) {
+							@for (detail of release.detailComponent; track detail) {
 								<div class="detail">
 									<p>{{ detail.title }}</p>
 									@if (!detail.url) {
@@ -62,12 +63,12 @@
 						</div>
 					}
 					<!-- 購入リンクがある場合 -->
-					@if (discography.buyComponent.length !== 0) {
+					@if (release.buyComponent.length !== 0) {
 						<div class="border-t border-gray-200 mt-10 pt-10">
 							<h3 class="text-gray-900 dark:text-gray-100">Buy</h3>
 							<div class="prose prose-sm text-gray-500">
 								<div class="buy-links">
-									@for (dl of discography.buyComponent; track dl) {
+									@for (dl of release.buyComponent; track dl) {
 										<a [href]="dl.url" target="_blank">{{ dl.store }}</a>
 									}
 								</div>
@@ -75,12 +76,12 @@
 						</div>
 					}
 					<!-- DLまたはストリーミング配信用リンクがある場合 -->
-					@if (discography.dlComponent.length !== 0) {
+					@if (release.dlComponent.length !== 0) {
 						<div class="border-t border-gray-200 mt-10 pt-10">
 							<h3 class="opacity-80">Download / Streaming</h3>
 							<div class="prose prose-sm">
 								<div class="buy-links">
-									@for (dl of discography.dlComponent; track dl) {
+									@for (dl of release.dlComponent; track dl) {
 										<a [href]="dl.url" target="_blank">{{ dl.name }}</a>
 									}
 								</div>
@@ -90,7 +91,7 @@
 					<!-- 共有ボタン -->
 					<div class="border-t border-gray-200 mt-10 pt-10">
 						<app-share
-							[share]="{text: '「' + discography.title + '」', url: url, copyMsg: '楽曲情報をコピーしました!'}"
+							[share]="{text: '「' + release.title + '」', url: url, copyMsg: '楽曲情報をコピーしました!'}"
 						></app-share>
 					</div>
 				</div>
@@ -102,10 +103,10 @@
             -->
 					</div>
 					<!-- デモ -->
-					@if (discography.demoComponent.length !== 0) {
+					@if (release.demoComponent.length !== 0) {
 						<h2 class="text-2xl opacity-80">Demo</h2>
 						<div class="prose prose-sm text-gray-500">
-							@for (demo of discography.demoComponent; track demo) {
+							@for (demo of release.demoComponent; track demo) {
 								<div class="my-4">
 									<p class="text-sm text-gray-500 dark:text-gray-300">{{ demo.title }}</p>
 									<app-media-embed [html]="demo.iframe" [title]="demo.title"></app-media-embed>

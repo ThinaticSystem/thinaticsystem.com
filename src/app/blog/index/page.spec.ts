@@ -1,31 +1,18 @@
-import {readBlogPage} from './page';
-describe('Given the blog page receives URL state', () => {
+import {parsePage} from './page';
+
+describe('URLのページ番号', () => {
 	it.each([
-		{input: null, expectedPage: 1, expectedInvalid: false},
-		{input: '1', expectedPage: 1, expectedInvalid: false},
-		{input: '2', expectedPage: 2, expectedInvalid: false},
-		{input: '100', expectedPage: 100, expectedInvalid: false},
-	])(
-		'When the URL query contains $input Then it yields page $expectedPage with invalid $expectedInvalid',
-		({input, expectedPage, expectedInvalid}) => {
-			expect(readBlogPage(input)).toEqual({page: expectedPage, invalid: expectedInvalid});
-		},
-	);
-	it.each([
-		{input: '', expectedPage: 1, expectedInvalid: true},
-		{input: '0', expectedPage: 1, expectedInvalid: true},
-		{input: '-1', expectedPage: 1, expectedInvalid: true},
-		{input: '2.5', expectedPage: 1, expectedInvalid: true},
-		{input: 'NaN', expectedPage: 1, expectedInvalid: true},
-		{input: 'Infinity', expectedPage: 1, expectedInvalid: true},
-		{input: '02', expectedPage: 1, expectedInvalid: true},
-		{input: '2e1', expectedPage: 1, expectedInvalid: true},
-		{input: ' 2 ', expectedPage: 1, expectedInvalid: true},
-		{input: '9007199254740991', expectedPage: 1, expectedInvalid: true},
-	])(
-		'When the URL query is invalid and contains $input Then it yields page $expectedPage with invalid $expectedInvalid',
-		({input, expectedPage, expectedInvalid}) => {
-			expect(readBlogPage(input)).toEqual({page: expectedPage, invalid: expectedInvalid});
+		{value: null, page: 1},
+		{value: '1', page: 1},
+		{value: '100', page: 100},
+	])('$value を$pageページ目として読む', ({value, page}) => {
+		expect(parsePage(value)).toBe(page);
+	});
+
+	it.each(['', '0', '-1', '2.5', 'NaN', 'Infinity', '02', '2e1', ' 2 ', '9007199254740991'])(
+		'「%s」はページ番号として認めない',
+		value => {
+			expect(parsePage(value)).toBeNull();
 		},
 	);
 });

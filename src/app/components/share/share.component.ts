@@ -1,4 +1,4 @@
-import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
+import {Component, computed, inject, input} from '@angular/core';
 import {ClipboardModule} from 'ngx-clipboard';
 import {NotificationService} from '../../services/notification.service';
 
@@ -11,18 +11,14 @@ interface Share {
 @Component({
 	selector: 'app-share',
 	templateUrl: './share.component.html',
-	styleUrls: ['./share.component.scss'],
-	changeDetection: ChangeDetectionStrategy.Eager,
 	imports: [ClipboardModule],
 })
 export class ShareComponent {
-	@Input() share!: Share;
+	readonly notification = inject(NotificationService);
+	readonly share = input.required<Share>();
+	readonly tweetUrl = computed(() => {
+		const {text, url} = this.share();
 
-	get tweetUrl(): string {
-		return (
-			'https://twitter.com/intent/tweet?' + new URLSearchParams({text: this.share.text + '\n', url: this.share.url})
-		);
-	}
-
-	constructor(public readonly Notification: NotificationService) {}
+		return `https://twitter.com/intent/tweet?${new URLSearchParams({text: `${text}\n`, url})}`;
+	});
 }

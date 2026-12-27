@@ -4,33 +4,37 @@
 			<h1 class="text-3xl font-extrabold tracking-tight sm:text-4xl">Blog</h1>
 		</div>
 		<div class="lg:col-span-2">
-			@if (error()) {
+			@if (articles.status() === 'error') {
 				<div role="alert">
 					<p>記事を読み込めませんでした</p>
-					<button type="button" class="underline" (click)="loadPage(page)">再試行</button>
+					<button type="button" class="underline" (click)="articles.reload()">再試行</button>
 				</div>
 			}
-			@if (countError()) {
+			@if (articleCount.status() === 'error') {
 				<div role="alert">
 					<p>件数を読み込めませんでした</p>
-					<button type="button" class="underline" (click)="loadCount()">件数を再試行</button>
+					<button type="button" class="underline" (click)="articleCount.reload()">件数を再試行</button>
 				</div>
 			}
-			@let articles = blogs();
-			@if (articles?.length) {
+			@if (articles.hasValue() && articles.value().length > 0) {
 				<div class="mt-6 grid grid-cols-1 gap-x-8 gap-y-8 sm:grid-cols-2 sm:gap-y-10">
 					@for (
-						article of articles!
-							| paginate: {itemsPerPage: ITEMS_PER_PAGE, currentPage: page, totalItems: totalItems() ?? undefined};
+						article of articles.value()
+							| paginate
+								: {
+										itemsPerPage: articlesPerPage,
+										currentPage: page.current(),
+										totalItems: articleCount.hasValue() ? articleCount.value() : undefined,
+								  };
 						track article.id
 					) {
-						<app-blog-card [data]="article"></app-blog-card>
+						<app-blog-card [article]="article"></app-blog-card>
 					}
 				</div>
 				<div class="text-center my-12">
-					<pagination-controls (pageChange)="changePage($event)"></pagination-controls>
+					<pagination-controls (pageChange)="page.go($event)"></pagination-controls>
 				</div>
-			} @else if (articles && !error()) {
+			} @else if (articles.hasValue()) {
 				<div class="animate__animated animate__fadeIn">
 					<p class="text-2xl font-semibold text-gray-600">まだ記事がありません</p>
 					<div class="go-home w-fit">

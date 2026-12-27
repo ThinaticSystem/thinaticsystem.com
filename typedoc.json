@@ -8,7 +8,6 @@
 		"src/app/interfaces/discography.ts",
 		"src/app/providers/markdown/options.ts",
 		"src/app/services/loading.service.ts",
-		"src/app/services/navigate.service.ts",
 		"src/app/services/notification.service.ts"
 	],
 	"entryPointStrategy": "expand",

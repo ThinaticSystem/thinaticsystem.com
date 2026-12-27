@@ -4,10 +4,12 @@ import {Routes} from '@angular/router';
 export const routes = [
 	{
 		path: '',
+		title: 'しなちくシステム',
 		loadComponent: () => import('./index/index.component'),
 	},
 	{
 		path: 'about',
+		title: 'しなちくシステムについて | しなちくシステム',
 		loadComponent: () => import('./about/about.component'),
 	},
 	{

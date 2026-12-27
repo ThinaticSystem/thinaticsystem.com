@@ -46,7 +46,6 @@
 		"ngx-clipboard": "16.0.0",
 		"ngx-markdown": "22.1.1",
 		"ngx-pagination": "6.0.3",
-		"ngx-pipes": "3.2.2",
 		"rxjs": "7.8.2",
 		"tslib": "2.9.1"
 	},

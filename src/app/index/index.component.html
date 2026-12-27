@@ -61,21 +61,21 @@
 <div class="relative mb-12">
 	<div class="max-w-7xl mx-auto">
 		<h2>おしらせ</h2>
-		@if (notificationsError()) {
+		@if (noticesResponse.status() === 'error') {
 			<p role="alert" class="mt-5">おしらせを読み込めませんでした</p>
 		}
 		<ul class="mt-5 grid grid-cols-1 gap-5 sm:gap-6 sm:grid-cols-2 lg:grid-cols-2 auto-cols-auto" role="list">
-			@for (data of notifications() | orderBy: 'published_at' | reverse; track data) {
+			@for (notice of notices(); track notice) {
 				<li class="col-span1 flex shadow-md rounded-md h-full">
 					<ng-template #noticeContent>
 						<div
 							class="flex-1 flex items-center justify-between border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 rounded-md"
 						>
 							<div class="flex-1 px-4 py-8">
-								<p>{{ data.title }}</p>
+								<p>{{ notice.title }}</p>
 							</div>
 							<div class="flex-shrink-0 pr-4">
-								<span class="sr-only">「{{ data.title }}」の詳細を見る</span>
+								<span class="sr-only">「{{ notice.title }}」の詳細を見る</span>
 								<svg
 									aria-hidden="true"
 									class="w-5 h-5"
@@ -92,12 +92,12 @@
 							</div>
 						</div>
 					</ng-template>
-					@if (data.link.type === 'internal') {
-						<a [routerLink]="data.link.tree" class="flex w-full cursor-pointer"
+					@if (notice.link.type === 'internal') {
+						<a [routerLink]="notice.link.tree" class="flex w-full cursor-pointer"
 							><ng-container [ngTemplateOutlet]="noticeContent"
 						/></a>
-					} @else if (data.link.type === 'external') {
-						<a [href]="data.link.url" target="_blank" rel="noopener noreferrer" class="flex w-full cursor-pointer"
+					} @else if (notice.link.type === 'external') {
+						<a [href]="notice.link.url" target="_blank" rel="noopener noreferrer" class="flex w-full cursor-pointer"
 							><ng-container [ngTemplateOutlet]="noticeContent"
 						/></a>
 					} @else {
@@ -124,7 +124,7 @@
 				<div class="flex justify-around md:justify-start gap-8 my-8 md:my-auto">
 					<span class="sr-only">デボビゲゴを生成します</span>
 					<button
-						(click)="genDebobi()"
+						(click)="generateDebobi()"
 						aria-label="デボビゲゴを生成します"
 						class="gen-btn text-gray-500 hover:text-yellow-400 active:text-yellow-500"
 					>
@@ -135,7 +135,7 @@
 						</svg>
 					</button>
 
-					@if (debobiShareUrl()) {
+					@if (debobi() !== null) {
 						<a
 							aria-label="Xでデボビゲゴを共有します"
 							[href]="debobiShareUrl()"
@@ -169,8 +169,8 @@
 					</button>
 				</div>
 			</div>
-			<p role="status" aria-live="polite">{{ debobiPending() ? '生成中…' : '' }}</p>
-			@if (debobiError()) {
+			<p role="status" aria-live="polite">{{ generated.isLoading() ? '生成中…' : '' }}</p>
+			@if (generated.status() === 'error') {
 				<p role="alert">生成できませんでした もう一度お試しください</p>
 			}
 			<p class="text-lg">
@@ -186,8 +186,8 @@
 		<h2>支援者の方々</h2>
 		<div class="text-lg mt-5">
 			<ol>
-				@for (patron of patrons() | orderBy: 'data.attributes.lifetime_support_cents' | reverse; track patron) {
-					<li class="inline-block mr-5">{{ patron.data.attributes.full_name }}</li>
+				@for (patron of patrons(); track patron) {
+					<li class="inline-block mr-5">{{ patron.full_name }}</li>
 				}
 			</ol>
 		</div>

@@ -1,10 +1,10 @@
-import {beforeAll, afterAll} from 'vitest';
-import {installMatchMedia} from './test-support/match-media';
+import {afterAll, beforeAll, vi} from 'vitest';
 
-let restoreMatchMedia: (() => void) | null = null;
+// NOTE: JSDOMにはmatchMediaがない。既定では、どの条件にも一致しない端末として振る舞う
 beforeAll(() => {
-	restoreMatchMedia = installMatchMedia(window);
+	vi.stubGlobal('matchMedia', (media: string) => Object.assign(new EventTarget(), {media, matches: false}));
 });
+
 afterAll(() => {
-	restoreMatchMedia?.();
+	vi.unstubAllGlobals();
 });

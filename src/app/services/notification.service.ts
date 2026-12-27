@@ -1,44 +1,27 @@
 import {Injectable, signal} from '@angular/core';
-import type {OnDestroy} from '@angular/core';
 
+/** 画面右上に、短い通知を1件だけ表示する */
 @Injectable({providedIn: 'root'})
-export class NotificationService implements OnDestroy {
-	readonly #showNotification = signal(false);
-	readonly #message = signal('');
-
-	// NOTE: Timer expiry and repeated copy successes must update the zoneless shell without another click.
-	get showNotification(): boolean {
-		return this.#showNotification();
-	}
-	set showNotification(value: boolean) {
-		this.#showNotification.set(value);
-	}
-	get message(): string {
-		return this.#message();
-	}
+export class NotificationService {
+	readonly #message = signal<string | null>(null);
 	#timer: ReturnType<typeof setTimeout> | null = null;
-	#destroyed = false;
 
-	show(message: string | undefined): void {
-		if (this.#destroyed) return;
-		if (this.#timer !== null) {
-			clearTimeout(this.#timer);
-			this.#timer = null;
-		}
-		this.showNotification = true;
-		this.#message.set(message || 'コピーしました！');
-		this.#timer = setTimeout(() => {
-			this.#timer = null;
-			this.showNotification = false;
-		}, 3_000);
+	/** 表示中の文言。表示していないときは`null` */
+	readonly message = this.#message.asReadonly();
+
+	/** 表示中の通知を置き換え、3秒後に消す */
+	show(message = 'コピーしました！'): void {
+		this.close();
+		this.#message.set(message);
+		this.#timer = setTimeout(() => this.close(), 3_000);
 	}
 
-	ngOnDestroy(): void {
-		this.#destroyed = true;
+	close(): void {
 		if (this.#timer !== null) {
 			clearTimeout(this.#timer);
 			this.#timer = null;
 		}
-		this.showNotification = false;
+
+		this.#message.set(null);
 	}
 }

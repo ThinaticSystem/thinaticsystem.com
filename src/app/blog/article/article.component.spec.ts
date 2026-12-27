@@ -1,155 +1,143 @@
-import {provideHttpClient} from '@angular/common/http';
-import {provideHttpClientTesting, HttpTestingController} from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
-import type {ComponentFixture} from '@angular/core/testing';
-import {ActivatedRoute, convertToParamMap, provideRouter} from '@angular/router';
-import {render, screen} from '@testing-library/angular';
-import {BehaviorSubject} from 'rxjs';
-import {vi} from 'vitest';
 import {Title} from '@angular/platform-browser';
-import {LoadingService} from '../../services/loading.service';
-import {NavigateService} from '../../services/navigate.service';
-import ArticleComponent from './article.component';
-import {environment} from '../../../environments/environment';
-const blog = (id: number) => ({id, title: `Fixture ${id}`, body: '', blogTags: [], created_at: ''});
-describe('Given an article route receives CMS content and navigation state', () => {
-	let http: HttpTestingController;
-	let params: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
-	let fixture: ComponentFixture<ArticleComponent>;
-	let loading: LoadingService;
-	const go = vi.fn();
-	beforeEach(async () => {
-		go.mockReset();
-		params = new BehaviorSubject(convertToParamMap({id: '1'}));
-		const rendered = await render(ArticleComponent, {
-			providers: [
-				provideHttpClient(),
-				provideHttpClientTesting(),
-				provideRouter([]),
-				{provide: NavigateService, useValue: {go}},
-				{
-					provide: ActivatedRoute,
-					useValue: {paramMap: params.asObservable(), snapshot: {paramMap: convertToParamMap({id: '1'})}},
-				},
-			],
-		});
-		fixture = rendered.fixture;
-		http = TestBed.inject(HttpTestingController);
-		loading = TestBed.inject(LoadingService);
-	});
-	afterEach(() => {
-		try {
-			http.verify();
-		} finally {
-			TestBed.resetTestingModule();
-		}
-	});
-	it('When [social-article-local-exit] offers an explicit list destination while pending and after failure', () => {
-		expect(screen.getByRole('link', {name: '記事一覧へ'}).getAttribute('href')).toBe('/blog');
-		expect(screen.getByRole('status').textContent).toContain('読み込み中');
-		http.expectOne(`${environment.cmsUrl}/blogs/1`).flush({}, {status: 503, statusText: 'Unavailable'});
-		fixture.detectChanges();
-		expect(screen.getByRole('link', {name: '記事一覧へ'}).getAttribute('href')).toBe('/blog');
-	});
-	it('When [social-article-literal-tag] keeps reserved characters in a single tag path segment', () => {
-		const tag = 'C++ / A&B?#日本';
-		http.expectOne(`${environment.cmsUrl}/blogs/1`).flush({...blog(1), blogTags: [{tag}]});
-		fixture.detectChanges();
-		const url = new URL(screen.getByRole('link', {name: tag}).getAttribute('href')!, 'https://example.test');
-		expect(url.pathname.slice('/blog/tag/'.length)).not.toContain('/');
-		expect(decodeURIComponent(url.pathname.slice('/blog/tag/'.length))).toBe(tag);
-		expect(url.search).toBe('');
-		expect(url.hash).toBe('');
-	});
-	it('When creates the page after its initial request settles', () => {
-		http.expectOne(`${environment.cmsUrl}/blogs/1`).flush(blog(1));
-		fixture.detectChanges();
-		expect(screen.getByRole('heading', {name: 'Fixture 1'})).toBeTruthy();
-	});
-	it('When renders nonempty markdown, the formatted date and native tag links', async () => {
-		http.expectOne(`${environment.cmsUrl}/blogs/1`).flush({
-			...blog(1),
-			created_at: '2024-01-02T12:00:00Z',
-			body: '[Article source](https://example.test/source)',
-			blogTags: [{tag: 'Music'}],
-		});
-		fixture.detectChanges();
-		expect(screen.getByText('2024年01月02日')).toBeTruthy();
-		expect(screen.getByRole('link', {name: 'Music'}).getAttribute('href')).toBe('/blog/tag/Music');
-		expect((await screen.findByRole('link', {name: 'Article source'})).getAttribute('href')).toBe(
-			'https://example.test/source',
+import {Router} from '@angular/router';
+import {screen} from '@testing-library/angular';
+import {vi} from 'vitest';
+import {blogWith} from '../../../test-support/blog';
+import {cms, openPage} from '../../../test-support/page';
+
+const title = () => TestBed.inject(Title).getTitle();
+
+describe('記事の画面', () => {
+	it('題名、日付、本文、タグを表示する', async () => {
+		const page = await openPage('/blog/article/1');
+		expect(title()).toBe('ブログ | しなちくシステム');
+		expect(page.isLoading()).toBe(true);
+
+		await page.respond(
+			cms('/blogs/1'),
+			blogWith({
+				title: '新曲を公開',
+				created_at: '2024-01-02T12:00:00Z',
+				body: '[試聴](https://example.test/listen)',
+				blogTags: [{tag: '音楽'}],
+			}),
 		);
+
+		expect(title()).toBe('新曲を公開 | しなちくシステム');
+		expect(screen.getByRole('heading', {level: 1, name: '新曲を公開'})).toBeTruthy();
+		expect(screen.getByText('2024年01月02日')).toBeTruthy();
+		expect((await screen.findByRole('link', {name: '試聴'})).getAttribute('href')).toBe('https://example.test/listen');
+		expect(screen.getByRole('link', {name: '音楽'}).getAttribute('href')).toBe(
+			`/blog/tag/${encodeURIComponent('音楽')}`,
+		);
+		expect(page.isLoading()).toBe(false);
 	});
-	it('When [article-title-level-one] provides the page heading without relying on headings in the article body', () => {
-		http.expectOne(`${environment.cmsUrl}/blogs/1`).flush(blog(1));
-		fixture.detectChanges();
-		expect(screen.queryAllByRole('heading', {level: 1, name: 'Fixture 1'})).toHaveLength(1);
+
+	it('共有の見出しを、記事の題名の1つ下に置く', async () => {
+		const page = await openPage('/blog/article/1');
+
+		await page.respond(cms('/blogs/1'), blogWith());
+
+		expect(screen.getAllByRole('heading').map(heading => `${heading.tagName} ${heading.textContent}`)).toEqual([
+			'H1 記事1',
+			'H2 Share',
+		]);
 	});
-	it('When [article-sharing-heading-order] introduces sharing as a section below the page heading', () => {
-		http.expectOne(`${environment.cmsUrl}/blogs/1`).flush(blog(1));
-		fixture.detectChanges();
-		expect(screen.getByRole('heading', {level: 1, name: 'Fixture 1'})).toBeTruthy();
-		expect(screen.queryAllByRole('heading', {level: 2, name: 'Share'})).toHaveLength(1);
+
+	it('取得中も、一覧へ戻る方法を残し、支援技術へ読み込み中と伝える', async () => {
+		await openPage('/blog/article/1');
+
+		const status = screen.getByRole('status');
+		expect(status.textContent).toBe('記事を読み込み中…');
+		expect(status.classList.contains('sr-only')).toBe(true);
+		expect(screen.getByRole('link', {name: '記事一覧へ'}).getAttribute('href')).toBe('/blog');
 	});
-	it('When [article-route-parameter-transition] resets old content and reloads title and share URL on reused routes', () => {
-		http.expectOne(`${environment.cmsUrl}/blogs/1`).flush(blog(1));
-		params.next(convertToParamMap({id: '2'}));
-		expect(fixture.componentInstance.blog()).toBeNull();
-		expect(loading.loading).toBe(true);
-		http.expectOne(`${environment.cmsUrl}/blogs/2`).flush(blog(2));
-		expect(fixture.componentInstance.blog()?.id).toBe(2);
-		expect(TestBed.inject(Title).getTitle()).toBe('Fixture 2 | しなちくシステム');
-		expect(new URL(fixture.componentInstance.url).pathname).toBe('/blog/article/2');
-		expect(loading.loading).toBe(false);
+
+	describe('タグ', () => {
+		it('URLで特別な意味を持つ文字も、タグの一部としてリンクする', async () => {
+			const tag = 'C++ / A&B?#日本';
+			const page = await openPage('/blog/article/1');
+
+			await page.respond(cms('/blogs/1'), blogWith({blogTags: [{tag}]}));
+
+			const {pathname, search, hash} = new URL(
+				screen.getByRole('link', {name: tag}).getAttribute('href')!,
+				location.origin,
+			);
+			const segment = pathname.slice('/blog/tag/'.length);
+			expect(segment).not.toContain('/');
+			expect(decodeURIComponent(segment)).toBe(tag);
+			expect(search + hash).toBe('');
+		});
+
+		it('CMSに残った空のタグは表示しない', async () => {
+			const page = await openPage('/blog/article/1');
+
+			await page.respond(cms('/blogs/1'), {
+				...blogWith(),
+				blogTags: [null, {}, {tag: null}, {tag: ''}, {tag: ' \t\n'}, {tag: 'LXC'}],
+			});
+
+			expect(screen.queryAllByRole('link', {name: ''})).toEqual([]);
+			expect(screen.getByRole('link', {name: 'LXC'}).getAttribute('href')).toBe('/blog/tag/LXC');
+		});
 	});
-	it('When cancels late article effects, ignores repeated IDs and cancels on destroy', () => {
-		const first = http.expectOne(`${environment.cmsUrl}/blogs/1`);
-		params.next(convertToParamMap({id: '2'}));
-		const second = http.expectOne(`${environment.cmsUrl}/blogs/2`);
-		expect(first.cancelled).toBe(true);
-		expect(loading.loading).toBe(true);
-		params.next(convertToParamMap({id: '2'}));
-		http.expectNone(`${environment.cmsUrl}/blogs/2`);
-		fixture.destroy();
-		expect(second.cancelled).toBe(true);
-		params.next(convertToParamMap({id: '3'}));
-		http.expectNone(`${environment.cmsUrl}/blogs/3`);
-		expect(go).not.toHaveBeenCalled();
+
+	describe('別の記事への移動', () => {
+		it('前の記事を消し、題名と共有するURLも新しい記事へ切り替える', async () => {
+			const page = await openPage('/blog/article/1');
+			await page.respond(cms('/blogs/1'), blogWith({title: '記事1'}));
+
+			await page.visit('/blog/article/2');
+			expect(screen.queryByRole('heading', {name: '記事1'})).toBeNull();
+			expect(title()).toBe('ブログ | しなちくシステム');
+			expect(page.isLoading()).toBe(true);
+
+			await page.respond(cms('/blogs/2'), blogWith({title: '記事2'}));
+			expect(title()).toBe('記事2 | しなちくシステム');
+			const share = new URL(screen.getByRole('link', {name: 'Twitterでこのページを共有します'}).getAttribute('href')!);
+			expect(share.searchParams.get('url')).toBe(`${location.origin}/blog/article/2`);
+		});
+
+		it('前の記事の通信を取り消す', async () => {
+			const page = await openPage('/blog/article/1');
+			const first = page.http.expectOne(cms('/blogs/1'));
+
+			await page.visit('/blog/article/2');
+			const second = page.http.expectOne(cms('/blogs/2'));
+			expect(first.cancelled).toBe(true);
+
+			await page.visit('/glossary');
+			expect(second.cancelled).toBe(true);
+			expect(page.isLoading()).toBe(false);
+		});
 	});
-	it('When [article-404-loading-cleanup] handles 404 without unhandled errors and releases loading after redirect', async () => {
-		http.expectOne(`${environment.cmsUrl}/blogs/1`).flush({message: 'missing'}, {status: 404, statusText: 'Not found'});
-		await new Promise(resolve => setTimeout(resolve, 0));
-		expect(go).toHaveBeenCalledExactlyOnceWith('/404');
-		expect(loading.loading).toBe(false);
-		expect(fixture.componentInstance.blog()).toBeNull();
-	});
-	it('When distinguishes server failure from missing content and retries the current ID', async () => {
-		http.expectOne(`${environment.cmsUrl}/blogs/1`).flush({}, {status: 500, statusText: 'Error'});
-		await new Promise(resolve => setTimeout(resolve, 0));
-		expect(go).not.toHaveBeenCalled();
-		expect(loading.loading).toBe(false);
-		fixture.detectChanges();
-		expect(screen.getByRole('alert').textContent).toContain('記事を読み込めませんでした');
-		screen.getByRole('button', {name: '再試行'}).click();
-		http.expectOne(`${environment.cmsUrl}/blogs/1`).flush(blog(1));
-		fixture.detectChanges();
-		expect(screen.queryByRole('alert')).toBeNull();
-		expect(screen.getByRole('heading', {name: 'Fixture 1'})).toBeTruthy();
-	});
-	it('When handles a missing route ID without requesting a null article', () => {
-		const pending = http.expectOne(`${environment.cmsUrl}/blogs/1`);
-		params.next(convertToParamMap({}));
-		expect(pending.cancelled).toBe(true);
-		http.expectNone(`${environment.cmsUrl}/blogs/null`);
-		expect(go).toHaveBeenCalledExactlyOnceWith('/404');
-		expect(loading.loading).toBe(false);
-	});
-	it('When omits null entries and null, absent, empty, whitespace labels from CMS chips', () => {
-		http
-			.expectOne(`${environment.cmsUrl}/blogs/1`)
-			.flush({...blog(1), blogTags: [null, {tag: null}, {}, {tag: ''}, {tag: '  \t\n'}, {tag: 'LXC'}]});
-		fixture.detectChanges();
-		expect(screen.queryAllByRole('link', {name: ''})).toHaveLength(0);
-		expect(screen.getByRole('link', {name: 'LXC'}).getAttribute('href')).toBe('/blog/tag/LXC');
+
+	describe('取得の失敗', () => {
+		it('記事が存在しなければ、404の画面へ移る', async () => {
+			const page = await openPage('/blog/article/1');
+
+			await page.fail(cms('/blogs/1'), 404);
+
+			await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/404'));
+			expect(page.isLoading()).toBe(false);
+		});
+
+		it('一時的な失敗なら、その場で再試行を案内する', async () => {
+			const page = await openPage('/blog/article/1');
+
+			await page.fail(cms('/blogs/1'), 500);
+			expect(TestBed.inject(Router).url).toBe('/blog/article/1');
+			expect(screen.getByRole('alert').textContent).toContain('記事を読み込めませんでした');
+			expect(screen.queryByRole('status')).toBeNull();
+			expect(screen.getByRole('link', {name: '記事一覧へ'})).toBeTruthy();
+
+			screen.getByRole('button', {name: '再試行'}).click();
+			await page.render();
+			await page.respond(cms('/blogs/1'), blogWith());
+			expect(screen.queryByRole('alert')).toBeNull();
+			expect(screen.getByRole('heading', {name: '記事1'})).toBeTruthy();
+		});
 	});
 });

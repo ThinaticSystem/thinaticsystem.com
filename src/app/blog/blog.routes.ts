@@ -3,6 +3,7 @@ import {Routes} from '@angular/router';
 const routes = [
 	{
 		path: '',
+		title: 'ブログ | しなちくシステム',
 		loadComponent: () => import('./index/index.component'),
 	},
 	{

@@ -1,109 +1,103 @@
-import {provideHttpClient} from '@angular/common/http';
-import {provideHttpClientTesting, HttpTestingController} from '@angular/common/http/testing';
-import {TestBed} from '@angular/core/testing';
-import type {ComponentFixture} from '@angular/core/testing';
-import {render, screen} from '@testing-library/angular';
-import {provideRouter} from '@angular/router';
-import DiscographyComponent from './discography.component';
-import {environment} from '../../environments/environment';
-import {LoadingService} from '../services/loading.service';
-const release = (id: number, withArtwork = true) => ({
+import {screen} from '@testing-library/angular';
+import {cms, openPage} from '../../test-support/page';
+
+const RELEASES = cms('/discographies');
+
+const release = (id: number, overrides = {}) => ({
 	id,
-	title: `Release ${id}`,
+	title: `作品${id}`,
 	release: '2024-01-01',
-	artwork: withArtwork ? {alternativeText: `Artwork ${id}`, formats: {small: {url: `/uploads/${id}.png`}}} : null,
+	artwork: {alternativeText: `作品${id}のジャケット`, formats: {small: {url: `/uploads/${id}.png`}}},
+	...overrides,
 });
-describe('Given the discography view receives releases and artwork results', () => {
-	let http: HttpTestingController;
-	let fixture: ComponentFixture<DiscographyComponent>;
-	let loading: LoadingService;
-	beforeEach(async () => {
-		const rendered = await render(DiscographyComponent, {
-			providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
-		});
-		fixture = rendered.fixture;
-		http = TestBed.inject(HttpTestingController);
-		loading = TestBed.inject(LoadingService);
-	});
-	afterEach(() => {
-		http.verify();
-	});
-	it('When preserves artwork and fallback image attributes and descending release order', () => {
-		const later = {...release(2, false), release: '2025-01-01'};
-		http.expectOne(`${environment.cmsUrl}/discographies`).flush([release(1), later]);
-		fixture.detectChanges();
-		const artwork = screen.getByRole('img', {name: 'Artwork 1'});
-		const fallback = screen.getByRole('img', {name: '画像がありません'});
-		expect(artwork.getAttribute('src')).toBe(`${environment.cmsUrl}/uploads/1.png`);
-		expect(artwork.getAttribute('width')).toBe('100%');
-		expect(fallback.getAttribute('src')).toBe(`${environment.cmsUrl}/uploads/noimage_f16114bd25.png`);
-		expect(fallback.getAttribute('width')).toBeNull();
+
+const artwork = (name: string) => screen.getByRole('img', {name});
+
+describe('作品一覧', () => {
+	it('発売日の新しい順に並べ、作品の詳細へリンクする', async () => {
+		const page = await openPage('/discography');
+
+		await page.respond(RELEASES, [release(1, {release: '2024-01-01'}), release(2, {release: '2025-01-01'})]);
+
 		expect(screen.getAllByRole('link').map(link => link.getAttribute('href'))).toEqual([
 			'/discography/2',
 			'/discography/1',
 		]);
-		expect(screen.getAllByRole('img')).toHaveLength(2);
-		fallback.dispatchEvent(new Event('load'));
-		expect(loading.loading).toBe(true);
-		artwork.dispatchEvent(new Event('error'));
-		expect(loading.loading).toBe(false);
+		expect(artwork('作品1のジャケット').getAttribute('src')).toBe(cms('/uploads/1.png'));
+		expect(artwork('作品1のジャケット').getAttribute('width')).toBe('100%');
 	});
-	it('When [discography-empty-loading] settles an empty result without inventing an image completion', () => {
-		http.expectOne(`${environment.cmsUrl}/discographies`).flush([]);
-		expect(loading.loading).toBe(false);
-		fixture.detectChanges();
-		expect(screen.getByText('まだ作品がありません')).toBeTruthy();
+
+	it('ジャケットのない作品には、代わりの画像を表示する', async () => {
+		const page = await openPage('/discography');
+
+		await page.respond(RELEASES, [release(1, {artwork: null})]);
+
+		expect(artwork('画像がありません').getAttribute('src')).toBe(cms('/uploads/noimage_f16114bd25.png'));
+		expect(artwork('画像がありません').getAttribute('width')).toBeNull();
 	});
-	it('When [discography-image-error-loading] settles each failed image once including fallback artwork', () => {
-		http.expectOne(`${environment.cmsUrl}/discographies`).flush([release(1), release(2, false)]);
-		fixture.detectChanges();
-		const first = screen.getByRole('img', {name: 'Artwork 1'});
-		const second = screen.getByRole('img', {name: '画像がありません'});
-		expect(first.getAttribute('src')).toBe(`${environment.cmsUrl}/uploads/1.png`);
-		first.dispatchEvent(new Event('error'));
-		first.dispatchEvent(new Event('load'));
-		first.dispatchEvent(new Event('error'));
-		expect(loading.loading).toBe(true);
-		second.dispatchEvent(new Event('error'));
-		expect(loading.loading).toBe(false);
-		loading.loading = true;
-		second.dispatchEvent(new Event('load'));
-		expect(loading.loading).toBe(true);
+
+	describe('読み込み中の終わり', () => {
+		it('読み込めなかった画像も含め、すべてのジャケットが揃うまで続ける', async () => {
+			const page = await openPage('/discography');
+			await page.respond(RELEASES, [release(1), release(2)]);
+
+			artwork('作品1のジャケット').dispatchEvent(new Event('load'));
+			expect(page.isLoading()).toBe(true);
+
+			artwork('作品2のジャケット').dispatchEvent(new Event('error'));
+			expect(page.isLoading()).toBe(false);
+		});
+
+		it('同じ画像の結果を重ねて数えない', async () => {
+			const page = await openPage('/discography');
+			await page.respond(RELEASES, [release(1), release(2)]);
+
+			artwork('作品1のジャケット').dispatchEvent(new Event('error'));
+			artwork('作品1のジャケット').dispatchEvent(new Event('load'));
+
+			expect(page.isLoading()).toBe(true);
+		});
+
+		it('作品がなければ、画像を待たずに終える', async () => {
+			const page = await openPage('/discography');
+
+			await page.respond(RELEASES, []);
+
+			expect(screen.getByText('まだ作品がありません')).toBeTruthy();
+			expect(page.isLoading()).toBe(false);
+		});
+
+		it('画像を待っている間に別の画面へ移ると終える', async () => {
+			const page = await openPage('/discography');
+			await page.respond(RELEASES, [release(1)]);
+
+			await page.visit('/glossary');
+
+			expect(page.isLoading()).toBe(false);
+		});
 	});
-	it('When settles a mixture of successful and failed images without changing destinations', () => {
-		http.expectOne(`${environment.cmsUrl}/discographies`).flush([release(1), release(2)]);
-		fixture.detectChanges();
-		screen.getByRole('img', {name: 'Artwork 1'}).dispatchEvent(new Event('load'));
-		expect(loading.loading).toBe(true);
-		screen.getByRole('img', {name: 'Artwork 2'}).dispatchEvent(new Event('error'));
-		expect(loading.loading).toBe(false);
-		expect(screen.getByRole('link', {name: /Release 1/}).getAttribute('href')).toBe('/discography/1');
-	});
-	it('When handles HTTP failure without unhandled errors, distinguishes empty success and retries', async () => {
-		http.expectOne(`${environment.cmsUrl}/discographies`).flush({}, {status: 503, statusText: 'Unavailable'});
-		await new Promise(resolve => setTimeout(resolve, 0));
-		expect(loading.loading).toBe(false);
-		fixture.detectChanges();
+
+	it('取得に失敗したら、作品がない場合と区別して再試行を案内する', async () => {
+		const page = await openPage('/discography');
+
+		await page.fail(RELEASES);
 		expect(screen.getByRole('alert').textContent).toContain('作品を読み込めませんでした');
 		expect(screen.queryByText('まだ作品がありません')).toBeNull();
+		expect(page.isLoading()).toBe(false);
+
 		screen.getByRole('button', {name: '再試行'}).click();
-		http.expectOne(`${environment.cmsUrl}/discographies`).flush([]);
-		fixture.detectChanges();
+		await page.render();
+		await page.respond(RELEASES, []);
 		expect(screen.queryByRole('alert')).toBeNull();
 		expect(screen.getByText('まだ作品がありません')).toBeTruthy();
 	});
-	it('When cancels pending HTTP and ignores image events after destruction', () => {
-		http.expectOne(`${environment.cmsUrl}/discographies`).flush([release(1)]);
-		fixture.detectChanges();
-		const image = screen.getByRole('img', {name: 'Artwork 1'});
-		fixture.destroy();
-		loading.loading = true;
-		image.dispatchEvent(new Event('error'));
-		expect(loading.loading).toBe(true);
-	});
-	it('When cancels a still-pending response on destruction', () => {
-		const pending = http.expectOne(`${environment.cmsUrl}/discographies`);
-		fixture.destroy();
-		expect(pending.cancelled).toBe(true);
+
+	it('取得中に別の画面へ移ると、通信を取り消す', async () => {
+		const page = await openPage('/discography');
+		const request = page.http.expectOne(RELEASES);
+
+		await page.visit('/glossary');
+
+		expect(request.cancelled).toBe(true);
 	});
 });

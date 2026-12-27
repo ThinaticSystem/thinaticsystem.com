@@ -1,76 +1,76 @@
+import {signal} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
 import {render, screen} from '@testing-library/angular';
 import {vi} from 'vitest';
+import {environment} from '../environments/environment';
 import {AppComponent} from './app.component';
-describe('Given loading feedback renders in reduced-motion or failed-artwork state', () => {
+import {LoadingService} from './services/loading.service';
+
+/** 読み込み表示が出た状態で、サイトの枠を描画する */
+async function renderWhileLoading() {
+	vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+	const {container} = await render(AppComponent);
+	const content = signal(true);
+	TestBed.runInInjectionContext(() => TestBed.inject(LoadingService).track(content));
+
+	const wait = async (durationInMs: number) => {
+		TestBed.tick();
+		await vi.advanceTimersByTimeAsync(durationInMs);
+		TestBed.tick();
+	};
+	await wait(200);
+
+	return {container, content, wait};
+}
+
+describe('読み込み中の表示', () => {
 	afterEach(() => {
-		TestBed.resetTestingModule();
 		vi.useRealTimers();
 	});
-	it('Given loading feedback renders in reduced-motion or failed-artwork state when loading completes or artwork fails Then retains the original GIF with a native static reduced-motion source and removes pending semantics at completion', async () => {
-		const {fixture} = await render(AppComponent);
-		vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
-		const loading = fixture.componentInstance.loadingService;
-		loading.loading = true;
-		vi.advanceTimersByTime(199);
-		fixture.detectChanges();
-		expect(screen.queryByRole('status')).toBeNull();
-		vi.advanceTimersByTime(1);
-		fixture.detectChanges();
-		expect(screen.getByRole('status').textContent?.trim()).toBe('');
-		expect(screen.getByRole('status').getAttribute('aria-label')).toBe('ページを読み込み中');
-		// NOTE: Decorative artwork has no user action/role. Inspect its native picture contract;
-		// actual currentSrc selection on live media changes belongs to real-browser QA.
-		const shell: HTMLElement = fixture.nativeElement;
-		const picture = shell.getElementsByTagName('picture')[0];
-		if (!picture) throw new Error('Expected decorative loading picture');
-		const source = picture.getElementsByTagName('source')[0];
-		const image = picture.getElementsByTagName('img')[0];
-		if (!source || !image) throw new Error('Expected native source and image');
-		expect(source.media).toBe('(prefers-reduced-motion: reduce)');
-		expect(source.srcset).toBe('/assets/site_logo.svg');
-		expect(image.src).toBe(fixture.componentInstance.environment.cmsUrl + '/uploads/loading_2c53045083.gif');
-		expect(image.alt).toBe('');
-		const theme = screen.getByRole('button', {name: 'ライトモードとダークモードを切り替えます'});
-		theme.focus();
-		loading.loading = false;
-		fixture.detectChanges();
-		expect(loading.loading).toBe(false);
-		expect(loading.feedbackVisible).toBe(true);
-		expect(screen.queryByRole('status')).toBeNull();
-		expect(image.src).toBe(fixture.componentInstance.environment.cmsUrl + '/uploads/loading_2c53045083.gif');
-		expect(screen.queryByText('ページを読み込み中…')).toBeNull();
-		expect(document.activeElement).toBe(theme);
-		vi.advanceTimersByTime(420);
-		fixture.detectChanges();
-		expect(shell.getElementsByTagName('picture').length).toBe(0);
+
+	it('アニメーションだけを見せ、状態は支援技術へ伝える', async () => {
+		const {container} = await renderWhileLoading();
+
+		const status = screen.getByRole('status', {name: 'ページを読み込み中'});
+		expect(status.textContent?.trim()).toBe('');
+
+		const image = container.querySelector('picture img')!;
+		expect(image.getAttribute('src')).toBe(`${environment.cmsUrl}/uploads/loading_2c53045083.gif`);
+		expect(image.getAttribute('alt')).toBe('');
 	});
-	it('Given loading feedback renders in reduced-motion or failed-artwork state when loading completes or artwork fails Then keeps a static fallback icon after artwork failure without visible text or false completion', async () => {
-		const {fixture} = await render(AppComponent);
-		vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
-		const loading = fixture.componentInstance.loadingService;
-		const release = loading.beginContentLoad();
-		vi.advanceTimersByTime(200);
-		fixture.detectChanges();
-		const shell: HTMLElement = fixture.nativeElement;
-		const picture = shell.getElementsByTagName('picture')[0];
-		if (!picture) throw new Error('Expected decorative loading picture');
-		const image = picture.getElementsByTagName('img')[0];
-		if (!image) throw new Error('Expected loading image');
-		image.dispatchEvent(new Event('error'));
-		fixture.detectChanges();
-		const fallback = screen.getByRole('status').getElementsByTagName('span')[0];
-		expect(fallback?.getAttribute('class')).toBe('loading-fallback');
-		expect(fallback?.getAttribute('aria-hidden')).toBe('true');
-		expect(shell.getElementsByTagName('picture').length).toBe(0);
-		expect(screen.getByRole('status').textContent?.trim()).toBe('');
-		expect(screen.queryByText('ページを読み込み中…')).toBeNull();
-		vi.advanceTimersByTime(10000);
-		expect(loading.loading).toBe(true);
-		release();
-		fixture.detectChanges();
+
+	it('動きを減らす設定では、静止画を使う', async () => {
+		const {container} = await renderWhileLoading();
+
+		const source = container.querySelector('picture source')!;
+		expect(source.getAttribute('media')).toBe('(prefers-reduced-motion: reduce)');
+		expect(source.getAttribute('srcset')).toBe('/assets/site_logo.svg');
+	});
+
+	it('画像を読み込めなくても、読み込み中であることは示し続ける', async () => {
+		const {container, wait} = await renderWhileLoading();
+
+		container.querySelector('picture img')!.dispatchEvent(new Event('error'));
+		await wait(1);
+
+		expect(container.querySelector('picture')).toBeNull();
+		expect(container.querySelector('.loading-fallback')).toBeTruthy();
+		expect(screen.getByRole('status', {name: 'ページを読み込み中'})).toBeTruthy();
+	});
+
+	it('読み込みが終わると、操作を妨げずに消える', async () => {
+		const {container, content, wait} = await renderWhileLoading();
+		const themeButton = screen.getByRole('button', {name: 'ライトモードとダークモードを切り替えます'});
+		themeButton.focus();
+
+		content.set(false);
+		await wait(1);
 		expect(screen.queryByRole('status')).toBeNull();
-		vi.advanceTimersByTime(180);
-		expect(loading.feedbackVisible).toBe(false);
+		expect(container.querySelector('picture')).toBeTruthy();
+
+		await wait(1_000);
+		await wait(1_000);
+		expect(container.querySelector('picture')).toBeNull();
+		expect(document.activeElement).toBe(themeButton);
 	});
 });

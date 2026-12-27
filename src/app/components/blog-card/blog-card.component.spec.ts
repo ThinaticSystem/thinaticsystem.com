@@ -1,40 +1,56 @@
-import {ComponentFixture, TestBed} from '@angular/core/testing';
+import {render, screen} from '@testing-library/angular';
+import userEvent from '@testing-library/user-event';
+import {blogWith} from '../../../test-support/blog';
+import type {Blog} from '../../interfaces/blog';
 import {BlogCardComponent} from './blog-card.component';
-import {Blog} from '../../interfaces/blog';
-import {formatDate} from '@angular/common';
-describe('Given a blog card is rendered with date data', () => {
-	let component: BlogCardComponent;
-	let fixture: ComponentFixture<BlogCardComponent>;
-	beforeEach(async () => {
-		await TestBed.configureTestingModule({
-			imports: [BlogCardComponent],
-		}).compileComponents();
-	});
-	beforeEach(() => {
-		fixture = TestBed.createComponent(BlogCardComponent);
-		component = fixture.componentInstance;
-		fixture.detectChanges();
-	});
-	it('When the owner is created Then the blog card component is available', () => {
-		expect(component).toBeTruthy();
-	});
-	it('Given a blog card is rendered with date data when date input is rendered Then renders a year boundary using the host runtime time zone', () => {
-		const boundary = '2024-12-31T23:30:00.000Z';
-		const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-		const data: Blog = {
-			id: 1,
-			title: 'Boundary fixture',
-			body: '',
-			published_at: boundary,
-			created_at: boundary,
-			updated_at: boundary,
-			blogTags: [],
-			eyecatch: null,
-		};
-		fixture.componentRef.setInput('data', data);
-		fixture.detectChanges();
-		expect(fixture.nativeElement.querySelector('.date').textContent.trim()).toBe(
-			formatDate(boundary, 'yyyy/MM/dd', 'en-US', timeZone),
+
+const renderCard = (article: Partial<Blog>) => render(BlogCardComponent, {inputs: {article: blogWith(article)}});
+
+const links = () => screen.queryAllByRole('link').map(link => [link.textContent, link.getAttribute('href')]);
+
+describe('記事のカード', () => {
+	it('記事とタグへ、それぞれ独立したリンクを置く', async () => {
+		await renderCard({title: '新曲を公開', blogTags: [{tag: 'music'}]});
+
+		expect(links()).toEqual([
+			['新曲を公開', '/blog/article/1'],
+			['music', '/blog/tag/music'],
+		]);
+		expect(screen.getByRole('link', {name: '新曲を公開'}).contains(screen.getByRole('link', {name: 'music'}))).toBe(
+			false,
 		);
+	});
+
+	it('Tabキーで、記事からタグの順に移れる', async () => {
+		await renderCard({title: '新曲を公開', blogTags: [{tag: 'music'}]});
+
+		await userEvent.tab();
+		expect(document.activeElement?.textContent).toBe('新曲を公開');
+
+		await userEvent.tab();
+		expect(document.activeElement?.textContent).toBe('music');
+	});
+
+	it('公開日を、見ている人のタイムゾーンで表示する', async () => {
+		const createdAt = new Date(2024, 11, 31, 23, 30);
+
+		await renderCard({created_at: createdAt.toISOString()});
+
+		expect(screen.getByText('2024/12/31')).toBeTruthy();
+	});
+
+	it('タグのない記事には、記事へのリンクだけを置く', async () => {
+		await renderCard({blogTags: []});
+
+		expect(links()).toEqual([['記事1', '/blog/article/1']]);
+	});
+
+	it('CMSに残った空のタグは表示しない', async () => {
+		await renderCard({blogTags: [null, {tag: ''}, {tag: ' \t\n'}, {tag: 'LXC'}]});
+
+		expect(links()).toEqual([
+			['記事1', '/blog/article/1'],
+			['LXC', '/blog/tag/LXC'],
+		]);
 	});
 });

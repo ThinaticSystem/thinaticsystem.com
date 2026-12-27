@@ -3,6 +3,7 @@ import {Routes} from '@angular/router';
 const routes = [
 	{
 		path: '',
+		title: 'Discography | しなちくシステム',
 		loadComponent: () => import('./discography.component'),
 	},
 	{

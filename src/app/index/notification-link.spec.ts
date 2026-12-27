@@ -1,24 +1,26 @@
 import {notificationLink} from './notification-link';
 
-describe('Notification URL policy', () => {
+const ORIGIN = 'https://site.invalid';
+
+describe('お知らせのリンク先', () => {
 	it.each(['/blog?q=a%26b#fragment', 'https://site.invalid/blog?q=a%26b#fragment'])(
-		'keeps an internal path, query and fragment for %s',
+		'サイト内のURLは、パスだけを取り出す: %s',
 		url => {
-			expect(notificationLink(url, 'https://site.invalid')).toEqual({type: 'internal', url: '/blog?q=a%26b#fragment'});
+			expect(notificationLink(url, ORIGIN)).toEqual({type: 'internal', url: '/blog?q=a%26b#fragment'});
 		},
 	);
 
 	it.each(['https://other.invalid/path', '//other.invalid/path', 'https://site.invalid.evil/path'])(
-		'retains native external navigation for %s',
+		'別のサイトは、外部リンクとして扱う: %s',
 		url => {
-			expect(notificationLink(url, 'https://site.invalid').type).toBe('external');
+			expect(notificationLink(url, ORIGIN).type).toBe('external');
 		},
 	);
 
 	it.each([null, '', 'javascript:alert(1)', 'data:text/html,evil', 'https://[broken', 'https://user@site.invalid/'])(
-		'does not link unsafe or malformed value %s',
+		'危険なURLや壊れたURLは、リンクにしない: %s',
 		url => {
-			expect(notificationLink(url, 'https://site.invalid')).toEqual({type: 'unlinked'});
+			expect(notificationLink(url, ORIGIN)).toEqual({type: 'unlinked'});
 		},
 	);
 });

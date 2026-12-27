@@ -1,27 +1,8 @@
-import {Component, OnDestroy, OnInit, ChangeDetectionStrategy} from '@angular/core';
-import {Title} from '@angular/platform-browser';
-import {LoadingService} from '../../services/loading.service';
+import {Component} from '@angular/core';
 
 @Component({
-	standalone: true,
 	selector: 'app-gomamayo',
 	templateUrl: './gomamayo.component.html',
-	changeDetection: ChangeDetectionStrategy.Eager,
-	styleUrls: ['./gomamayo.component.scss'],
+	styleUrl: './gomamayo.component.scss',
 })
-export default class GomamayoComponent implements OnInit, OnDestroy {
-	constructor(
-		private readonly titleService: Title,
-		public readonly loadingService: LoadingService,
-	) {}
-
-	ngOnInit(): void {
-		this.titleService.setTitle('ゴママヨ-用語集 | しなちくシステム');
-
-		this.loadingService.loading = false;
-	}
-
-	ngOnDestroy(): void {
-		this.loadingService.loading = true;
-	}
-}
+export default class GomamayoComponent {}

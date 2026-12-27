@@ -1,4 +1,5 @@
 export interface Discography {
+	readonly id: number;
 	readonly title: string;
 	readonly demoComponent: readonly Demo[];
 	readonly detailComponent: readonly Detail[];
@@ -7,7 +8,7 @@ export interface Discography {
 	readonly detail: string;
 	readonly url: string;
 	readonly release: string;
-	readonly artwork: Artwork;
+	readonly artwork: Artwork | null;
 }
 
 interface Demo {
