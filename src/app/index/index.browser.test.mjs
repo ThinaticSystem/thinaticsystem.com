@@ -51,14 +51,15 @@ describe('トップページ', () => {
 		for (const modifier of ['Control', 'Meta', 'Shift', 'Alt']) {
 			test(`${modifier}キーを押している間は、ブラウザー本来の動作に任せる`, async () => {
 				const {page, notice} = await openNotice();
+				// NOTE: 同じタブで開き直すOSもあるので、ページが替わっても残る場所に記録する
 				await page.evaluate(() =>
 					addEventListener('click', event => {
-						window.handledByApp = event.defaultPrevented;
+						sessionStorage.setItem('handledByApp', event.defaultPrevented);
 					}),
 				);
 
 				await notice.click({modifiers: [modifier]});
-				assert.equal(await page.evaluate(() => window.handledByApp), false);
+				assert.equal(await page.evaluate(() => sessionStorage.getItem('handledByApp')), 'false');
 			});
 		}
 	});
