@@ -73,14 +73,14 @@ describe('Given clipboard feedback starts with no prior success', () => {
 		vi.advanceTimersByTime(2900);
 		notification.show('Latest success');
 		fixture.detectChanges();
-		vi.advanceTimersByTime(100);
-		await fixture.whenStable();
+		await vi.advanceTimersByTimeAsync(100);
 		expect(screen.getByText('Latest success')).toBeTruthy();
-		vi.advanceTimersByTime(2900);
-		await fixture.whenStable();
+		// NOTE: 通知が消える変更は、次の1ミリ秒で描画される
+		await vi.advanceTimersByTimeAsync(2901);
 		expect(notification.showNotification).toBe(false);
 		expect(screen.queryByRole('button', {name: '通知を閉じる'})).toBeNull();
 		notification.show('Disposed success');
+		await vi.advanceTimersByTimeAsync(1);
 		TestBed.resetTestingModule();
 		expect(vi.getTimerCount()).toBe(0);
 	});
