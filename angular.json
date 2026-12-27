@@ -79,6 +79,13 @@
 									"with": "src/environments/environment.preview.ts"
 								}
 							]
+						},
+						"pages": {
+							"outputPath": {
+								"base": "dist/app",
+								"browser": ""
+							},
+							"deployUrl": "/"
 						}
 					},
 					"defaultConfiguration": "production"

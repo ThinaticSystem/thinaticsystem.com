@@ -25,10 +25,8 @@ ThinaticSystem.comは、CMSのコンテンツをブラウザーで表示するAn
   トップページは`/workers/patrons`へ問い合わせ、取得した支援者の名前を表示する  
   CMSの記事・作品取得とは別のAPIで、画面側は返された情報を使う
 
-公開APIのbackendは外部サービス
-Pages候補では`pages-patrons-proxy.mjs`が支援者APIだけを中継する
-build wrapperはcandidate限定のWorker出力を生成する
-本番Pages設定や共有CORS設定はこのリポジトリでは変更しない
+公開APIは外部サービスで、本番のサイトからは直接呼び出す  
+Pagesのプレビューでは、`scripts/pages-patrons-proxy.mjs`が支援者APIを中継する
 
 ページの入口は`src/app/app.routes.ts`、CMSの取得先は`cms.thinaticsystem.com`  
 CMSとの通信やMarkdownの変換処理は、各機能またはproviderに配置する
@@ -38,8 +36,11 @@ CMSとの通信やMarkdownの変換処理は、各機能またはproviderに配�
 ## ビルドと配信
 
 Angular application builderで、ブラウザー向けの静的ファイルを生成する  
-出力先は`dist/app/browser`
-初期表示後の描画や画面遷移はブラウザー側で処理する
+出力先は`dist/app/browser`で、初期表示後の描画や画面遷移はブラウザー側で処理する
+
+Cloudflare Pagesが公開するのは`dist/app`の直下  
+Pages上のビルドでは`angular.json`の`pages`設定を重ね、公開先の直下へ出力する  
+配信中のコミットは、公開先の`pages-commit-sha.txt`で確認できる
 
 配信時は、ページへの直接アクセスとAPIへのリクエストを区別する必要がある  
 `thinaticsystem.com/workers/*`を、SPAのHTMLへフォールバックさせない

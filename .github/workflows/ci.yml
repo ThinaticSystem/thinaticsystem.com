@@ -47,8 +47,8 @@ jobs:
         run: corepack pnpm run deps:check && corepack pnpm run deps:test
       - name: Performance policy version contract
         run: corepack pnpm run test:performance-policy
-      - name: Preview delivery contract
-        run: corepack pnpm run test:preview-contract
+      - name: Cloudflare Pages build
+        run: corepack pnpm run test:pages
       - name: Lint
         run: corepack pnpm run lint
       - name: Unit tests
