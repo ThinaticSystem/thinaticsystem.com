@@ -173,8 +173,6 @@ test('Given a continuation receipt describes a paired measurement When the conti
 		'test:performance-contract',
 		'test:performance-recorder',
 		'test:e2e',
-		'test:known-defects:contract',
-		'test:known-defects',
 		'docs:check',
 	])
 		assert.ok(workflow.includes('corepack pnpm run ' + script), script);

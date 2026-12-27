@@ -53,10 +53,6 @@ jobs:
         run: corepack pnpm run lint
       - name: Unit tests
         run: corepack pnpm run test
-      - name: Known-defect contract fixtures
-        run: corepack pnpm run test:known-defects:contract
-      - name: Known-defect raw gate
-        run: corepack pnpm run test:known-defects
       - name: Functional performance budget contract fixtures
         run: corepack pnpm run test:budget-contract
       - name: Install Chromium
@@ -126,6 +122,4 @@ jobs:
             .artifacts/app-browser/
             .artifacts/axe-*.json
             .artifacts/partial-failure.json
-            .artifacts/known-defects*
-            .artifacts/known-defect-runner-probes/
             .artifacts/typedoc/

@@ -115,23 +115,9 @@
 						"buildTarget": "thinaticsystem-com:build:development",
 						"tsConfig": "tsconfig.spec.json",
 						"include": ["src/**/*.spec.ts"],
-						"exclude": ["src/known-defects/**/*.spec.ts"],
 						"watch": false,
 						"providersFile": "src/test-providers.ts",
 						"setupFiles": ["src/test-setup.ts"]
-					}
-				},
-				"known-defects": {
-					"builder": "@angular/build:unit-test",
-					"options": {
-						"runner": "vitest",
-						"buildTarget": "thinaticsystem-com:build:development",
-						"tsConfig": "tsconfig.spec.json",
-						"include": ["src/known-defects/**/*.spec.ts"],
-						"watch": false,
-						"providersFile": "src/test-providers.ts",
-						"setupFiles": ["src/test-setup.ts"],
-						"runnerConfig": "vitest.known-defects.config.mjs"
 					}
 				},
 				"lint": {
