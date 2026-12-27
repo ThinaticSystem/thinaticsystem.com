@@ -1,21 +1,9 @@
-import {DOCUMENT} from '@angular/common';
-import {
-	afterNextRender,
-	ChangeDetectionStrategy,
-	Component,
-	computed,
-	DestroyRef,
-	ElementRef,
-	inject,
-	input,
-	signal,
-} from '@angular/core';
+import {afterNextRender, Component, computed, DestroyRef, ElementRef, inject, input, signal} from '@angular/core';
 import {DomSanitizer} from '@angular/platform-browser';
 import {readEmbedHtml} from './embed-html';
 
 @Component({
 	selector: 'app-media-embed',
-	changeDetection: ChangeDetectionStrategy.OnPush,
 	template: `
 		@let player = admission();
 		@if (player.type === 'media') {
@@ -81,7 +69,6 @@ import {readEmbedHtml} from './embed-html';
 export class MediaEmbedComponent {
 	readonly html = input<unknown>(null);
 	readonly title = input<string | null>(null);
-	readonly #document = inject(DOCUMENT);
 	readonly #sanitizer = inject(DomSanitizer);
 	readonly #host = inject<ElementRef<HTMLElement>>(ElementRef);
 	readonly #destroy = inject(DestroyRef);
@@ -89,7 +76,7 @@ export class MediaEmbedComponent {
 
 	constructor() {
 		afterNextRender(() => {
-			// NOTE: Detach too-small players rather than hiding active media without controls.
+			// NOTE: 隠すだけだと、操作できない音声が残る。幅が足りなければプレーヤーごと外す
 			const observer = new ResizeObserver(entries => {
 				const entry = entries[0];
 				if (entry && !this.#destroy.destroyed) this.widthInPixels.set(entry.contentRect.width);
@@ -100,9 +87,9 @@ export class MediaEmbedComponent {
 	}
 
 	protected readonly admission = computed(() => {
-		const parsed = readEmbedHtml(this.html(), this.#document);
+		const parsed = readEmbedHtml(this.html());
 		if (parsed.type !== 'media') return parsed;
-		// SAFETY: only the closed provider policy's reconstructed URL crosses Angular's ResourceURL boundary.
+		// NOTE: readEmbedHtmlが許可し、組み直したURLだけを信頼する
 		return {...parsed, src: this.#sanitizer.bypassSecurityTrustResourceUrl(parsed.media.src)};
 	});
 }

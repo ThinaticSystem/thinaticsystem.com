@@ -2,13 +2,12 @@ import {observedEmbeds} from '../../../../test/fixtures/observed-media-embeds';
 import {readEmbedHtml} from './embed-html';
 
 const youtube = 'https://www.youtube.com/embed/EDfYEwWGhlg';
-const read = (html: unknown) => readEmbedHtml(html, document);
 
 describe('CMSの埋め込みHTML', () => {
 	it('プレーヤーのURLだけを取り出し、CMSの属性は引き継がない', () => {
 		const html = `<iframe src="${youtube}" style="position:fixed;inset:0" allow="camera;microphone" sandbox="allow-top-navigation" title="untrusted" class="fixed"></iframe>`;
 
-		expect(read(html)).toEqual({
+		expect(readEmbedHtml(html)).toEqual({
 			type: 'media',
 			media: {provider: 'youtube', src: youtube, height: null, watchUrl: 'https://www.youtube.com/watch?v=EDfYEwWGhlg'},
 		});
@@ -17,7 +16,7 @@ describe('CMSの埋め込みHTML', () => {
 	it.each(
 		observedEmbeds.flatMap(({releaseId, demoId, html}) => (html === null ? [] : [[releaseId, demoId, html] as const])),
 	)('公開済みの作品%iの試聴%iを、これまで通り表示できる', (_releaseId, _demoId, html) => {
-		const embed = read(html);
+		const embed = readEmbedHtml(html);
 		if (embed.type !== 'media') throw new Error('プレーヤーとして扱われていない');
 
 		const published = new URL(/\bsrc="([^"]+)"/.exec(html)![1]!);
@@ -32,7 +31,7 @@ describe('CMSの埋め込みHTML', () => {
 		['空文字', ''],
 		['空白だけ', ' \n '],
 	])('%sは、試聴なしとして扱う', (_, html) => {
-		expect(read(html)).toEqual({type: 'empty'});
+		expect(readEmbedHtml(html)).toEqual({type: 'empty'});
 	});
 
 	it.each([
@@ -53,6 +52,6 @@ describe('CMSの埋め込みHTML', () => {
 		['数値', 123],
 		['オブジェクト', {}],
 	])('%sは、表示しない', (_, html) => {
-		expect(read(html)).toEqual({type: 'blocked'});
+		expect(readEmbedHtml(html)).toEqual({type: 'blocked'});
 	});
 });

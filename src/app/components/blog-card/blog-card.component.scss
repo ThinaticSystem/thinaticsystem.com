@@ -55,7 +55,7 @@
 	margin-block: 0.25rem;
 }
 
-// NOTE: a stretched native article link keeps the card useful without nesting tag links.
+// NOTE: リンクを入れ子にせず、カードのどこを押しても記事を開けるようにする
 .article-link::after {
 	content: '';
 	position: absolute;

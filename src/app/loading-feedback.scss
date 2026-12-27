@@ -1,5 +1,5 @@
 .loading-feedback {
-	// NOTE: Travel uses the full icon box, dynamic viewport, and all four safe-area insets.
+	// NOTE: 画面の縁から切り欠きと余白を除いた範囲を、画像の大きさの分だけ内側で回る
 	--loading-size: min(3rem, 12vw, 12dvh);
 	--loading-left: max(1rem, env(safe-area-inset-left, 0px));
 	--loading-right: max(1rem, env(safe-area-inset-right, 0px));
@@ -30,7 +30,7 @@
 			loading-corner-heading 64s steps(1, end) infinite;
 	}
 
-	// NOTE: The stable travel owner shares heading with replacement artwork; only its child rotates.
+	// NOTE: 向きは親で管理し、子だけを回す。画像が代わりの印に替わっても、動きは途切れない
 	.loading-artwork > picture,
 	.loading-artwork > .loading-fallback {
 		rotate: var(--loading-heading);
@@ -52,7 +52,7 @@
 	}
 }
 
-// NOTE: Opacity belongs to the shell so exit/reversal never restarts or rotates the GIF trajectory.
+// NOTE: 濃さは外側の要素で変える。消えかけて戻っても、縁を回る動きは最初に戻らない
 @starting-style {
 	.loading-feedback {
 		opacity: 0;
@@ -104,7 +104,6 @@
 	}
 }
 
-// NOTE: Failure keeps a visible, static indicator without duplicating logo geometry.
 .loading-fallback {
 	box-sizing: border-box;
 	border: 4px solid currentColor;

@@ -1,86 +1,77 @@
 export type MediaEmbed =
-	| Readonly<{
+	| {
 			readonly provider: 'soundcloud' | 'spotify';
 			readonly src: string;
 			readonly height: number;
-	  }>
-	| Readonly<{
+	  }
+	| {
 			readonly provider: 'youtube';
 			readonly src: string;
 			readonly height: null;
 			readonly watchUrl: string;
-	  }>;
+	  };
 
-const soundCloudFlags = [
-	'hide_related',
-	'show_comments',
-	'show_user',
-	'show_reposts',
-	'show_teaser',
-	'visual',
-] as const;
+const soundCloudFlags = ['hide_related', 'show_comments', 'show_user', 'show_reposts', 'show_teaser', 'visual'];
 
-/** Admits only observed player routes; output URLs are rebuilt, not forwarded. */
+/**
+ * 許可したプレーヤーのURLだけを受け付ける
+ * @returns 受け取ったURLではなく、検査した値から組み直したURL。許可しない場合は`null`
+ */
 export function admitPlayerUrl(value: string): MediaEmbed | null {
-	if (
-		value.length > 4_096 ||
-		/[\s\\]/u.test(value) ||
-		[...value].some(char => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127)
-	)
-		return null;
-	let url: URL;
-	try {
-		url = new URL(value);
-	} catch {
-		return null;
-	}
+	// NOTE: URLは制御文字や空白を黙って取り除き、バックスラッシュを区切りとして扱うので、先に拒否する
+	if (value.length > 4_096 || /[\s\\\p{Cc}]/u.test(value) || !URL.canParse(value)) return null;
+
+	const url = new URL(value);
 	if (url.protocol !== 'https:' || url.username || url.password || url.port || url.hash) return null;
-	const keys = [...url.searchParams.keys()];
-	if (new Set(keys).size !== keys.length) return null;
 
-	if (url.hostname === 'w.soundcloud.com' && url.pathname === '/player/') {
-		const allowed: readonly string[] = ['url', 'color', 'auto_play', ...soundCloudFlags];
-		if (keys.some(key => !allowed.includes(key))) return null;
-		const inner = url.searchParams.get('url');
-		const track = /^https:\/\/api\.soundcloud\.com\/tracks\/([0-9]+)$/.exec(inner ?? '');
-		if (!track || track[0] !== inner) return null;
-		if (url.searchParams.has('auto_play') && url.searchParams.get('auto_play') !== 'false') return null;
-		const canonical = new URL('https://w.soundcloud.com/player/');
-		canonical.searchParams.set('url', `https://api.soundcloud.com/tracks/${track[1]}`);
-		canonical.searchParams.set('auto_play', 'false');
-		const color = url.searchParams.get('color');
-		if (color !== null) {
-			if (color.length !== 7 || !/^#[0-9a-fA-F]{6}$/.test(color)) return null;
-			canonical.searchParams.set('color', color.toLowerCase());
-		}
-		for (const key of soundCloudFlags) {
-			const flag = url.searchParams.get(key);
-			if (flag === null) continue;
-			if (flag !== 'true' && flag !== 'false') return null;
-			canonical.searchParams.set(key, flag);
-		}
-		return {
-			provider: 'soundcloud',
-			src: canonical.href,
-			height: canonical.searchParams.get('visual') === 'true' ? 300 : 166,
-		};
+	const names = [...url.searchParams.keys()];
+	if (new Set(names).size !== names.length) return null;
+
+	switch (url.hostname) {
+		case 'w.soundcloud.com':
+			return admitSoundCloud(url);
+		case 'open.spotify.com':
+			return admitSpotify(url);
+		case 'www.youtube.com':
+		case 'www.youtube-nocookie.com':
+			return admitYouTube(url);
+		default:
+			return null;
+	}
+}
+
+function admitSoundCloud({pathname, searchParams}: URL): MediaEmbed | null {
+	if (pathname !== '/player/' || !searchParams.has('url')) return null;
+
+	const player = new URL('https://w.soundcloud.com/player/');
+	player.searchParams.set('auto_play', 'false');
+
+	for (const [name, value] of searchParams) {
+		if (name === 'url' && /^https:\/\/api\.soundcloud\.com\/tracks\/\d+$/.test(value))
+			player.searchParams.set(name, value);
+		else if (name === 'color' && /^#[\da-f]{6}$/i.test(value)) player.searchParams.set(name, value.toLowerCase());
+		else if (soundCloudFlags.includes(name) && /^(true|false)$/.test(value)) player.searchParams.set(name, value);
+		else if (name !== 'auto_play' || value !== 'false') return null;
 	}
 
-	if (url.hostname === 'open.spotify.com') {
-		const match = /^\/embed\/track\/([a-zA-Z0-9]{22})$/.exec(url.pathname);
-		if (!match || keys.some(key => key !== 'utm_source')) return null;
-		return {provider: 'spotify', src: `https://open.spotify.com/embed/track/${match[1]}`, height: 80};
-	}
+	return {provider: 'soundcloud', src: player.href, height: player.searchParams.get('visual') === 'true' ? 300 : 166};
+}
 
-	if (url.hostname === 'www.youtube.com' || url.hostname === 'www.youtube-nocookie.com') {
-		const match = /^\/embed\/([a-zA-Z0-9_-]{11})$/.exec(url.pathname);
-		if (!match || keys.length !== 0) return null;
-		return {
-			provider: 'youtube',
-			src: `https://${url.hostname}/embed/${match[1]}`,
-			height: null,
-			watchUrl: `https://www.youtube.com/watch?v=${match[1]}`,
-		};
-	}
-	return null;
+function admitSpotify({pathname, searchParams}: URL): MediaEmbed | null {
+	const [, track] = /^\/embed\/track\/([a-z\d]{22})$/i.exec(pathname) ?? [];
+	if (!track || [...searchParams.keys()].some(name => name !== 'utm_source')) return null;
+
+	return {provider: 'spotify', src: `https://open.spotify.com/embed/track/${track}`, height: 80};
+}
+
+function admitYouTube({hostname, pathname, searchParams}: URL): MediaEmbed | null {
+	const [, video] = /^\/embed\/([\w-]{11})$/.exec(pathname) ?? [];
+	if (!video || searchParams.size > 0) return null;
+
+	return {
+		provider: 'youtube',
+		src: `https://${hostname}/embed/${video}`,
+		height: null,
+		watchUrl: `https://www.youtube.com/watch?v=${video}`,
+	};
 }

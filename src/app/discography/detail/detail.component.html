@@ -1,4 +1,4 @@
-<div class="bg-white dark:bg-gray-800 dark:bg-gray-800">
+<div class="bg-white dark:bg-gray-800">
 	<div class="mx-auto py-8 sm:py-16 lg:max-w-7xl">
 		@if (discography.hasValue()) {
 			@let release = discography.value();
@@ -96,12 +96,6 @@
 					</div>
 				</div>
 				<div class="w-full max-w-2xl mx-auto mt-16 lg:max-w-none lg:mt-0 lg:col-span-4">
-					<div class="aspect-video hidden">
-						<!--
-            動画埋め込み比率保持クラス出力用
-            Tailwindは使ってないクラスを出力してくれないので
-            -->
-					</div>
 					<!-- デモ -->
 					@if (release.demoComponent.length !== 0) {
 						<h2 class="text-2xl opacity-80">Demo</h2>

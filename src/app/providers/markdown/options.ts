@@ -7,7 +7,7 @@ export const markedOptionsFactory = (): MarkedOptions => {
 
 	// 相対リンクの場合はcmsホストに対する相対URLなのでcmsの絶対URLに置換する
 	const imageRenderer = renderer.image;
-	// NOTE: Marked binds its active parser through the invocation receiver, not this factory's renderer.
+	// NOTE: markedが解析中の状態をthisで渡すので、アロー関数にはできない
 	renderer.image = function (token) {
 		const isRelativeUrl = token.href.startsWith('/');
 		return imageRenderer.call(this, {
