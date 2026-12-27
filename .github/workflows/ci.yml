@@ -18,6 +18,9 @@ jobs:
     name: build, tests, browser, docs, delivery checks
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    env:
+      # renovate: datasource=npm depName=corepack
+      COREPACK_VERSION: "0.37.0"
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.0.1
@@ -28,7 +31,9 @@ jobs:
         with:
           node-version-file: .node-version
       - name: Enable Corepack
-        run: corepack enable
+        run: |
+          npm install --global "corepack@${COREPACK_VERSION}"
+          corepack enable
       - name: Install dependencies
         run: corepack pnpm install --frozen-lockfile --reporter=append-only
       - name: Typecheck
