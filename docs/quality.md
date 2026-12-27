@@ -39,7 +39,11 @@ CMSと支援者APIにはテスト用の応答を使い、同じデータで画�
 ```sh
 corepack pnpm run build
 corepack pnpm run test:e2e
+corepack pnpm run test:app-browser
 ```
+
+`test:e2e`は主な画面を順にたどり、`test:app-browser`は画面ごとの細かな仕様を確かめる  
+後者のテストは、対象の画面と同じ場所に`*.browser.test.mjs`として置く
 
 - **画面遷移と操作**
 
