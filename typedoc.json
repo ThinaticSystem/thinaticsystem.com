@@ -6,7 +6,6 @@
 		"src/app/app.routes.ts",
 		"src/app/interfaces/blog.ts",
 		"src/app/interfaces/discography.ts",
-		"src/app/pipes/sanitize-html.pipe.ts",
 		"src/app/providers/markdown/options.ts",
 		"src/app/services/loading.service.ts",
 		"src/app/services/navigate.service.ts",

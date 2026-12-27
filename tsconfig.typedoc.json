@@ -9,7 +9,6 @@
 		"src/app/app.config.ts",
 		"src/app/app.routes.ts",
 		"src/app/interfaces/**/*.ts",
-		"src/app/pipes/**/*.ts",
 		"src/app/providers/**/*.ts",
 		"src/app/services/**/*.ts"
 	],

@@ -71,7 +71,6 @@ entrypointは、公開を意図した次のコードに限定する
 - 設定
 - route
 - interface
-- pipe
 - provider
 - service
 
