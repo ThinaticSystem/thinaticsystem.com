@@ -42,7 +42,7 @@ const cms = {
 	'/blogs?_sort=published_at:desc&_limit=6&_start=0': [article],
 	'/discographies': [release],
 	'/discographies/1': release,
-	'/about': {title: 'About', body: 'サイトの紹介文'},
+	'/about': {title: 'About', body: '# サイトについて\n\nサイトの紹介文'},
 };
 
 /** 公開APIの代わりに返す、既定の応答。用意していないURLには`null`を返す */
