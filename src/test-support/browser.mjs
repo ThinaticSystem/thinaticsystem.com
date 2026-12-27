@@ -80,13 +80,13 @@ export function useSite() {
 				viewport: {width: 1280, height: 900},
 				reducedMotion: 'reduce',
 				timezoneId: 'Asia/Tokyo',
+				storageState: {cookies: [], origins: [{origin, localStorage: [{name: 'theme', value: theme}]}]},
 				...contextOptions,
 			});
 			const session = {context, unexpectedRequests: [], pageErrors: []};
 			sessions.push(session);
 
 			context.on('weberror', error => session.pageErrors.push(String(error.error())));
-			await context.addInitScript(theme => localStorage.setItem('theme', theme), theme);
 			await context.route(
 				url => url.origin !== origin,
 				async (route, request) => {
