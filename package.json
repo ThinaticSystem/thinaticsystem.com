@@ -30,8 +30,7 @@
 		"deps:check": "node scripts/renovate-caps.mjs",
 		"deps:sync": "node scripts/renovate-caps.mjs --write",
 		"test:policy": "node --test scripts/renovate-caps.spec.test.mjs scripts/check-docs.spec.test.mjs",
-		"test:loading-native": "node --test src/app/loading-feedback.regression.test.mjs",
-		"test:app-browser": "node --test src/app/index/index.browser.test.mjs src/app/blog/index/index.browser.regression.test.mjs"
+		"test:app-browser": "node --test \"src/**/*.browser.test.mjs\""
 	},
 	"private": true,
 	"dependencies": {
