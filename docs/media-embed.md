@@ -55,7 +55,7 @@ CMSの`demo.iframe`は、プレーヤーのURLを取り出すための入力と�
 `MediaEmbedComponent`は、この検証済みURLだけをAngularの信頼済みResourceURLに変換する  
 変換箇所はコンポーネント内の一か所にまとめている
 
-通常のHTML表示は別の処理で、`SanitizeHtmlPipe`がAngularのHTML sanitizerを使って安全性を確認する
+記事に含まれるHTMLは別の処理で、`innerHTML`へ渡すときにAngularのHTML sanitizerが安全性を確認する
 
 ## iframeの設定
 

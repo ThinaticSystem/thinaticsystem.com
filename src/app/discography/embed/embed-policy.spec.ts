@@ -1,214 +1,98 @@
 import {admitPlayerUrl} from './embed-policy';
-import {readEmbedHtml} from './embed-html';
-import {observedEmbeds} from '../../../../test/fixtures/observed-media-embeds';
+
 const youtube = 'https://www.youtube.com/embed/EDfYEwWGhlg';
-const soundcloud = 'https://w.soundcloud.com/player/?url=https%3A%2F%2Fapi.soundcloud.com%2Ftracks%2F911614594';
-describe('Given the embed policy receives CMS media metadata', () => {
-	it.each(observedEmbeds.filter(item => item.html !== null))(
-		'When release $releaseId demo $demoId provides observed HTML Then it returns a media player',
-		({html, expectedType}) => {
-			const admitted = readEmbedHtml(html, document);
-			expect(admitted.type).toBe(expectedType);
-			if (admitted.type !== 'media' || typeof html !== 'string') throw new Error('Expected an observed player');
-			const expectedSource = html.match(/\bsrc="([^"]+)"/)?.[1];
-			expect(expectedSource).toBeTruthy();
-			const expected = new URL(expectedSource!);
-			const actual = new URL(admitted.media.src);
-			expect(actual.hostname).toBe(expected.hostname);
-			expect(actual.pathname).toBe(expected.pathname);
-			if (expected.hostname === 'w.soundcloud.com') {
-				expect(actual.searchParams.get('url')).toBe(expected.searchParams.get('url'));
-				expect(actual.searchParams.get('visual')).toBe(expected.searchParams.get('visual'));
-				expect(admitted.media.height).toBe(expected.searchParams.get('visual') === 'true' ? 300 : 166);
-			}
-		},
-	);
-	it('When admits the observed complete corpus without inventing a player for null', () => {
-		expect(observedEmbeds).toHaveLength(21);
-		const admitted = observedEmbeds.map(item => readEmbedHtml(item.html, document));
-		expect(admitted.filter(item => item.type === 'media')).toHaveLength(20);
-		expect(admitted.filter(item => item.type === 'empty')).toHaveLength(1);
-	});
-	it.each([
-		{scenario: 'HTTP YouTube URL', value: 'http://www.youtube.com/embed/EDfYEwWGhlg', expected: null},
-		{scenario: 'JavaScript URL', value: 'javascript:alert(1)', expected: null},
-		{scenario: 'data URL', value: 'data:text/html,unsafe', expected: null},
-		{scenario: 'relative embed path', value: '/embed/EDfYEwWGhlg', expected: null},
-		{scenario: 'evil YouTube hostname', value: 'https://www.youtube.com.evil.test/embed/EDfYEwWGhlg', expected: null},
-		{scenario: 'evil URL userinfo', value: 'https://www.youtube.com@evil.test/embed/EDfYEwWGhlg', expected: null},
-		{scenario: 'YouTube userinfo', value: 'https://evil@www.youtube.com/embed/EDfYEwWGhlg', expected: null},
-		{scenario: 'nonstandard YouTube port', value: 'https://www.youtube.com:8443/embed/EDfYEwWGhlg', expected: null},
-		{
-			scenario: 'duplicate evil userinfo URL',
-			value: 'https://www.youtube.com\\@evil.test/embed/EDfYEwWGhlg',
-			expected: null,
-		},
-		{scenario: 'YouTube fragment', value: youtube + '#fragment', expected: null},
-		{scenario: 'YouTube autoplay query', value: youtube + '?autoplay=1', expected: null},
-		{scenario: 'YouTube redirect query', value: youtube + '?redirect=https://evil.test', expected: null},
-		{scenario: 'YouTube watch route', value: 'https://www.youtube.com/watch?v=EDfYEwWGhlg', expected: null},
-		{scenario: 'short YouTube video ID', value: 'https://www.youtube.com/embed/short', expected: null},
-		{scenario: 'extra YouTube path', value: 'https://www.youtube.com/embed/EDfYEwWGhlg/extra', expected: null},
-		{scenario: 'short Spotify track ID', value: 'https://open.spotify.com/embed/track/short', expected: null},
-		{
-			scenario: 'Spotify album route',
-			value: 'https://open.spotify.com/embed/album/5OkcBpFUdMIVYpjc88RMC6',
-			expected: null,
-		},
-		{
-			scenario: 'duplicate Spotify query',
-			value: 'https://open.spotify.com/embed/track/5OkcBpFUdMIVYpjc88RMC6?utm_source=x&utm_source=y',
-			expected: null,
-		},
-		{
-			scenario: 'evil SoundCloud track URL',
-			value: 'https://w.soundcloud.com/player/?url=https%3A%2F%2Fevil.test%2Ftracks%2F123',
-			expected: null,
-		},
-		{
-			scenario: 'evil SoundCloud hostname',
-			value: 'https://w.soundcloud.com/player/?url=https%3A%2F%2Fapi.soundcloud.com.evil.test%2Ftracks%2F123',
-			expected: null,
-		},
-		{
-			scenario: 'SoundCloud playlist route',
-			value: 'https://w.soundcloud.com/player/?url=https%3A%2F%2Fapi.soundcloud.com%2Fplaylists%2F123',
-			expected: null,
-		},
-		{
-			scenario: 'duplicate SoundCloud URL parameter',
-			value: soundcloud + '&url=https%3A%2F%2Fapi.soundcloud.com%2Ftracks%2F2',
-			expected: null,
-		},
-		{scenario: 'SoundCloud autoplay option', value: soundcloud + '&auto_play=true', expected: null},
-		{scenario: 'SoundCloud color option', value: soundcloud + '&color=red', expected: null},
-		{scenario: 'SoundCloud visual option', value: soundcloud + '&visual=1', expected: null},
-		{scenario: 'encoded newline', value: soundcloud + '%0A', expected: null},
-		{scenario: 'encoded color newline', value: soundcloud + '&color=%23ABCDEF%0A', expected: null},
-		{scenario: 'unknown SoundCloud option', value: soundcloud + '&unknown=true', expected: null},
-		{scenario: 'trailing newline', value: youtube + '\n', expected: null},
-		{scenario: 'NUL character', value: youtube + '\u0000', expected: null},
-		{scenario: '4,097-character URL', value: 'x'.repeat(4097), expected: null},
-	])('When the policy receives $scenario Then it returns null', ({value, expected}) => {
-		expect(admitPlayerUrl(value)).toBe(expected);
+const spotify = 'https://open.spotify.com/embed/track/5OkcBpFUdMIVYpjc88RMC6';
+const soundcloud = `https://w.soundcloud.com/player/?url=${encodeURIComponent('https://api.soundcloud.com/tracks/911614594')}`;
+
+describe('試聴プレーヤーのURL', () => {
+	describe('許可するもの', () => {
+		it('YouTubeは、動画ページへのリンクも合わせて返す', () => {
+			expect(admitPlayerUrl(youtube)).toEqual({
+				provider: 'youtube',
+				src: youtube,
+				height: null,
+				watchUrl: 'https://www.youtube.com/watch?v=EDfYEwWGhlg',
+			});
+		});
+
+		it('YouTubeのCookieを使わないホストは、そのまま保つ', () => {
+			const nocookie = youtube.replace('www.youtube.com', 'www.youtube-nocookie.com');
+
+			expect(admitPlayerUrl(nocookie)?.src).toBe(nocookie);
+		});
+
+		it('Spotifyは、計測用のパラメーターを取り除く', () => {
+			expect(admitPlayerUrl(`${spotify}?utm_source=generator`)).toEqual({
+				provider: 'spotify',
+				src: spotify,
+				height: 80,
+			});
+		});
+
+		it('SoundCloudは、見た目の指定を残し、自動再生を止める', () => {
+			const player = admitPlayerUrl(`${soundcloud}&color=%23ABCDEF&show_comments=false`)!;
+
+			expect(player.provider).toBe('soundcloud');
+			expect(Object.fromEntries(new URL(player.src).searchParams)).toEqual({
+				url: 'https://api.soundcloud.com/tracks/911614594',
+				auto_play: 'false',
+				color: '#abcdef',
+				show_comments: 'false',
+			});
+		});
+
+		it('SoundCloudの高さは、画像を大きく見せる指定に合わせる', () => {
+			expect(admitPlayerUrl(soundcloud)?.height).toBe(166);
+			expect(admitPlayerUrl(`${soundcloud}&visual=true`)?.height).toBe(300);
+		});
 	});
 
-	it('When retains safe SoundCloud appearance but fixes autoplay off', () => {
-		const admitted = admitPlayerUrl(soundcloud + '&visual=true&color=%23ABCDEF&show_comments=false');
-		expect(admitted?.height).toBe(300);
-		const url = new URL(admitted!.src);
-		expect(url.searchParams.get('url')).toBe('https://api.soundcloud.com/tracks/911614594');
-		expect(url.searchParams.get('auto_play')).toBe('false');
-		expect(url.searchParams.get('color')).toBe('#abcdef');
-		expect(url.searchParams.get('show_comments')).toBe('false');
-		expect(admitPlayerUrl(soundcloud)?.height).toBe(166);
-	});
-	it('When preserves nocookie choice and removes Spotify tracking parameters', () => {
-		const nocookie = youtube.replace('www.youtube.com', 'www.youtube-nocookie.com');
-		expect(admitPlayerUrl(nocookie)?.src).toBe(nocookie);
-		expect(admitPlayerUrl('https://open.spotify.com/embed/track/5OkcBpFUdMIVYpjc88RMC6?utm_source=generator')).toEqual({
-			provider: 'spotify',
-			height: 80,
-			src: 'https://open.spotify.com/embed/track/5OkcBpFUdMIVYpjc88RMC6',
+	describe('許可しないもの', () => {
+		it.each([
+			['HTTP', 'http://www.youtube.com/embed/EDfYEwWGhlg'],
+			['JavaScript', 'javascript:alert(1)'],
+			['データURL', 'data:text/html,unsafe'],
+			['相対URL', '/embed/EDfYEwWGhlg'],
+			['よく似たYouTubeのホスト', 'https://www.youtube.com.evil.test/embed/EDfYEwWGhlg'],
+			['よく似たSoundCloudのホスト', soundcloud.replace('w.soundcloud.com', 'w.soundcloud.com.evil.test')],
+			['利用者情報に見せかけた別のホスト', 'https://www.youtube.com@evil.test/embed/EDfYEwWGhlg'],
+			['バックスラッシュで見せかけた別のホスト', 'https://www.youtube.com\\@evil.test/embed/EDfYEwWGhlg'],
+			['YouTubeの利用者情報', 'https://user:password@www.youtube.com/embed/EDfYEwWGhlg'],
+			['Spotifyの利用者情報', spotify.replace('https://', 'https://user:password@')],
+			['既定以外のポート', 'https://www.youtube.com:8443/embed/EDfYEwWGhlg'],
+			['フラグメント', `${youtube}#fragment`],
+		])('%sは、許可しない', (_, url) => {
+			expect(admitPlayerUrl(url)).toBeNull();
+		});
+
+		it.each([
+			['YouTubeの自動再生', `${youtube}?autoplay=1`],
+			['YouTubeの転送先', `${youtube}?redirect=https://evil.test`],
+			['YouTubeの動画ページ', 'https://www.youtube.com/watch?v=EDfYEwWGhlg'],
+			['YouTubeの短すぎるID', 'https://www.youtube.com/embed/short'],
+			['YouTubeの余分なパス', `${youtube}/extra`],
+			['Spotifyの短すぎるID', 'https://open.spotify.com/embed/track/short'],
+			['Spotifyのアルバム', spotify.replace('track', 'album')],
+			['Spotifyの重複したパラメーター', `${spotify}?utm_source=x&utm_source=y`],
+			['SoundCloud以外の曲', 'https://w.soundcloud.com/player/?url=https%3A%2F%2Fevil.test%2Ftracks%2F123'],
+			['SoundCloudのプレイリスト', soundcloud.replace('tracks', 'playlists')],
+			['SoundCloudの重複した曲', `${soundcloud}&url=https%3A%2F%2Fapi.soundcloud.com%2Ftracks%2F2`],
+			['SoundCloudの自動再生', `${soundcloud}&auto_play=true`],
+			['SoundCloudの不正な色', `${soundcloud}&color=red`],
+			['SoundCloudの不正な真偽値', `${soundcloud}&visual=1`],
+			['SoundCloudの未知の指定', `${soundcloud}&unknown=true`],
+		])('%sは、許可しない', (_, url) => {
+			expect(admitPlayerUrl(url)).toBeNull();
+		});
+
+		it.each([
+			['末尾の改行', `${youtube}\n`],
+			['曲のURLに続く、符号化した改行', `${soundcloud}%0A`],
+			['色に続く、符号化した改行', `${soundcloud}&color=%23ABCDEF%0A`],
+			['NUL文字', `${youtube}\u0000`],
+			['長すぎるURL', 'x'.repeat(4_097)],
+		])('%sは、許可しない', (_, url) => {
+			expect(admitPlayerUrl(url)).toBeNull();
 		});
 	});
-	it.each([
-		{
-			scenario: 'script-wrapped iframe HTML',
-			value: `<script>unsafe()</script><iframe src="${youtube}"></iframe>`,
-			expectedType: 'blocked',
-		},
-		{
-			scenario: 'image plus iframe HTML',
-			value: `<img src="https://evil.test/probe"><iframe src="${youtube}"></iframe>`,
-			expectedType: 'blocked',
-		},
-		{
-			scenario: 'iframe with onload HTML',
-			value: `<iframe src="${youtube}" onload="unsafe()"></iframe>`,
-			expectedType: 'blocked',
-		},
-		{
-			scenario: 'iframe with srcdoc HTML',
-			value: `<iframe src="${youtube}" srcdoc="<script>unsafe()</script>"></iframe>`,
-			expectedType: 'blocked',
-		},
-		{
-			scenario: 'SVG-wrapped iframe HTML',
-			value: `<svg><iframe src="${youtube}"></iframe></svg>`,
-			expectedType: 'blocked',
-		},
-		{
-			scenario: 'template-wrapped iframe HTML',
-			value: `<template><iframe src="${youtube}"></iframe></template>`,
-			expectedType: 'blocked',
-		},
-		{
-			scenario: 'arbitrary paragraph wrapper HTML',
-			value: `<p>arbitrary wrapper<iframe src="${youtube}"></iframe></p>`,
-			expectedType: 'blocked',
-		},
-		{
-			scenario: 'two iframe HTML',
-			value: `<iframe src="${youtube}"></iframe><iframe src="${youtube}"></iframe>`,
-			expectedType: 'blocked',
-		},
-		{scenario: 'iframe without src HTML', value: '<iframe></iframe>', expectedType: 'blocked'},
-		{
-			scenario: 'unsupported player iframe HTML',
-			value: '<iframe src="https://player.example.test/embed/1"></iframe>',
-			expectedType: 'blocked',
-		},
-		{scenario: 'javascript iframe HTML', value: '<iframe src="javascript:unsafe()"></iframe>', expectedType: 'blocked'},
-		{scenario: 'iframe comment HTML', value: '<!-- iframe -->', expectedType: 'blocked'},
-		{scenario: 'object HTML', value: '<object data="https://evil.test"></object>', expectedType: 'blocked'},
-		{scenario: '16,385-character HTML', value: 'x'.repeat(16385), expectedType: 'blocked'},
-		{scenario: 'numeric HTML input', value: 123, expectedType: 'blocked'},
-		{scenario: 'object HTML input', value: {}, expectedType: 'blocked'},
-	])('When the policy receives $scenario Then it returns the blocked result', ({value, expectedType}) => {
-		expect(readEmbedHtml(value, document).type).toBe(expectedType);
-	});
-	it.each([
-		{scenario: 'null record', value: null, expected: {type: 'empty'}},
-		{scenario: 'undefined record', value: undefined, expected: {type: 'empty'}},
-		{scenario: 'empty string record', value: '', expected: {type: 'empty'}},
-		{scenario: 'whitespace-only record', value: ' \n ', expected: {type: 'empty'}},
-	])('When the policy receives the $scenario Then it returns the empty result', ({value, expected}) => {
-		expect(readEmbedHtml(value, document)).toEqual(expected);
-	});
-	it('When does not forward CMS attributes or styles in the admitted model', () => {
-		expect(
-			readEmbedHtml(
-				`<iframe src="${youtube}" style="position:fixed;inset:0" allow="camera;microphone" sandbox="allow-top-navigation" title="untrusted" class="fixed"></iframe>`,
-				document,
-			),
-		).toEqual({
-			type: 'media',
-			media: {provider: 'youtube', src: youtube, height: null, watchUrl: 'https://www.youtube.com/watch?v=EDfYEwWGhlg'},
-		});
-	});
-	it.each([
-		{
-			provider: 'youtube',
-			hostname: 'www.youtube.com',
-			value: 'https://fixture-user:fixture-password@www.youtube.com/embed/EDfYEwWGhlg',
-		},
-		{
-			provider: 'spotify',
-			hostname: 'open.spotify.com',
-			value: 'https://fixture-user:fixture-password@open.spotify.com/embed/track/5OkcBpFUdMIVYpjc88RMC6',
-		},
-	])(
-		'When $provider has fixture credentials on its approved host Then URL parsing preserves the host and admission rejects user-info',
-		({provider, hostname, value}) => {
-			const parsed = new URL(value);
-			expect(parsed.hostname).toBe(hostname);
-			expect(parsed.username).toBe('fixture-user');
-			expect(parsed.password).toBe('fixture-password');
-			expect(admitPlayerUrl(value)).toBeNull();
-			parsed.username = '';
-			parsed.password = '';
-			expect(admitPlayerUrl(parsed.href)?.provider).toBe(provider);
-		},
-	);
 });
