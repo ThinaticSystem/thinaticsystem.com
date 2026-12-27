@@ -44,7 +44,7 @@ jobs:
       - name: Typecheck
         run: corepack pnpm run typecheck
       - name: Dependency policy
-        run: corepack pnpm run deps:check && corepack pnpm run deps:test
+        run: corepack pnpm run deps:check && corepack pnpm run test:policy
       - name: Performance policy version contract
         run: corepack pnpm run test:performance-policy
       - name: Cloudflare Pages build

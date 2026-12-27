@@ -56,22 +56,16 @@
 			"dependencyDashboardApproval": true
 		},
 		{
-			"description": "TypeScript compiler and documentation peer constraints define this cap. [peer-derived]",
+			"description": "Follow the range supported by @angular/build; run deps:sync after updating Angular.",
 			"matchManagers": ["npm"],
 			"matchPackageNames": ["typescript"],
-			"allowedVersions": ">=6.0.0 <6.1.0-0 >=4.8.4 <6.1.0"
+			"allowedVersions": ">=6.0 <6.1"
 		},
 		{
-			"description": "Angular build peer constraints define this cap. [peer-derived]",
+			"description": "Follow the range supported by @angular/build; run deps:sync after updating Angular.",
 			"matchManagers": ["npm"],
 			"matchPackageNames": ["vitest"],
-			"allowedVersions": ">=4.0.8 <5.0.0-0 || >=5.0.0 <6.0.0-0"
-		},
-		{
-			"description": "ngx-markdown peer constraints define this cap. [peer-derived]",
-			"matchManagers": ["npm"],
-			"matchPackageNames": ["katex"],
-			"allowedVersions": ">=0.16.0 <0.19.0-0 <0.17.0-0"
+			"allowedVersions": "^4.0.8 || ^5.0.0"
 		},
 		{
 			"description": "Tailwind 4 migration remains a separate visual/performance task, not routine dependency maintenance.",

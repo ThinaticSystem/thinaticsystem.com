@@ -39,14 +39,17 @@ release-ageの除外設定は自動追加せず、グループ化した更新も
 
 ## 互換性の制約
 
-TypeScript・Vitest・KaTeXの更新上限は、インストール済みpackage metadataのpeer範囲から導出する
-`deps:check`で`renovate.json`の`[peer-derived]`ルールと照合し、変更時は`deps:sync`で既存ルールだけを書き換える
+パッケージ同士の対応範囲は、pnpmがインストール時に検査する  
+合わない組み合わせはインストールに失敗するため、CIで止まる
 
-TailwindとNodeの許可範囲は、人が決めた互換policyとして保持する
-変更時はframework/runtimeの設計と対応する契約テストを確認する
+TypeScriptとVitestは、`@angular/build`の対応範囲を`renovate.json`の更新上限にも書き、使えない版のPRが作られないようにする  
+Angularを更新して範囲が変わると`deps:check`が失敗するので、次のコマンドで上限を揃える
 
-手動のversion台帳は作らず、依存policyと正確な値は[`renovate.json`](../renovate.json)、`package.json`、lockfile、installed metadataを正本とする
-checkerはregistryへ問い合わせず、frozen install後のローカルmetadataだけを読む
+```sh
+corepack pnpm run deps:sync
+```
+
+TailwindとNodeの許可範囲は、更新の影響が大きいため人が決める
 
 ### NodeとNixの更新
 
