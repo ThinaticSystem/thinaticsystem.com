@@ -1,30 +1,34 @@
 import {MarkedRenderer} from 'ngx-markdown';
 import type {MarkedOptions} from 'ngx-markdown';
-import {environment} from 'src/environments/environment';
+import {environment} from '../../../environments/environment';
 
-export const markedOptionsFactory = (): MarkedOptions => {
+/**
+ * 記事のMarkdownを、画像はCMSから読み込み、外部へのリンクは別のタブで開くHTMLに変換する
+ * @remarks 危険なHTMLはここでは取り除かない。`innerHTML`へ渡すときに、Angularが無害にする
+ */
+export function markedOptionsFactory(): MarkedOptions {
 	const renderer = new MarkedRenderer();
+	const {image, link} = renderer;
 
-	// 相対リンクの場合はcmsホストに対する相対URLなのでcmsの絶対URLに置換する
-	const imageRenderer = renderer.image;
 	// NOTE: markedが解析中の状態をthisで渡すので、アロー関数にはできない
 	renderer.image = function (token) {
-		const isRelativeUrl = token.href.startsWith('/');
-		return imageRenderer.call(this, {
-			...token,
-			href: isRelativeUrl ? `${environment.cmsUrl}${token.href}` : token.href,
-		});
+		const isOnCms = /^\/(?!\/)/.test(token.href);
+
+		return image.call(this, {...token, href: isOnCms ? environment.cmsUrl + token.href : token.href});
 	};
 
-	// Markdownのリンクが外部リンクの場合、aタグのtarget="_blank"を付与する
-	const linkRenderer = renderer.link;
 	renderer.link = function (token) {
-		const localLink = token.href.startsWith(`${location.protocol}//${location.hostname}`) || token.href.startsWith('/');
-		const html = linkRenderer.call(this, token);
-		return localLink ? html : html.replace(/^<a /, `<a target="_blank" rel="noreferrer noopener nofollow" `);
+		const html = link.call(this, token);
+
+		return isInternal(token.href)
+			? html
+			: html.replace(/^<a /, '<a target="_blank" rel="noreferrer noopener nofollow" ');
 	};
 
-	return {
-		renderer: renderer,
-	};
-};
+	return {renderer};
+}
+
+/** 省略された部分を今のページで補い、同じサイトを指すかを調べる */
+function isInternal(href: string): boolean {
+	return URL.canParse(href, location.href) && new URL(href, location.href).origin === location.origin;
+}
