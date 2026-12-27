@@ -7,6 +7,7 @@ import {environment} from '../../environments/environment';
 import {LoadingService} from '../services/loading.service';
 import {NotificationService} from '../services/notification.service';
 import {descendingBy} from '../shared/descending-by';
+import {tweetUrl} from '../shared/tweet-url';
 import {DEBOBI_ENDPOINT, parseDebobi} from './debobi-api';
 import {notificationLink} from './notification-link';
 
@@ -75,11 +76,13 @@ export default class IndexComponent {
 		source: () => (this.generated.hasValue() ? this.generated.value() : null),
 		computation: (generated, previous) => generated ?? previous?.value ?? null,
 	});
-	readonly debobiShareUrl = computed(() => {
-		const query = {text: `「${this.debobi()}」\n`, url: `${this.url}\n`, hashtags: 'しなちくシステム無料ガチャ'};
-
-		return `https://twitter.com/intent/tweet?${new URLSearchParams(query)}`;
-	});
+	readonly debobiShareUrl = computed(() =>
+		tweetUrl({
+			text: `「${this.debobi()}」\n`,
+			url: `${this.url}\n`,
+			hashtags: 'しなちくシステム無料ガチャ',
+		}),
+	);
 
 	constructor() {
 		inject(LoadingService).track(this.noticesResponse.isLoading);

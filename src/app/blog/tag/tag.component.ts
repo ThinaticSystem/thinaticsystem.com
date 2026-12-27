@@ -1,7 +1,6 @@
 import {httpResource} from '@angular/common/http';
-import {Component, computed, effect, inject} from '@angular/core';
+import {Component, computed, inject} from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
-import {Title} from '@angular/platform-browser';
 import {ActivatedRoute, RouterLink} from '@angular/router';
 import {NgxPaginationModule} from 'ngx-pagination';
 import {map} from 'rxjs';
@@ -10,7 +9,8 @@ import {BlogCardComponent} from '../../components/blog-card/blog-card.component'
 import type {Blog} from '../../interfaces/blog';
 import {LoadingService} from '../../services/loading.service';
 import {descendingBy} from '../../shared/descending-by';
-import {ARTICLES_PER_PAGE, injectPage} from '../index/page';
+import {syncPageTitle} from '../../shared/page-title';
+import {ARTICLES_PER_PAGE, injectPage} from '../page';
 
 @Component({
 	selector: 'app-tag',
@@ -34,8 +34,6 @@ export default class TagComponent {
 
 	constructor() {
 		inject(LoadingService).track(this.allArticles.isLoading);
-
-		const title = inject(Title);
-		effect(() => title.setTitle(`${this.tag()} | ブログ | しなちくシステム`));
+		syncPageTitle(() => `${this.tag()} | ブログ`);
 	}
 }

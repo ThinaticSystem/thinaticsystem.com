@@ -1,13 +1,13 @@
 import {AsyncPipe, DatePipe} from '@angular/common';
 import {httpResource} from '@angular/common/http';
 import {Component, effect, inject} from '@angular/core';
-import {Title} from '@angular/platform-browser';
 import {ActivatedRoute, Router} from '@angular/router';
 import {MarkdownPipe} from 'ngx-markdown';
 import {environment} from '../../../environments/environment';
 import {ShareComponent} from '../../components/share/share.component';
 import type {Discography} from '../../interfaces/discography';
 import {LoadingService} from '../../services/loading.service';
+import {syncPageTitle} from '../../shared/page-title';
 import {MediaEmbedComponent} from '../embed/media-embed.component';
 
 @Component({
@@ -25,12 +25,7 @@ export default class DetailComponent {
 
 	constructor() {
 		inject(LoadingService).track(this.discography.isLoading);
-
-		const title = inject(Title);
-		effect(() => {
-			const subject = this.discography.hasValue() ? this.discography.value().title : 'Discography';
-			title.setTitle(`${subject} | しなちくシステム`);
-		});
+		syncPageTitle(() => (this.discography.hasValue() ? this.discography.value().title : 'Discography'));
 
 		// 詳細情報が存在しない場合はDiscography一覧にリダイレクト
 		const router = inject(Router);

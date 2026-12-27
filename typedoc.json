@@ -5,6 +5,7 @@
 		"src/app/app.config.ts",
 		"src/app/app.routes.ts",
 		"src/app/interfaces/blog.ts",
+		"src/app/interfaces/cms-image.ts",
 		"src/app/interfaces/discography.ts",
 		"src/app/providers/markdown/options.ts",
 		"src/app/services/loading.service.ts",
@@ -18,7 +19,7 @@
 	"excludeProtected": true,
 	"categorizeByGroup": false,
 	"sort": "source-order",
-	"intentionallyNotExported": ["Eyecatch", "Demo", "Detail", "__module"],
+	"intentionallyNotExported": ["__module"],
 	"navigationLinks": {
 		"Repository": "https://github.com/ThinaticSystem/thinaticsystem.com"
 	}

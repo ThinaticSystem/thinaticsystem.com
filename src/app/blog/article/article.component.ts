@@ -2,7 +2,6 @@ import {AsyncPipe, DatePipe} from '@angular/common';
 import {HttpErrorResponse, httpResource} from '@angular/common/http';
 import {Component, computed, effect, inject} from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
-import {Title} from '@angular/platform-browser';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {MarkdownPipe} from 'ngx-markdown';
 import {map} from 'rxjs';
@@ -10,6 +9,7 @@ import {environment} from '../../../environments/environment';
 import {ShareComponent} from '../../components/share/share.component';
 import type {Blog} from '../../interfaces/blog';
 import {LoadingService} from '../../services/loading.service';
+import {syncPageTitle} from '../../shared/page-title';
 
 @Component({
 	selector: 'app-article',
@@ -37,11 +37,7 @@ export default class ArticleComponent {
 	constructor() {
 		inject(LoadingService).track(this.article.isLoading);
 
-		const title = inject(Title);
-		effect(() => {
-			const subject = this.article.hasValue() ? this.article.value().title : 'ブログ';
-			title.setTitle(`${subject} | しなちくシステム`);
-		});
+		syncPageTitle(() => (this.article.hasValue() ? this.article.value().title : 'ブログ'));
 
 		const router = inject(Router);
 		effect(() => {

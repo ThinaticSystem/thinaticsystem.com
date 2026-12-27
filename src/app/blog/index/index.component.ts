@@ -6,7 +6,7 @@ import {environment} from '../../../environments/environment';
 import {BlogCardComponent} from '../../components/blog-card/blog-card.component';
 import type {Blog} from '../../interfaces/blog';
 import {LoadingService} from '../../services/loading.service';
-import {ARTICLES_PER_PAGE, injectPage} from './page';
+import {ARTICLES_PER_PAGE, injectPage} from '../page';
 
 @Component({
 	selector: 'app-index',

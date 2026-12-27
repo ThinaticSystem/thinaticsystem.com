@@ -1,6 +1,5 @@
-import {Routes} from '@angular/router';
+import type {Routes} from '@angular/router';
 
-/** ルーティング設定 (最上位) */
 export const routes = [
 	{
 		path: '',
