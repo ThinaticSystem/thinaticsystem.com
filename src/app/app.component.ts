@@ -2,6 +2,7 @@ import {Component, effect, inject, signal} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, RouterLink, RouterOutlet} from '@angular/router';
 import {NgClickOutsideDelayOutsideDirective} from 'ng-click-outside2';
+import {SiteLogoComponent} from './components/site-logo/site-logo.component';
 import {loadingArtwork} from './loading-artwork';
 import {LoadingService} from './services/loading.service';
 import {NotificationService} from './services/notification.service';
@@ -10,7 +11,7 @@ import {NotificationService} from './services/notification.service';
 	selector: 'app-root',
 	templateUrl: './app.component.html',
 	styleUrl: './app.component.scss',
-	imports: [RouterLink, RouterOutlet, NgClickOutsideDelayOutsideDirective],
+	imports: [RouterLink, RouterOutlet, SiteLogoComponent, NgClickOutsideDelayOutsideDirective],
 })
 export class AppComponent {
 	readonly loadingService = inject(LoadingService);
