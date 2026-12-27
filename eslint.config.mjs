@@ -9,9 +9,6 @@ export default tseslint.config(
 		extends: [...tseslint.configs.recommended, ...angular.configs.tsRecommended],
 		processor: angular.processInlineTemplates,
 		rules: {
-			// Existing components use Eager detection and constructor DI deliberately.
-			'@angular-eslint/prefer-on-push-component-change-detection': 'off',
-			'@angular-eslint/prefer-inject': 'off',
 			'@angular-eslint/directive-selector': [
 				'error',
 				{
