@@ -21,9 +21,9 @@
 	"customManagers": [
 		{
 			"customType": "regex",
-			"managerFilePatterns": ["/.github/workflows/renovate-config.yml$/"],
+			"managerFilePatterns": ["/^\\.github/workflows/.+\\.yml$/"],
 			"matchStrings": [
-				"# renovate: datasource=(?<datasource>npm) depName=(?<depName>renovate)\\s+RENOVATE_VERSION: \"(?<currentValue>[^\"]+)\""
+				"# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+\\w+_VERSION: \"(?<currentValue>[^\"]+)\""
 			]
 		}
 	],
@@ -68,7 +68,7 @@
 			"allowedVersions": "^4.0.8 || ^5.0.0"
 		},
 		{
-			"description": "Tailwind 4 migration remains a separate visual/performance task, not routine dependency maintenance.",
+			"description": "Tailwind 4 changes the appearance; migrate in a separate pull request.",
 			"matchManagers": ["npm"],
 			"matchPackageNames": ["tailwindcss"],
 			"allowedVersions": ">=3.0.0 <4.0.0"
@@ -76,17 +76,17 @@
 		{
 			"matchManagers": ["npm"],
 			"matchPackageNames": ["@types/node"],
-			"allowedVersions": ">=24.0.0 <25.0.0"
+			"allowedVersions": ">=26.0.0 <27.0.0"
 		},
 		{
-			"description": "Node must change with nixpkgs, both version files and the historical baseline contract; do not update engines alone.",
+			"description": "Node must change together with nixpkgs and .node-version; do not update engines alone.",
 			"matchManagers": ["npm"],
 			"matchDepTypes": ["engines"],
 			"matchPackageNames": ["node"],
 			"enabled": false
 		},
 		{
-			"description": "Nix updates require approval and coordinated Node pins; preserve flake assertions and historical baseline evidence.",
+			"description": "Nix updates require approval and a matching Node version in .node-version and engines.",
 			"matchManagers": ["nix"],
 			"dependencyDashboardApproval": true,
 			"groupName": "Nix development environment"

@@ -1,12 +1,12 @@
 ---
-description: "コード、ブラウザー、性能、配信のテスト範囲を説明する"
+description: "コード、ブラウザー、ファイルサイズ、配信の検査範囲を説明する"
 tags: ["testing", "quality", "verification"]
 ---
 
 # テストと検証
 
 このサイトでは、コードの検査とブラウザー上の動作確認を組み合わせてテストする  
-画面の表示や操作に加え、性能とローカル配信の応答も確認する
+画面の表示や操作に加え、ファイルサイズとローカル配信の応答も確認する
 
 ## 開発中のチェック
 
@@ -16,8 +16,7 @@ tags: ["testing", "quality", "verification"]
 corepack pnpm run check
 ```
 
-型検査、lint、単体テストをまとめて実行するコマンド  
-旧方式の性能ベースラインに使う判定処理のテストも含む
+型検査、lint、単体テストをまとめて実行するコマンド
 
 個別に確認したい場合は、次のコマンドを使う
 
@@ -26,7 +25,6 @@ corepack pnpm run check
 | `corepack pnpm run typecheck` | TypeScriptの型 |
 | `corepack pnpm run lint` | TypeScriptとAngularテンプレートのコード規約 |
 | `corepack pnpm run test` | コンポーネントと共通処理 |
-| `corepack pnpm run test:budget-contract` | 旧方式の性能ベースラインの判定処理 |
 
 直していない不具合を見つけたときは、あるべき動作をVitestの`it.fails`で書いておく  
 通常のテストと一緒に実行され、直ると失敗するので、消し忘れに気付ける
@@ -38,12 +36,10 @@ CMSと支援者APIにはテスト用の応答を使い、同じデータで画�
 
 ```sh
 corepack pnpm run build
-corepack pnpm run test:e2e
-corepack pnpm run test:app-browser
+corepack pnpm run test:browser
 ```
 
-`test:e2e`は主な画面を順にたどり、`test:app-browser`は画面ごとの細かな仕様を確かめる  
-後者のテストは、対象の画面と同じ場所に`*.browser.test.mjs`として置く
+テストは、対象の画面と同じ場所に`*.browser.test.mjs`として置く
 
 - **画面遷移と操作**
 
@@ -56,19 +52,18 @@ corepack pnpm run test:app-browser
 
 - **アクセシビリティと実行時エラー**
 
-  axeによる自動検査を行い、コンソール・ページ・通信のエラーを記録する
+  主な画面をaxeで検査し、違反があれば失敗させる  
+  ページやコンソールのエラー、想定していない通信も失敗として扱う
 
 スクリーンリーダーの使い勝手や、外部プレーヤーの実際の再生は手動で確認する
 
-## 性能の比較
+## ファイルサイズの上限
 
-`perf:current`は、固定した旧版と変更後の版をビルドし、表示や操作にかかる時間と読み込むファイルの量を比較する
+`angular.json`の`budgets`に、初回表示で読み込むファイルと、すべてのJavaScriptとCSSの合計サイズの上限を書いている  
+圧縮前のサイズで比べ、超えるとビルドが失敗する
 
-```sh
-corepack pnpm run perf:current
-```
-
-測定条件と結果の読み方は[性能比較テスト]を参照
+上限に近づいたら、まず`ng build --stats-json`で増えた原因を調べる  
+通信量や表示にかかる時間は測らない
 
 ## ローカル配信の確認
 
@@ -93,7 +88,4 @@ Cloudflareのランタイムは使わないため、実際のAPIと配信設定�
 corepack pnpm run docs:check
 ```
 
-生成した文書とテスト結果は、Git管理対象外の`.artifacts/`へ保存する  
-CIでは、性能比較が失敗した場合も文書生成とローカル配信の検査を実行する
-
-[性能比較テスト]: current-performance.md
+生成した文書とテスト結果は、Git管理対象外の`.artifacts/`へ保存する

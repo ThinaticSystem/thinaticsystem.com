@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {describe, test} from 'node:test';
-import {article} from '../../../../scripts/performance/fixtures.mjs';
-import {json, styleOf, useSite} from '../../../test-support/browser.mjs';
+import {styleOf, useSite} from '../../../test-support/browser.mjs';
+import {article, json} from '../../../test-support/fixtures.mjs';
 import {htmlSecurityCases} from '../../../test-support/html-security-cases.mjs';
 
 describe('記事のMarkdown', () => {

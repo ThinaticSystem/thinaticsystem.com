@@ -11,9 +11,11 @@ Angularで画面を構成し、記事や作品の情報をCMSから読み込む
 ## 開発環境
 
 Nodeとpnpmのバージョンは、リポジトリの設定に合わせる  
-`.node-version`でNodeのバージョンを確認し、Corepack経由でpnpmを実行する
+`.node-version`でNodeのバージョンを確認し、Corepack経由でpnpmを実行する  
+NodeにはCorepackが付属しないので、初回だけインストールする
 
 ```sh
+npm install --global corepack
 corepack pnpm install --frozen-lockfile
 corepack pnpm start
 ```
@@ -41,7 +43,8 @@ corepack pnpm run build
 `check`は、開発中に必要な検査をまとめて実行する  
 ビルドしたサイトは`dist/app/browser/`へ出力される
 
-ブラウザー上での操作や性能もCIで検証する  
+ブラウザー上での操作もCIで検証する  
+ファイルサイズが上限を超えると、ビルドが失敗する  
 各テストの実行方法と確認できる範囲は[テストと検証]を参照
 
 ## 配信

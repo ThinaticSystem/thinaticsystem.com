@@ -20,7 +20,7 @@ const isPages = process.env.CF_PAGES === '1';
 const isPreview = isPages && process.env.CF_PAGES_BRANCH === PREVIEW_BRANCH;
 
 // NOTE: Pagesのビルドコマンドは本番とプレビューで共通なので、設定はブランチから決める
-const args = isPages ? [`--configuration=${isPreview ? 'preview' : 'production'},pages`] : process.argv.slice(2);
+const args = isPages ? [`--configuration=production,${isPreview ? 'preview,' : ''}pages`] : process.argv.slice(2);
 
 const {status} = spawnSync('ng', ['build', ...args], {stdio: 'inherit'});
 process.exitCode = status ?? 1;

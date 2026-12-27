@@ -28,7 +28,7 @@ Appがセキュリティアラートを取得できる場合は、Renovateの脆
 | Angular関連パッケージ | framework・build・template-lintを同じグループにまとめ、major/minorはRenovate標準の規則で分ける |
 | TypeScript ESLint | Angularとは別グループにまとめる |
 | GitHub Actions | SHA digest固定を維持する |
-| 設定のvalidator | `.github/workflows/renovate-config.yml`でversionを固定し、専用の正規表現で更新を検出する |
+| CIで使うツール | Corepackと設定のvalidatorの版をworkflowで固定し、専用の正規表現で更新を検出する |
 | lockfile maintenance | 毎月1日00:00–05:59 JSTを実施時間帯とし、Dashboardで承認する |
 | Nixのinput/lock | 更新前に承認し、マージ時にもレビューする |
 
@@ -54,17 +54,20 @@ TailwindとNodeの許可範囲は、更新の影響が大きいため人が決�
 ### NodeとNixの更新
 
 npmの`engines.node`だけを自動更新しないよう、その更新を無効にしている  
-ロック済みのflakeは、変更版（candidate）のNodeを`.node-version`と、
-比較元（baseline）のNodeを`.baseline-node-version`と照合する
+Nodeを上げるときは、次の3つを同じ版に揃える
 
-NixのPRでは、実際に提供される両方のNodeを確認し、必要に応じてバージョンファイルとenginesを合わせる  
-lockの再生成だけで済ませず、次のコマンドと既存のインストール、チェック、ビルド、ペア比較テストを実行する
+- `.node-version`
+- `package.json`の`engines.node`
+- `flake.lock`が指すnixpkgsのNode
+
+flakeは、提供するNodeが`.node-version`と違うと起動に失敗する  
+NixのPRでは、次のコマンドで版が揃っていることを確かめる
 
 ```sh
 nix develop -c node --version
 ```
 
-比較元は性能測定の基準として固定しているため、変更には別途レビューが必要になる
+Cloudflare Pagesに`NODE_VERSION`を設定している環境では、その値も合わせる
 
 ## Appの有効化
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {describe, test} from 'node:test';
-import {article, articleTitle} from '../../../scripts/performance/fixtures.mjs';
-import {json, styleOf, tabTo, useSite} from '../../test-support/browser.mjs';
+import {styleOf, tabTo, useSite} from '../../test-support/browser.mjs';
+import {article, json} from '../../test-support/fixtures.mjs';
 
 const cms = 'https://cms.thinaticsystem.com';
 const listUrl = start => `${cms}/blogs?_sort=published_at:desc&_limit=6&_start=${start}`;
@@ -30,7 +30,7 @@ describe('ブログ', () => {
 
 		await page.goBack();
 		await page.getByRole('link', {name: '記事1', exact: true}).click();
-		await page.getByRole('heading', {name: articleTitle, exact: true}).waitFor();
+		await page.getByRole('heading', {name: article.title, exact: true}).waitFor();
 	});
 
 	describe('記事のカード', () => {
@@ -141,9 +141,9 @@ describe('ブログ', () => {
 			test(`幅${width}pxでは、高さを${height}にする`, async () => {
 				const page = await site.open('/blog/article/1', {
 					viewport: {width, height: 900},
-					responses: {[`${cms}/blogs/1`]: json({...article, eyecatch: {url: '/uploads/performance-artwork.svg'}})},
+					responses: {[`${cms}/blogs/1`]: json({...article, eyecatch: {url: '/uploads/picture.svg'}})},
 				});
-				const eyecatch = page.locator('[style*="performance-artwork.svg"]');
+				const eyecatch = page.locator('[style*="picture.svg"]');
 				await eyecatch.waitFor();
 
 				assert.deepEqual(await styleOf(eyecatch, ['height']), {height});

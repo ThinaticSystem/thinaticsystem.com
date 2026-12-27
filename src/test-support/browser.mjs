@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {extname, join, resolve} from 'node:path';
 import {after, afterEach, before} from 'node:test';
 import {chromium} from 'playwright';
-import {fixtureFor} from '../../scripts/performance/fixtures.mjs';
+import {fixtureFor} from './fixtures.mjs';
 
 const root = resolve('dist/app/browser');
 const contentTypes = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml'};
@@ -20,17 +20,10 @@ function serve(request, response) {
 	createReadStream(file).pipe(response);
 }
 
-export const json = value => ({
-	status: 200,
-	contentType: 'application/json',
-	headers: {'access-control-allow-origin': '*'},
-	body: JSON.stringify(value),
-});
-
 /**
  * ビルドしたサイトをChromiumで開けるようにする
  *
- * 各テストの後に、用意していない通信とページのエラーがなかったことも確かめる
+ * 各テストの後に、用意していない通信と、ページやコンソールのエラーがなかったことも確かめる
  */
 export function useSite() {
 	let server;
@@ -63,9 +56,9 @@ export function useSite() {
 			}),
 		);
 
-		for (const {unexpectedRequests, pageErrors} of finished) {
+		for (const {unexpectedRequests, errors} of finished) {
 			assert.deepEqual(unexpectedRequests, []);
-			assert.deepEqual(pageErrors, []);
+			assert.deepEqual(errors, []);
 		}
 	});
 
@@ -83,14 +76,20 @@ export function useSite() {
 				storageState: {cookies: [], origins: [{origin, localStorage: [{name: 'theme', value: theme}]}]},
 				...contextOptions,
 			});
-			const session = {context, unexpectedRequests: [], pageErrors: []};
+			const session = {context, unexpectedRequests: [], errors: []};
 			sessions.push(session);
 
-			context.on('weberror', error => session.pageErrors.push(String(error.error())));
+			context.on('weberror', error => session.errors.push(String(error.error())));
+			context.on('console', message => {
+				// NOTE: わざと失敗させた通信は、ブラウザーが必ず記録する
+				if (message.type() === 'error' && !message.text().startsWith('Failed to load resource'))
+					session.errors.push(message.text());
+			});
 			await context.route(
 				url => url.origin !== origin,
 				async (route, request) => {
-					const response = (await responses[request.url()]) ?? fixtureFor(request.url(), request.method());
+					const response =
+						(await responses[request.url()]) ?? (request.method() === 'GET' ? fixtureFor(request.url()) : null);
 					if (response) return route.fulfill(response);
 
 					session.unexpectedRequests.push(`${request.method()} ${request.url()}`);

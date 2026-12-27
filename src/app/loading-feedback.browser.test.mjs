@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {describe, test} from 'node:test';
-import {json, useSite} from '../test-support/browser.mjs';
+import {useSite} from '../test-support/browser.mjs';
+import {json} from '../test-support/fixtures.mjs';
 
 const notifications = 'https://cms.thinaticsystem.com/notifications';
 const loadingImage = 'https://cms.thinaticsystem.com/uploads/loading_2c53045083.gif';

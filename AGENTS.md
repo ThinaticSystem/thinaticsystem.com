@@ -8,7 +8,7 @@
 ## Development and verification
 - Install: `corepack pnpm install --frozen-lockfile`. Develop: `corepack pnpm start`.
 - Core checks: `corepack pnpm run check`; production build: `corepack pnpm run build`.
-- Additional checks: `docs:check`, `test:e2e`, `test:app-browser`, `perf:check`, `deploy:check` via `corepack pnpm run`. Build before artifact/browser checks; produce fresh browser evidence before performance checks.
+- Additional checks: `docs:check`, `test:browser`, `test:pages`, `deploy:check` via `corepack pnpm run`. Build before the browser and delivery checks. The production build fails when it exceeds the size budgets in `angular.json`.
 - Production output is `dist/app/browser/`; generated evidence/docs belong in ignored `.artifacts/`.
 - A script's successful exit proves only the contract it actually checks. Report unavailable Nix, browser, remote CI, deployment, or manual accessibility verification separately.
 

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {describe, test} from 'node:test';
-import {json, useSite} from '../../test-support/browser.mjs';
+import {useSite} from '../../test-support/browser.mjs';
+import {json} from '../../test-support/fixtures.mjs';
 
 const debobi = 'https://api.thinaticsystem.com/v1/debobigego';
 const notifications = 'https://cms.thinaticsystem.com/notifications';

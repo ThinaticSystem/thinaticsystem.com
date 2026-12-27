@@ -1,5 +1,5 @@
-import {observedEmbeds} from '../../../../test/fixtures/observed-media-embeds';
 import {readEmbedHtml} from './embed-html';
+import {observedEmbeds} from './observed-embeds';
 
 const youtube = 'https://www.youtube.com/embed/EDfYEwWGhlg';
 
@@ -13,17 +13,18 @@ describe('CMSの埋め込みHTML', () => {
 		});
 	});
 
-	it.each(
-		observedEmbeds.flatMap(({releaseId, demoId, html}) => (html === null ? [] : [[releaseId, demoId, html] as const])),
-	)('公開済みの作品%iの試聴%iを、これまで通り表示できる', (_releaseId, _demoId, html) => {
-		const embed = readEmbedHtml(html);
-		if (embed.type !== 'media') throw new Error('プレーヤーとして扱われていない');
+	it.each(observedEmbeds.map(({releaseId, demoId, html}) => [releaseId, demoId, html] as const))(
+		'公開済みの作品%iの試聴%iを、これまで通り表示できる',
+		(_releaseId, _demoId, html) => {
+			const embed = readEmbedHtml(html);
+			if (embed.type !== 'media') throw new Error('プレーヤーとして扱われていない');
 
-		const published = new URL(/\bsrc="([^"]+)"/.exec(html)![1]!);
-		const admitted = new URL(embed.media.src);
-		expect(admitted.origin + admitted.pathname).toBe(published.origin + published.pathname);
-		expect(admitted.searchParams.get('url')).toBe(published.searchParams.get('url'));
-	});
+			const published = new URL(/\bsrc="([^"]+)"/.exec(html)![1]!);
+			const admitted = new URL(embed.media.src);
+			expect(admitted.origin + admitted.pathname).toBe(published.origin + published.pathname);
+			expect(admitted.searchParams.get('url')).toBe(published.searchParams.get('url'));
+		},
+	);
 
 	it.each([
 		['null', null],

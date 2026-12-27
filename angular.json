@@ -35,13 +35,11 @@
 							"budgets": [
 								{
 									"type": "initial",
-									"maximumWarning": "2mb",
-									"maximumError": "5mb"
+									"maximumError": "458752b"
 								},
 								{
-									"type": "anyComponentStyle",
-									"maximumWarning": "3mb",
-									"maximumError": "5mb"
+									"type": "all",
+									"maximumError": "819200b"
 								}
 							],
 							"outputHashing": "all"
@@ -53,20 +51,6 @@
 							"namedChunks": true
 						},
 						"preview": {
-							"optimization": true,
-							"outputHashing": "all",
-							"budgets": [
-								{
-									"type": "initial",
-									"maximumWarning": "2mb",
-									"maximumError": "5mb"
-								},
-								{
-									"type": "anyComponentStyle",
-									"maximumWarning": "3mb",
-									"maximumError": "5mb"
-								}
-							],
 							"fileReplacements": [
 								{
 									"replace": "src/environments/environment.ts",
