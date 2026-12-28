@@ -73,6 +73,8 @@ html.dark .markdown-body {
 // NOTE: スクロールバーなど、ブラウザーが描く部品もサイトのテーマに合わせる
 html {
 	color-scheme: light;
+	// NOTE: スクロールバーの有無が画面によって違っても、本文が横にずれないようにする
+	scrollbar-gutter: stable;
 
 	&.dark {
 		color-scheme: dark;

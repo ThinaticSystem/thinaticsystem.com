@@ -62,6 +62,8 @@ export function useSite() {
 		await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
 		browser = await chromium.launch({
 			args: ['--no-sandbox', '--disable-dev-shm-usage'],
+			// NOTE: Playwrightは既定でスクロールバーを隠すので、利用者の画面と同じように表示させる
+			ignoreDefaultArgs: ['--hide-scrollbars'],
 			executablePath: process.env['BROWSER_EXECUTABLE_PATH'],
 		});
 	});

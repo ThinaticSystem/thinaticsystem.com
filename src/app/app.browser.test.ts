@@ -24,6 +24,19 @@ suite('サイト全体', () => {
 		await page.getByText(release.title, {exact: true}).waitFor();
 	});
 
+	test('スクロールバーが消えても、本文の幅を変えない', async () => {
+		const page = await site.open('/');
+		await page.getByText('最初のおしらせ', {exact: true}).waitFor();
+		const widthOfBody = () => page.evaluate(() => document.body.getBoundingClientRect().width);
+		const scrollable = await widthOfBody();
+		expect(scrollable).toBeLessThan(1280);
+
+		await page.setViewportSize({width: 1280, height: 5_000});
+
+		expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(5_000);
+		expect(await widthOfBody()).toBe(scrollable);
+	});
+
 	suite('ヘッダー', () => {
 		test('Tabキーで最初に移るボタンから、本文へ飛べる', async () => {
 			const page = await site.open('/');

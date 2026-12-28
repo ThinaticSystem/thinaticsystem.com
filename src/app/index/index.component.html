@@ -147,6 +147,9 @@
 								/>
 							</svg>
 						</a>
+					} @else {
+						<!-- NOTE: 共有ボタンが現れたときに、隣のボタンが動かないようにする -->
+						<span class="gen-btn"></span>
 					}
 
 					<button
@@ -166,10 +169,13 @@
 					</button>
 				</div>
 			</div>
-			<p role="status">{{ generated.isLoading() ? '生成中…' : '' }}</p>
-			@if (generated.status() === 'error') {
-				<p role="alert">生成できませんでした もう一度お試しください</p>
-			}
+			<!-- NOTE: 文言がない間も1行分を空けておき、下の文章が動かないようにする -->
+			<div class="min-h-6">
+				<p role="status">{{ generated.isLoading() ? '生成中…' : '' }}</p>
+				@if (generated.status() === 'error') {
+					<p role="alert">生成できませんでした もう一度お試しください</p>
+				}
+			</div>
 			<p class="text-lg">
 				✨Debobigego API (GET <a class="api-link" [href]="debobiEndpoint">api.thinaticsystem.com/v1/debobigego</a>) is
 				Now Available!
