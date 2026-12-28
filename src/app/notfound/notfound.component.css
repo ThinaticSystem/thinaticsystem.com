@@ -1,5 +1,4 @@
-@use '../content-actions' as content;
-@include content.go-home;
+@reference '../../styles.css';
 
 .bg {
 	@apply min-h-full bg-cover bg-top sm:bg-top;
@@ -9,7 +8,7 @@
 		@apply max-w-max mx-auto px-4 py-16 text-center sm:px-6 sm:py-24 lg:px-8 lg:py-48;
 
 		p {
-			@apply font-extrabold text-black text-opacity-50 tracking-wide;
+			@apply font-extrabold text-black/50 tracking-wide;
 		}
 
 		h1 {

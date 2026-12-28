@@ -17,7 +17,7 @@
 			<time [attr.datetime]="data.created_at">{{ data.created_at | date: 'yyyy/MM/dd' }}</time>
 		</p>
 		@if (data.blogTags?.length) {
-			<app-tag-links [tags]="data.blogTags" />
+			<app-tag-links [tags]="data.blogTags" class="my-2" />
 		}
 	</div>
 </div>

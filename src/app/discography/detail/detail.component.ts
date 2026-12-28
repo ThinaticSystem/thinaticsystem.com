@@ -14,7 +14,7 @@ import {MediaEmbedComponent} from '../embed/media-embed.component';
 @Component({
 	selector: 'app-detail',
 	templateUrl: './detail.component.html',
-	styleUrl: './detail.component.scss',
+	styleUrl: './detail.component.css',
 	providers: [siteMarkdown],
 	imports: [AsyncPipe, DatePipe, MarkdownPipe, MediaEmbedComponent, ShareComponent],
 })

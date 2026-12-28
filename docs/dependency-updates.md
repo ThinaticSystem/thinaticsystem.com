@@ -49,7 +49,7 @@ Angularを更新して範囲が変わると`deps:check`が失敗するので、�
 corepack pnpm run deps:sync
 ```
 
-TailwindとNodeの許可範囲は、更新の影響が大きいため人が決める
+Nodeの許可範囲は、更新の影響が大きいため人が決める
 
 ### NodeとNixの更新
 

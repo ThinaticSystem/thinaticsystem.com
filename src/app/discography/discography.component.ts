@@ -11,7 +11,7 @@ import {descendingBy} from '../shared/descending-by';
 @Component({
 	selector: 'app-discography',
 	templateUrl: './discography.component.html',
-	styleUrl: './discography.component.scss',
+	styleUrl: './discography.component.css',
 	imports: [DatePipe, RouterLink],
 })
 export default class DiscographyComponent {

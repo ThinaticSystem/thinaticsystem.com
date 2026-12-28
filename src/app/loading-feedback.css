@@ -1,5 +1,5 @@
 .loading-feedback {
-	// NOTE: 画面の縁から切り欠きと余白を除いた範囲を、画像の大きさの分だけ内側で回る
+	/* NOTE: 画面の縁から切り欠きと余白を除いた範囲を、画像の大きさの分だけ内側で回る */
 	--loading-size: min(3rem, 12vw, 12dvh);
 	--loading-left: max(1rem, env(safe-area-inset-left, 0px));
 	--loading-right: max(1rem, env(safe-area-inset-right, 0px));
@@ -18,7 +18,7 @@
 	opacity: 1;
 	transition: opacity 180ms ease-out;
 
-	// NOTE: 濃さは外側の要素で変える。消えかけて戻っても、縁を回る動きは最初に戻らない
+	/* NOTE: 濃さは外側の要素で変える。消えかけて戻っても、縁を回る動きは最初に戻らない */
 	@starting-style {
 		opacity: 0;
 	}
@@ -45,7 +45,7 @@
 		animation: none;
 	}
 
-	// NOTE: 向きは親で管理し、子だけを回す。画像が代わりの印に替わっても、動きは途切れない
+	/* NOTE: 向きは親で管理し、子だけを回す。画像が代わりの印に替わっても、動きは途切れない */
 	picture,
 	.loading-fallback {
 		display: block;
@@ -71,7 +71,7 @@
 	}
 }
 
-// NOTE: 角ごとの違いを見比べられるよう、1つの角を1行で書く
+/* NOTE: 角ごとの違いを見比べられるよう、1つの角を1行で書く */
 @keyframes loading-corner-heading {
 	0% {
 		--loading-heading: 0deg;
