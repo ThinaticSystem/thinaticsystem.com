@@ -1,8 +1,8 @@
+@import 'github-markdown-css/github-markdown.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-@import 'github-markdown-css/github-markdown.css';
 
 .animate__animated {
 	animation-duration: var(--animate-duration, 1s);
@@ -30,7 +30,7 @@
 	}
 }
 
-// NOTE: github-markdown-cssはOSの設定で配色を選ぶので、サイトのテーマに合わせて選び直す
+/* NOTE: github-markdown-cssはOSの設定で配色を選ぶので、サイトのテーマに合わせて選び直す */
 html .markdown-body {
 	--bgColor-attention-muted: #fff8c5;
 	--bgColor-default: #ffffff;
@@ -70,10 +70,10 @@ html.dark .markdown-body {
 	}
 }
 
-// NOTE: スクロールバーなど、ブラウザーが描く部品もサイトのテーマに合わせる
+/* NOTE: スクロールバーなど、ブラウザーが描く部品もサイトのテーマに合わせる */
 html {
 	color-scheme: light;
-	// NOTE: スクロールバーの有無が画面によって違っても、本文が横にずれないようにする
+	/* NOTE: スクロールバーの有無が画面によって違っても、本文が横にずれないようにする */
 	scrollbar-gutter: stable;
 
 	&.dark {
@@ -100,7 +100,7 @@ body {
 	}
 }
 
-// NOTE: 画面が切り替わるたびに要素ごと差し替わるので、切り替え時に1度だけ動く
+/* NOTE: 画面が切り替わるたびに要素ごと差し替わるので、切り替え時に1度だけ動く */
 main > router-outlet + * {
 	display: block;
 	animation: page-scene-enter 180ms ease-out;

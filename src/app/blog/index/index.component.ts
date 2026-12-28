@@ -11,7 +11,7 @@ import {ARTICLES_PER_PAGE, injectPage} from '../page';
 @Component({
 	selector: 'app-index',
 	templateUrl: './index.component.html',
-	styleUrl: './index.component.scss',
+	styleUrl: '../../content-actions.css',
 	imports: [BlogCardComponent, NgxPaginationModule, RouterLink],
 })
 export default class IndexComponent {

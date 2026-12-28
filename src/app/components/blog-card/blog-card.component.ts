@@ -8,7 +8,7 @@ import {TagLinksComponent} from '../tag-links/tag-links.component';
 @Component({
 	selector: 'app-blog-card',
 	templateUrl: './blog-card.component.html',
-	styleUrl: './blog-card.component.scss',
+	styleUrl: './blog-card.component.css',
 	imports: [DatePipe, RouterLink, TagLinksComponent],
 })
 export class BlogCardComponent {

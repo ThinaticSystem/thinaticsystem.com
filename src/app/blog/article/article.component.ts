@@ -14,7 +14,7 @@ import {syncPageTitle} from '../../shared/page-title';
 @Component({
 	selector: 'app-article',
 	templateUrl: './article.component.html',
-	styleUrl: './article.component.scss',
+	styleUrl: './article.component.css',
 	providers: [siteMarkdown],
 	imports: [AsyncPipe, DatePipe, RouterLink, ShareComponent, TagLinksComponent, MarkdownPipe],
 })

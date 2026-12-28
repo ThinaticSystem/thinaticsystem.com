@@ -54,7 +54,7 @@ export class LoadingService {
 			case 'visible':
 				return this.loading() ? null : {to: 'exiting', afterInMs: 0};
 			case 'exiting':
-				// NOTE: 180ミリ秒は、loading-feedback.scssの消えるアニメーションに合わせている
+				// NOTE: 180ミリ秒は、loading-feedback.cssの消えるアニメーションに合わせている
 				return this.loading() ? {to: 'visible', afterInMs: 0} : {to: 'hidden', afterInMs: 180};
 		}
 	}

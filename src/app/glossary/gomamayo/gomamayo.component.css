@@ -12,7 +12,7 @@ h2 {
 iframe {
 	width: 100%;
 	border: 0;
-	// NOTE: 埋め込み先と配色が違うと、透明な角が塗りつぶされる
+	/* NOTE: 埋め込み先と配色が違うと、透明な角が塗りつぶされる */
 	color-scheme: light;
 }
 

@@ -1,0 +1,8 @@
+.go-home {
+	@apply mt-6;
+
+	a {
+		@apply flex items-center justify-center w-full px-8 py-3 border border-transparent rounded-md md:px-10 md:py-4;
+		@apply text-base font-medium text-black bg-eclair-200 hover:bg-eclair-300 md:text-lg transition-colors;
+	}
+}

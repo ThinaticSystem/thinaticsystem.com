@@ -7,7 +7,7 @@
 			"projectType": "application",
 			"schematics": {
 				"@schematics/angular:component": {
-					"style": "scss"
+					"style": "css"
 				},
 				"@schematics/angular:application": {
 					"strict": true
@@ -25,9 +25,9 @@
 						},
 						"index": "src/index.html",
 						"tsConfig": "tsconfig.app.json",
-						"inlineStyleLanguage": "scss",
+						"inlineStyleLanguage": "css",
 						"assets": ["src/favicon.ico", "src/assets"],
-						"styles": ["src/styles.scss"],
+						"styles": ["src/styles.css"],
 						"browser": "src/main.ts"
 					},
 					"configurations": {

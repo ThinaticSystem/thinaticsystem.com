@@ -9,7 +9,7 @@ import {NotificationService} from './services/notification.service';
 @Component({
 	selector: 'app-root',
 	templateUrl: './app.component.html',
-	styleUrl: './app.component.scss',
+	styleUrls: ['./loading-feedback.css', './app.component.css'],
 	imports: [RouterLink, RouterLinkActive, RouterOutlet, SiteLogoComponent],
 })
 export class AppComponent {

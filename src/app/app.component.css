@@ -1,5 +1,3 @@
-@use './loading-feedback';
-
 .pc-menu {
 	@apply hidden md:block md:ml-10 md:pr-4 md:space-x-8;
 
@@ -16,13 +14,13 @@
 	}
 }
 
-// NOTE: ブラウザーがpopoverに付ける、中央寄せや枠などの見た目を打ち消す
+/* NOTE: ブラウザーがpopoverに付ける、中央寄せや枠などの見た目を打ち消す */
 .mobile-navigation {
 	@apply absolute top-0 m-0 w-full overflow-visible p-2 bg-transparent text-inherit;
 
-	// NOTE: popoverに対応していないブラウザーでは閉じられないので、本文の上に並べておく
+	/* NOTE: popoverに対応していないブラウザーでは閉じられないので、本文の上に並べておく */
 	@supports not selector(:popover-open) {
-		@apply static;
+		position: static;
 	}
 }
 
