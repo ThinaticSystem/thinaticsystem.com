@@ -7,7 +7,7 @@ const INTERVAL_IN_MS = 10_000;
 
 /** ブランチごとの配信先 */
 const SITES = {
-	develop: {environment: 'Staging', url: 'https://develop.thinaticsystem-com.pages.dev'},
+	develop: {environment: 'Staging(develop)', url: 'https://develop.thinaticsystem-com.pages.dev'},
 	master: {environment: 'Production', url: 'https://thinaticsystem.com'},
 };
 
