@@ -1,7 +1,7 @@
 import {execFileSync, spawnSync} from 'node:child_process';
 import {copyFileSync, writeFileSync} from 'node:fs';
 
-const PREVIEW_BRANCH = 'chore/modernization-renovate';
+const PRODUCTION_BRANCH = 'master';
 const OUTPUT_ROOT = 'dist/app';
 
 /** プレビューから支援者APIを同一オリジンで呼べるよう、中継用のWorkerを置く */
@@ -18,7 +18,7 @@ function placePatronsProxy() {
 
 const {CF_PAGES, CF_PAGES_BRANCH} = process.env;
 const isPages = CF_PAGES === '1';
-const isPreview = isPages && CF_PAGES_BRANCH === PREVIEW_BRANCH;
+const isPreview = isPages && CF_PAGES_BRANCH !== PRODUCTION_BRANCH;
 
 // NOTE: Pagesのビルドコマンドは本番とプレビューで共通なので、設定はブランチから決める
 const args = isPages ? [`--configuration=production,${isPreview ? 'preview,' : ''}pages`] : process.argv.slice(2);
