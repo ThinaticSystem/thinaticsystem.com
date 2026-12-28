@@ -43,7 +43,8 @@ Pages上のビルドでは`angular.json`の`pages`設定を重ね、公開先の
 配信中のコミットは、公開先の`pages-commit-sha.txt`で確認できる
 
 `develop`と`master`の配信の成否とURLは、GitHubのDeploymentsにも`Staging(develop)`と`Production`として載せる  
-Cloudflareの連携はDeploymentsに書き込まないので、`.github/workflows/deployments.yml`がチェックの結果を待って記録する
+PRのプレビューは`Staging(PR)`として載せ、PRを閉じたら無効にする  
+Cloudflareの連携はDeploymentsに書き込まないので、`.github/workflows/`の`deployments.yml`と`preview-deployments.yml`が、チェックの結果を待って記録する
 
 配信時は、ページへの直接アクセスとAPIへのリクエストを区別する必要がある  
 `thinaticsystem.com/workers/*`を、SPAのHTMLへフォールバックさせない
