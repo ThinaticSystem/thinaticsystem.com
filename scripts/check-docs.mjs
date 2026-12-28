@@ -6,19 +6,21 @@ import {lexer, walkTokens} from 'marked';
 import {parse} from 'yaml';
 
 /**
- * 人が読む文書の書式を調べる
+ * Markdownの文書の書式を調べる
  * @param {string} file 相対リンクの起点にする、文書のパス
  * @param {string} text 文書の内容
  * @returns {string[]} 見つかった問題
  */
 export function findProblems(file, text) {
-	const [, frontmatter, body] = /^---\n(.*?)\n---\n(.*)$/s.exec(text) ?? [];
-	if (frontmatter === undefined || body === undefined) return ['frontmatterがない'];
+	const [, frontmatter = '', body = text] = /^---\n(.*?)\n---\n(.*)$/s.exec(text) ?? [];
+	const {description, tags} = parse(frontmatter) ?? {};
 
 	const problems = [];
-	const {description, tags} = parse(frontmatter) ?? {};
-	if (!description) problems.push('descriptionがない');
-	if (!tags?.length) problems.push('tagsがない');
+	// NOTE: エージェント向けの文書は、frontmatterの形が道具ごとに決まっている
+	if (!/(?:^|\/)(?:AGENTS|CLAUDE|SKILL)\.md$/.test(file)) {
+		if (!description) problems.push('descriptionがない');
+		if (!tags?.length) problems.push('tagsがない');
+	}
 
 	if (!/[^\n]\n$/.test(body)) problems.push('末尾が改行1つで終わっていない');
 
@@ -37,7 +39,7 @@ export function findProblems(file, text) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-	const list = execFileSync('git', ['ls-files', '*.md', ':!*AGENTS.md'], {encoding: 'utf8'});
+	const list = execFileSync('git', ['ls-files', '*.md'], {encoding: 'utf8'});
 	const files = list.trim().split('\n');
 	const problems = files.flatMap(file => {
 		return findProblems(file, readFileSync(file, 'utf8')).map(problem => `${file}: ${problem}`);

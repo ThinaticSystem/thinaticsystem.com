@@ -69,8 +69,17 @@ corepack pnpm run build
 
   Renovateによる更新PRの運用と、バージョンの互換性
 
+- **[決定の記録]**
+
+  設計や技術の選択と、その理由
+
+コードを変えるときの考え方と書き方は、[開発の手引き]にまとめている  
+AIのエージェントも同じ手引きを読む
+
 コードから生成するAPIドキュメントは、`corepack pnpm run docs:check`で出力できる
 
 [アプリの構成]: docs/architecture.md
 [テストと検証]: docs/quality.md
 [依存関係の更新]: docs/dependency-updates.md
+[決定の記録]: docs/decisions.md
+[開発の手引き]: AGENTS.md
