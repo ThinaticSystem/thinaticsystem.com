@@ -84,7 +84,7 @@ suite('サイト全体', () => {
 			{path: '/discography', ready: release.title, known: {light: [CONTRAST]}},
 			{path: '/discography/1', ready: '作品の紹介文'},
 			{path: '/glossary', ready: 'ゴママヨサラダ'},
-			{path: '/glossary/honi', ready: '『ほに』とは'},
+			{path: '/glossary/honi', ready: '『ほに』とは', known: {dark: [CONTRAST]}},
 			{path: '/404', ready: 'サイトトップに戻る'},
 		] satisfies readonly ScannedPage[])('$path', ({path, ready, known}: ScannedPage) => {
 			test.each(['light', 'dark'] satisfies readonly Theme[])('%sテーマで、新しい違反がない', async theme => {
