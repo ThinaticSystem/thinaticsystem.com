@@ -20,6 +20,8 @@ export function findProblems(file, text) {
 	if (!description) problems.push('descriptionがない');
 	if (!tags?.length) problems.push('tagsがない');
 
+	if (!/[^\n]\n$/.test(body)) problems.push('末尾が改行1つで終わっていない');
+
 	walkTokens(lexer(body), token => {
 		if (token.type === 'text' && !token.tokens && token.text.includes('。')) {
 			problems.push(`句点がある: ${token.text}`);

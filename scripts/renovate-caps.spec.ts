@@ -1,16 +1,16 @@
 import {applyCaps} from './renovate-caps.mjs';
 
 const renovateWith = (typescript: string, vitest: string) => `{
-  "packageRules": [
-    {
-      "matchPackageNames": ["typescript"],
-      "allowedVersions": "${typescript}"
-    },
-    {
-      "matchPackageNames": ["vitest"],
-      "allowedVersions": "${vitest}"
-    }
-  ]
+	"packageRules": [
+		{
+			"matchPackageNames": ["typescript"],
+			"allowedVersions": "${typescript}"
+		},
+		{
+			"matchPackageNames": ["vitest"],
+			"allowedVersions": "${vitest}"
+		}
+	]
 }
 `;
 

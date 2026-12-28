@@ -36,6 +36,8 @@ jobs:
           corepack enable
       - name: Install dependencies
         run: corepack pnpm install --frozen-lockfile --reporter=append-only
+      - name: Format
+        run: corepack pnpm run format:check
       - name: Typecheck
         run: corepack pnpm run typecheck
       - name: Dependency policy

@@ -11,9 +11,9 @@ export interface ApiResponse {
 const date = '2024-01-01T00:00:00.000Z';
 
 const picture = `
-  <svg xmlns="http://www.w3.org/2000/svg" width="96" height="96">
-    <rect width="96" height="96" fill="#82b38e"/>
-  </svg>
+	<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96">
+		<rect width="96" height="96" fill="#82b38e"/>
+	</svg>
 `;
 
 export const article: Blog = {

@@ -16,15 +16,20 @@ tags: ["testing", "quality", "verification"]
 corepack pnpm run check
 ```
 
-型検査、lint、単体テストをまとめて実行するコマンド
+整形、型検査、lint、単体テストをまとめて実行するコマンド
 
 個別に確認したい場合は、次のコマンドを使う
 
 | コマンド | 対象 |
 | --- | --- |
+| `corepack pnpm run format:check` | インデントや改行などの整形 |
 | `corepack pnpm run typecheck` | TypeScriptの型 |
 | `corepack pnpm run lint` | TypeScriptとAngularテンプレートのコード規約 |
 | `corepack pnpm run test` | コンポーネントと共通処理 |
+
+整形にはOxfmtを使い、`corepack pnpm run format`で直す  
+インデントはタブにし、表示する幅は開く人の設定に任せる（YAML、Markdown、Nixはスペース）  
+整形だけの変更を`git blame`で飛ばすには、`git config blame.ignoreRevsFile .git-blame-ignore-revs`を一度実行する
 
 直していない不具合を見つけたときは、あるべき動作をVitestの`test.fails`で書いておく  
 通常のテストと一緒に実行され、直ると失敗するので、消し忘れに気付ける

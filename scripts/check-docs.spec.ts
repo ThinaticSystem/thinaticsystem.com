@@ -19,6 +19,7 @@ suite('文書の書式', () => {
 		['tagsのない文書', '---\ndescription: 用途\n---\n本文\n', 'tagsがない'],
 		['地の文の句点', documentWith('- **項目**\n\n  説明を書いた。'), '句点がある'],
 		['表の中の句点', documentWith('| 列 |\n| --- |\n| 説明。 |'), '句点がある'],
+		['末尾に余分な空行がある文書', documentWith('本文\n'), '末尾が改行1つで終わっていない'],
 		['存在しない相対リンク', documentWith('[手順](missing.md)'), 'リンク先がない'],
 	] satisfies readonly [name: string, text: string, problem: string][])('%sを報告する', (_, text, problem) => {
 		expect(findProblems('README.md', text).join('\n')).toContain(problem);

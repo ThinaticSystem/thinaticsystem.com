@@ -6,15 +6,15 @@ const youtube = 'https://www.youtube.com/embed/EDfYEwWGhlg';
 suite('CMSの埋め込みHTML', () => {
 	test('プレーヤーのURLだけを取り出し、CMSの属性は引き継がない', () => {
 		const html = `
-      <iframe
-        src="${youtube}"
-        style="position:fixed;inset:0"
-        allow="camera;microphone"
-        sandbox="allow-top-navigation"
-        title="untrusted"
-        class="fixed"
-      ></iframe>
-    `;
+			<iframe
+				src="${youtube}"
+				style="position:fixed;inset:0"
+				allow="camera;microphone"
+				sandbox="allow-top-navigation"
+				title="untrusted"
+				class="fixed"
+			></iframe>
+		`;
 
 		expect(readEmbedHtml(html)).toEqual({
 			type: 'media',
