@@ -27,7 +27,7 @@ suite('読み込み表示', () => {
 		};
 	}
 
-	/** アニメーションを指定の時刻で止めて、画像の位置と向きを調べる */
+	/** アニメーションを指定の時刻で止めて、画面の端からの距離、大きさ、向きを調べる */
 	const stopAt = (status: Locator, timeInMs: number) =>
 		status.evaluate((element, timeInMs) => {
 			for (const animation of element.getAnimations()) {
@@ -35,10 +35,14 @@ suite('読み込み表示', () => {
 				animation.currentTime = timeInMs;
 			}
 
-			const {x, y, width, height} = element.getBoundingClientRect();
+			const {left, right, top, bottom, width, height} = element.getBoundingClientRect();
+			// NOTE: スクロールバーの幅は環境で変わるので、除いた範囲の端から測る
+			const {clientWidth, clientHeight} = document.documentElement;
 			return {
-				x: Math.round(x),
-				y: Math.round(y),
+				left: Math.round(left),
+				right: Math.round(clientWidth - right),
+				top: Math.round(top),
+				bottom: Math.round(clientHeight - bottom),
 				width: Math.round(width),
 				height: Math.round(height),
 				heading: parseFloat(getComputedStyle(element.firstElementChild!).rotate) || 0,
@@ -52,21 +56,20 @@ suite('読み込み表示', () => {
 		interface Corner {
 			readonly name: string;
 			readonly timeInMs: number;
-			readonly x: number;
-			readonly y: number;
+			readonly edges: Readonly<Partial<Record<'left' | 'right' | 'top' | 'bottom', number>>>;
 			readonly heading: number;
 		}
 
 		test.each([
-			{name: '左下', timeInMs: 0, x: 16, y: 836, heading: 0},
-			{name: '右下', timeInMs: 16_000, x: 1216, y: 836, heading: -90},
-			{name: '右上', timeInMs: 32_000, x: 1216, y: 16, heading: -180},
-			{name: '左上', timeInMs: 48_000, x: 16, y: 16, heading: -270},
-			{name: '1周した左下', timeInMs: 64_000, x: 16, y: 836, heading: 0},
-		] satisfies readonly Corner[])('角で向きを変える: $name', async ({timeInMs, x, y, heading}) => {
+			{name: '左下', timeInMs: 0, edges: {left: 16, bottom: 16}, heading: 0},
+			{name: '右下', timeInMs: 16_000, edges: {right: 16, bottom: 16}, heading: -90},
+			{name: '右上', timeInMs: 32_000, edges: {right: 16, top: 16}, heading: -180},
+			{name: '左上', timeInMs: 48_000, edges: {left: 16, top: 16}, heading: -270},
+			{name: '1周した左下', timeInMs: 64_000, edges: {left: 16, bottom: 16}, heading: 0},
+		] satisfies readonly Corner[])('角で向きを変える: $name', async ({timeInMs, edges, heading}) => {
 			const {status} = await openLoading();
 
-			expect(await stopAt(status, timeInMs)).toEqual({x, y, width: 48, height: 48, heading});
+			expect(await stopAt(status, timeInMs)).toMatchObject({...edges, width: 48, height: 48, heading});
 		});
 
 		test('角を曲がるまでは、同じ向きを保つ', async () => {
