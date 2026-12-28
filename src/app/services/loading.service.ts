@@ -1,12 +1,12 @@
 import {Injectable} from '@angular/core';
 
 @Injectable({
-  providedIn: 'root'
+	providedIn: 'root',
 })
 export class LoadingService {
-  loading: boolean;
+	loading: boolean;
 
-  constructor() {
-    this.loading = true;
-  }
+	constructor() {
+		this.loading = true;
+	}
 }

@@ -3,9 +3,9 @@
 // The list of file replacements can be found in `angular.json`.
 
 export const environment = {
-  production: false,
-  cmsUrl: 'https://cms.thinaticsystem.com',
-  publicUrl: 'https://thinaticsystem.com',
+	production: false,
+	cmsUrl: 'https://cms.thinaticsystem.com',
+	publicUrl: 'https://thinaticsystem.com',
 };
 
 /*

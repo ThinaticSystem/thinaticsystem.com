@@ -1,27 +1,25 @@
 import {Injectable} from '@angular/core';
-import {Router} from "@angular/router";
-import {LoadingService} from "./loading.service";
+import {Router} from '@angular/router';
+import {LoadingService} from './loading.service';
 
 @Injectable({
-  providedIn: 'root'
+	providedIn: 'root',
 })
 export class NavigateService {
+	constructor(
+		private router: Router,
+		public loadingService: LoadingService,
+	) {}
 
-  constructor(
-    private router: Router,
-    public loadingService: LoadingService,
-  ) {
-  }
+	go(page: string): void {
+		if (this.router.url === page) {
+			return;
+		}
 
-  go(page: string): void {
-    if (this.router.url === page) {
-      return;
-    }
+		this.loadingService.loading = true;
 
-    this.loadingService.loading = true;
-
-    setTimeout(() => {
-      this.router.navigate([page]);
-    }, 300);
-  }
+		setTimeout(() => {
+			this.router.navigate([page]);
+		}, 300);
+	}
 }
