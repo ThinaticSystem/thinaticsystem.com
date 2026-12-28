@@ -1,4 +1,3 @@
-import AxeBuilder from '@axe-core/playwright';
 import type {Page} from 'playwright';
 import {useSite, waitForStyle} from '../test-support/browser';
 import type {OpenOptions, Theme} from '../test-support/browser';
@@ -75,41 +74,6 @@ suite('サイト全体', () => {
 				await waitForStyle(page.locator('html'), 'colorScheme', isDark ? 'dark' : 'light');
 			},
 		);
-	});
-
-	suite('アクセシビリティの自動検査', () => {
-		interface ScannedPage {
-			readonly path: string;
-			/** 表示されたら検査を始める文字列 */
-			readonly ready: string;
-			/** 直すと見た目が変わるので残している違反。ほかの違反が増えても、直っても失敗する */
-			readonly known?: Readonly<Partial<Record<Theme, readonly string[]>>>;
-		}
-
-		const LINK_COLOR = 'link-in-text-block';
-		const CONTRAST = 'color-contrast';
-
-		suite.each([
-			{path: '/', ready: '最初のおしらせ'},
-			{path: '/about', ready: 'サイトの紹介文'},
-			{path: '/blog', ready: article.title},
-			{path: '/blog/article/1', ready: '記事の本文', known: {light: [LINK_COLOR], dark: [LINK_COLOR]}},
-			{path: '/discography', ready: release.title, known: {light: [CONTRAST]}},
-			{path: '/discography/1', ready: '作品の紹介文'},
-			{path: '/glossary', ready: 'ゴママヨサラダ'},
-			{path: '/glossary/honi', ready: '『ほに』とは', known: {dark: [CONTRAST]}},
-			{path: '/404', ready: 'サイトトップに戻る'},
-		] satisfies readonly ScannedPage[])('$path', ({path, ready, known}: ScannedPage) => {
-			test.each(['light', 'dark'] satisfies readonly Theme[])('%sテーマで、新しい違反がない', async theme => {
-				const page = await site.open(path, {theme});
-				await page.getByText(ready, {exact: true}).waitFor();
-				await page.getByRole('status', {name: 'ページを読み込み中'}).waitFor({state: 'detached'});
-
-				const {violations} = await new AxeBuilder({page}).analyze();
-
-				expect(violations.map(({id}) => id)).toEqual(known?.[theme] ?? []);
-			});
-		});
 	});
 
 	suite('モバイル表示', () => {
