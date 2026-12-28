@@ -1,5 +1,5 @@
 import type {Page} from 'playwright';
-import {findViolations} from '../test-support/accessibility';
+import {findProblems} from '../test-support/accessibility';
 import type {KnownViolation} from '../test-support/accessibility';
 import {useSite} from '../test-support/browser';
 import type {OpenOptions, Theme} from '../test-support/browser';
@@ -266,24 +266,25 @@ suite('アクセシビリティの自動検査', () => {
 		await page.getByText(ready, {exact: true}).waitFor();
 		await page.getByRole('status', {name: 'ページを読み込み中'}).waitFor({state: isLoading ? 'visible' : 'detached'});
 
-		const known = scene.known?.[theme];
-		expect(await findViolations(page, known)).toEqual(known ? [known.join(' ')] : []);
+		const problems = await findProblems(page, scene.known?.[theme]);
+		return problems.map(problem => `${theme}テーマの幅${page.viewportSize()?.width}px: ${problem}`);
 	}
 
-	suite.each(screens)('画面: $name', scene => {
-		test.each([
-			['light', 1280],
-			['light', 375],
-			['dark', 1280],
-			['dark', 375],
-		] satisfies readonly [theme: Theme, width: number][])('%sテーマの幅%ipxで、新しい違反がない', (theme, width) =>
-			scan(scene, theme, width),
-		);
+	// NOTE: 1つの画面の検査を同時に進めて、CIの待ち時間を短くする
+	test.each(screens)('画面: $name', async scene => {
+		const problems = await Promise.all([
+			scan(scene, 'light', 1280),
+			scan(scene, 'light', 375),
+			scan(scene, 'dark', 1280),
+			scan(scene, 'dark', 375),
+		]);
+
+		expect(problems.flat()).toEqual([]);
 	});
 
-	suite.each(states)('状態: $name', scene => {
-		test.each(['light', 'dark'] satisfies readonly Theme[])('%sテーマで、新しい違反がない', theme =>
-			scan(scene, theme, 1280),
-		);
+	test.each(states)('状態: $name', async scene => {
+		const problems = await Promise.all([scan(scene, 'light', 1280), scan(scene, 'dark', 1280)]);
+
+		expect(problems.flat()).toEqual([]);
 	});
 });
