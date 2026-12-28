@@ -1,12 +1,12 @@
 ---
-description: "コード、ブラウザー、ファイルサイズ、配信の検査範囲を説明する"
+description: "コード、ブラウザー、ファイルサイズの検査範囲を説明する"
 tags: ["testing", "quality", "verification"]
 ---
 
 # テストと検証
 
 このサイトでは、コードの検査とブラウザー上の動作確認を組み合わせてテストする  
-画面の表示や操作に加え、ファイルサイズとローカル配信の応答も確認する
+画面の表示や操作に加え、ファイルサイズも確認する
 
 ## 開発中のチェック
 
@@ -26,7 +26,7 @@ corepack pnpm run check
 | `corepack pnpm run lint` | TypeScriptとAngularテンプレートのコード規約 |
 | `corepack pnpm run test` | コンポーネントと共通処理 |
 
-直していない不具合を見つけたときは、あるべき動作をVitestの`it.fails`で書いておく  
+直していない不具合を見つけたときは、あるべき動作をVitestの`test.fails`で書いておく  
 通常のテストと一緒に実行され、直ると失敗するので、消し忘れに気付ける
 
 ## ブラウザーでの動作確認
@@ -39,7 +39,7 @@ corepack pnpm run build
 corepack pnpm run test:browser
 ```
 
-テストは、対象の画面と同じ場所に`*.browser.test.mjs`として置く
+テストは、対象の画面と同じ場所に`*.browser.test.ts`として置く
 
 - **画面遷移と操作**
 
@@ -64,20 +64,6 @@ corepack pnpm run test:browser
 
 上限に近づいたら、まず`ng build --stats-json`で増えた原因を調べる  
 通信量や表示にかかる時間は測らない
-
-## ローカル配信の確認
-
-`deploy:check`は、ビルド済みのサイトをローカルのNodeサーバーで配信して応答を確認する
-
-```sh
-corepack pnpm run build
-corepack pnpm run deploy:check
-```
-
-ページへの直接アクセス、APIのJSON応答、存在しないアセットの404を検査する  
-APIに対してSPAのHTMLが返らないことも確認する
-
-Cloudflareのランタイムは使わないため、実際のAPIと配信設定は配信先で別に確認する
 
 ## 文書生成とテスト結果
 

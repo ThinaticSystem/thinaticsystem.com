@@ -8,8 +8,8 @@ import {cms, openPage} from '../../../test-support/page';
 
 const title = () => TestBed.inject(Title).getTitle();
 
-describe('記事の画面', () => {
-	it('題名、日付、本文、タグを表示する', async () => {
+suite('記事の画面', () => {
+	test('題名、日付、本文、タグを表示する', async () => {
 		const page = await openPage('/blog/article/1');
 		expect(title()).toBe('ブログ | しなちくシステム');
 		expect(page.isLoading()).toBe(true);
@@ -20,7 +20,7 @@ describe('記事の画面', () => {
 				title: '新曲を公開',
 				created_at: '2024-01-02T12:00:00Z',
 				body: '[試聴](https://example.test/listen)',
-				blogTags: [{tag: '音楽'}],
+				blogTags: [{id: 1, tag: '音楽'}],
 			}),
 		);
 
@@ -34,18 +34,16 @@ describe('記事の画面', () => {
 		expect(page.isLoading()).toBe(false);
 	});
 
-	it('共有の見出しを、記事の題名の1つ下に置く', async () => {
+	test('共有の見出しを、記事の題名の1つ下に置く', async () => {
 		const page = await openPage('/blog/article/1');
 
 		await page.respond(cms('/blogs/1'), blogWith());
 
-		expect(screen.getAllByRole('heading').map(heading => `${heading.tagName} ${heading.textContent}`)).toEqual([
-			'H1 記事1',
-			'H2 Share',
-		]);
+		const headings = screen.getAllByRole('heading').map(({tagName, textContent}) => `${tagName} ${textContent}`);
+		expect(headings).toEqual(['H1 記事1', 'H2 Share']);
 	});
 
-	it('取得中も、一覧へ戻る方法を残し、支援技術へ読み込み中と伝える', async () => {
+	test('取得中も、一覧へ戻る方法を残し、支援技術へ読み込み中と伝える', async () => {
 		await openPage('/blog/article/1');
 
 		const status = screen.getByRole('status');
@@ -54,12 +52,12 @@ describe('記事の画面', () => {
 		expect(screen.getByRole('link', {name: '記事一覧へ'}).getAttribute('href')).toBe('/blog');
 	});
 
-	describe('タグ', () => {
-		it('URLで特別な意味を持つ文字も、タグの一部としてリンクする', async () => {
+	suite('タグ', () => {
+		test('URLで特別な意味を持つ文字も、タグの一部としてリンクする', async () => {
 			const tag = 'C++ / A&B?#日本';
 			const page = await openPage('/blog/article/1');
 
-			await page.respond(cms('/blogs/1'), blogWith({blogTags: [{tag}]}));
+			await page.respond(cms('/blogs/1'), blogWith({blogTags: [{id: 1, tag}]}));
 
 			const {pathname, search, hash} = new URL(
 				screen.getByRole('link', {name: tag}).getAttribute('href')!,
@@ -71,12 +69,12 @@ describe('記事の画面', () => {
 			expect(search + hash).toBe('');
 		});
 
-		it('CMSに残った空のタグは表示しない', async () => {
+		test('CMSに残った空のタグは表示しない', async () => {
 			const page = await openPage('/blog/article/1');
 
 			await page.respond(cms('/blogs/1'), {
 				...blogWith(),
-				blogTags: [null, {}, {tag: null}, {tag: ''}, {tag: ' \t\n'}, {tag: 'LXC'}],
+				blogTags: [null, {id: 1}, {id: 2, tag: null}, {id: 3, tag: ''}, {id: 4, tag: ' \t\n'}, {id: 5, tag: 'LXC'}],
 			});
 
 			expect(screen.queryAllByRole('link', {name: ''})).toEqual([]);
@@ -84,8 +82,8 @@ describe('記事の画面', () => {
 		});
 	});
 
-	describe('別の記事への移動', () => {
-		it('前の記事を消し、題名と共有するURLも新しい記事へ切り替える', async () => {
+	suite('別の記事への移動', () => {
+		test('前の記事を消し、題名と共有するURLも新しい記事へ切り替える', async () => {
 			const page = await openPage('/blog/article/1');
 			await page.respond(cms('/blogs/1'), blogWith({title: '記事1'}));
 
@@ -100,7 +98,7 @@ describe('記事の画面', () => {
 			expect(share.searchParams.get('url')).toBe(`${location.origin}/blog/article/2`);
 		});
 
-		it('前の記事の通信を取り消す', async () => {
+		test('前の記事の通信を取り消す', async () => {
 			const page = await openPage('/blog/article/1');
 			const first = page.http.expectOne(cms('/blogs/1'));
 
@@ -114,8 +112,8 @@ describe('記事の画面', () => {
 		});
 	});
 
-	describe('取得の失敗', () => {
-		it('記事が存在しなければ、404の画面へ移る', async () => {
+	suite('取得の失敗', () => {
+		test('記事が存在しなければ、404の画面へ移る', async () => {
 			const page = await openPage('/blog/article/1');
 
 			await page.fail(cms('/blogs/1'), 404);
@@ -124,7 +122,7 @@ describe('記事の画面', () => {
 			expect(page.isLoading()).toBe(false);
 		});
 
-		it('一時的な失敗なら、その場で再試行を案内する', async () => {
+		test('一時的な失敗なら、その場で再試行を案内する', async () => {
 			const page = await openPage('/blog/article/1');
 
 			await page.fail(cms('/blogs/1'), 500);

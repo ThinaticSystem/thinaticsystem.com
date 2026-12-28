@@ -12,11 +12,11 @@
 		<a class="title article-link" [routerLink]="['/blog/article', data.id]">{{ data.title }}</a>
 		<p class="date">{{ data.created_at | date: 'yyyy/MM/dd' }}</p>
 		<!-- タグ一覧 -->
-		@if (data.blogTags && data.blogTags.length !== 0) {
+		@if (data.blogTags?.length) {
 			<div class="tag">
-				@for (tag of data.blogTags; track tag) {
-					@if (tag?.tag?.trim()) {
-						<a [routerLink]="['/blog/tag', tag?.tag]">{{ tag?.tag }}</a>
+				@for (tag of data.blogTags; track tag?.id) {
+					@if (tag?.tag?.trim() && tag?.tag; as name) {
+						<a [routerLink]="['/blog/tag', name]">{{ name }}</a>
 					}
 				}
 			</div>

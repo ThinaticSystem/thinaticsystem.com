@@ -10,20 +10,22 @@ export interface Discography {
 	readonly detail: string;
 	readonly artwork: CmsImage | null;
 	readonly detailComponent: readonly DiscographyDetail[];
-	readonly buyComponent: readonly {readonly store: string; readonly url: string}[];
-	readonly dlComponent: readonly {readonly name: string; readonly url: string}[];
+	readonly buyComponent: readonly {readonly id: number; readonly store: string; readonly url: string}[];
+	readonly dlComponent: readonly {readonly id: number; readonly name: string; readonly url: string}[];
 	readonly demoComponent: readonly DiscographyDemo[];
 }
 
 export interface DiscographyDetail {
+	readonly id: number;
 	readonly title: string;
 	readonly body: string;
-	/** 空文字なら、`body`をリンクにしない */
-	readonly url: string;
+	/** なければ、`body`をリンクにしない */
+	readonly url: string | null;
 }
 
 export interface DiscographyDemo {
-	readonly title: string;
+	readonly id: number;
+	readonly title: string | null;
 	/** 試聴プレーヤーの埋め込みHTML。検査してから表示する */
 	readonly iframe: string | null;
 }

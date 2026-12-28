@@ -7,6 +7,7 @@
 	--loading-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
 	--loading-travel-x: max(0px, calc(100dvw - var(--loading-left) - var(--loading-right) - var(--loading-size)));
 	--loading-travel-y: max(0px, calc(100dvh - var(--loading-top) - var(--loading-bottom) - var(--loading-size)));
+
 	position: fixed;
 	left: var(--loading-left);
 	bottom: var(--loading-bottom);
@@ -17,48 +18,60 @@
 	opacity: 1;
 	transition: opacity 180ms ease-out;
 
+	// NOTE: 濃さは外側の要素で変える。消えかけて戻っても、縁を回る動きは最初に戻らない
+	@starting-style {
+		opacity: 0;
+	}
+
 	&.loading-feedback-exiting {
 		opacity: 0;
 	}
 
-	.loading-artwork {
-		inline-size: 100%;
-		block-size: 100%;
-		--loading-heading: 0deg;
-		animation:
-			loading-edge-orbit 64s linear infinite,
-			loading-corner-heading 64s steps(1, end) infinite;
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+	}
+}
+
+.loading-artwork {
+	--loading-heading: 0deg;
+
+	inline-size: 100%;
+	block-size: 100%;
+	animation:
+		loading-edge-orbit 64s linear infinite,
+		loading-corner-heading 64s steps(1, end) infinite;
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
 	}
 
 	// NOTE: 向きは親で管理し、子だけを回す。画像が代わりの印に替わっても、動きは途切れない
-	.loading-artwork > picture,
-	.loading-artwork > .loading-fallback {
+	picture,
+	.loading-fallback {
+		display: block;
+		inline-size: 100%;
+		block-size: 100%;
 		rotate: var(--loading-heading);
 		transform-origin: center;
 		transform-box: border-box;
 	}
 
-	picture {
-		display: block;
-		inline-size: 100%;
-		block-size: 100%;
-	}
-	img,
-	.loading-fallback {
+	img {
 		display: block;
 		inline-size: 100%;
 		block-size: 100%;
 		object-fit: contain;
 	}
-}
 
-// NOTE: 濃さは外側の要素で変える。消えかけて戻っても、縁を回る動きは最初に戻らない
-@starting-style {
-	.loading-feedback {
-		opacity: 0;
+	.loading-fallback {
+		box-sizing: border-box;
+		border: 4px solid currentColor;
+		border-radius: 50%;
+		color: #82b38e;
 	}
 }
 
+// NOTE: 角ごとの違いを見比べられるよう、1つの角を1行で書く
 @keyframes loading-corner-heading {
 	0% {
 		--loading-heading: 0deg;
@@ -91,22 +104,4 @@
 	75% {
 		transform: translate3d(0, calc(-1 * var(--loading-travel-y)), 0);
 	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.loading-feedback {
-		transition: none;
-	}
-	.loading-feedback .loading-artwork {
-		animation: none;
-		transform: none;
-		--loading-heading: 0deg;
-	}
-}
-
-.loading-fallback {
-	box-sizing: border-box;
-	border: 4px solid currentColor;
-	border-radius: 50%;
-	color: #82b38e;
 }

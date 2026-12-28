@@ -10,30 +10,31 @@
 					<p>記事を読み込めませんでした</p>
 					<button type="button" class="underline" (click)="allArticles.reload()">再試行</button>
 				</div>
-			} @else if (!articles()) {
+			} @else if (articles(); as articles) {
+				@if (articles.length > 0) {
+					<div class="mt-6 grid grid-cols-1 gap-x-8 gap-y-8 sm:grid-cols-2 sm:gap-y-10">
+						@for (
+							article of articles
+								| paginate
+									: {
+											itemsPerPage: articlesPerPage,
+											currentPage: page.current(),
+									  };
+							track article.id
+						) {
+							<app-blog-card [article]="article" />
+						}
+					</div>
+					<div class="text-center my-12">
+						<pagination-controls (pageChange)="page.go($event)" />
+					</div>
+				} @else {
+					<div class="animate__animated animate__fadeIn">
+						<p class="text-2xl font-semibold text-gray-600">記事が見つかりませんでした</p>
+					</div>
+				}
+			} @else {
 				<p role="status" class="sr-only">記事を読み込み中…</p>
-			}
-			@if (articles()?.length) {
-				<div class="mt-6 grid grid-cols-1 gap-x-8 gap-y-8 sm:grid-cols-2 sm:gap-y-10">
-					@for (
-						article of articles()!
-							| paginate
-								: {
-										itemsPerPage: articlesPerPage,
-										currentPage: page.current(),
-								  };
-						track article.id
-					) {
-						<app-blog-card [article]="article"></app-blog-card>
-					}
-				</div>
-				<div class="text-center my-12">
-					<pagination-controls (pageChange)="page.go($event)"></pagination-controls>
-				</div>
-			} @else if (articles()) {
-				<div class="animate__animated animate__fadeIn">
-					<p class="text-2xl font-semibold text-gray-600">記事が見つかりませんでした</p>
-				</div>
 			}
 		</div>
 	</div>

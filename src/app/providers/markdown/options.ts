@@ -8,21 +8,21 @@ import {environment} from '../../../environments/environment';
  */
 export function markedOptionsFactory(): MarkedOptions {
 	const renderer = new MarkedRenderer();
-	const {image, link} = renderer;
+	const {image: originalImage, link: originalLink} = renderer;
 
 	// NOTE: markedが解析中の状態をthisで渡すので、アロー関数にはできない
 	renderer.image = function (token) {
 		const isOnCms = /^\/(?!\/)/.test(token.href);
 
-		return image.call(this, {...token, href: isOnCms ? environment.cmsUrl + token.href : token.href});
+		return originalImage.call(this, {...token, href: isOnCms ? environment.cmsUrl + token.href : token.href});
 	};
 
 	renderer.link = function (token) {
-		const html = link.call(this, token);
+		const html = originalLink.call(this, token);
 
-		return isInternal(token.href)
-			? html
-			: html.replace(/^<a /, '<a target="_blank" rel="noreferrer noopener nofollow" ');
+		if (isInternal(token.href)) return html;
+
+		return html.replace(/^<a /, '<a target="_blank" rel="noreferrer noopener nofollow" ');
 	};
 
 	return {renderer};

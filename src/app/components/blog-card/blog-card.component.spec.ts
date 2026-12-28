@@ -8,9 +8,9 @@ const renderCard = (article: Partial<Blog>) => render(BlogCardComponent, {inputs
 
 const links = () => screen.queryAllByRole('link').map(link => [link.textContent, link.getAttribute('href')]);
 
-describe('記事のカード', () => {
-	it('記事とタグへ、それぞれ独立したリンクを置く', async () => {
-		await renderCard({title: '新曲を公開', blogTags: [{tag: 'music'}]});
+suite('記事のカード', () => {
+	test('記事とタグへ、それぞれ独立したリンクを置く', async () => {
+		await renderCard({title: '新曲を公開', blogTags: [{id: 1, tag: 'music'}]});
 
 		expect(links()).toEqual([
 			['新曲を公開', '/blog/article/1'],
@@ -21,8 +21,8 @@ describe('記事のカード', () => {
 		);
 	});
 
-	it('Tabキーで、記事からタグの順に移れる', async () => {
-		await renderCard({title: '新曲を公開', blogTags: [{tag: 'music'}]});
+	test('Tabキーで、記事からタグの順に移れる', async () => {
+		await renderCard({title: '新曲を公開', blogTags: [{id: 1, tag: 'music'}]});
 
 		await userEvent.tab();
 		expect(document.activeElement?.textContent).toBe('新曲を公開');
@@ -31,7 +31,7 @@ describe('記事のカード', () => {
 		expect(document.activeElement?.textContent).toBe('music');
 	});
 
-	it('公開日を、見ている人のタイムゾーンで表示する', async () => {
+	test('公開日を、見ている人のタイムゾーンで表示する', async () => {
 		const createdAt = new Date(2024, 11, 31, 23, 30);
 
 		await renderCard({created_at: createdAt.toISOString()});
@@ -39,14 +39,14 @@ describe('記事のカード', () => {
 		expect(screen.getByText('2024/12/31')).toBeTruthy();
 	});
 
-	it('タグのない記事には、記事へのリンクだけを置く', async () => {
+	test('タグのない記事には、記事へのリンクだけを置く', async () => {
 		await renderCard({blogTags: []});
 
 		expect(links()).toEqual([['記事1', '/blog/article/1']]);
 	});
 
-	it('CMSに残った空のタグは表示しない', async () => {
-		await renderCard({blogTags: [null, {tag: ''}, {tag: ' \t\n'}, {tag: 'LXC'}]});
+	test('CMSに残った空のタグは表示しない', async () => {
+		await renderCard({blogTags: [null, {id: 1, tag: ''}, {id: 2, tag: ' \t\n'}, {id: 3, tag: 'LXC'}]});
 
 		expect(links()).toEqual([
 			['記事1', '/blog/article/1'],

@@ -7,17 +7,16 @@
 		"start": "ng serve",
 		"build": "node scripts/build-pages.mjs",
 		"watch": "ng build --watch --configuration development",
-		"typecheck": "corepack pnpm exec tsc -p tsconfig.spec.json --noEmit",
+		"typecheck": "corepack pnpm exec tsc -p tsconfig.spec.json --noEmit && corepack pnpm exec tsc -p tsconfig.node.json",
 		"lint": "ng lint",
 		"test": "ng test",
 		"check": "corepack pnpm run typecheck && corepack pnpm run lint && corepack pnpm run test",
-		"test:browser": "node --test \"src/**/*.browser.test.mjs\"",
-		"test:pages": "node --test scripts/build-pages.spec.test.mjs scripts/pages-patrons-proxy.spec.test.mjs",
-		"test:policy": "node --test scripts/renovate-caps.spec.test.mjs scripts/check-docs.spec.test.mjs",
+		"test:browser": "vitest run --config vitest.node.config.mts --project browser",
+		"test:pages": "vitest run --config vitest.node.config.mts build-pages pages-patrons-proxy",
+		"test:policy": "vitest run --config vitest.node.config.mts renovate-caps check-docs",
 		"docs:check": "node scripts/check-docs.mjs && typedoc --options typedoc.json",
 		"deps:check": "node scripts/renovate-caps.mjs",
-		"deps:sync": "node scripts/renovate-caps.mjs --write",
-		"deploy:check": "node scripts/cloudflare-smoke.mjs"
+		"deps:sync": "node scripts/renovate-caps.mjs --write"
 	},
 	"private": true,
 	"dependencies": {

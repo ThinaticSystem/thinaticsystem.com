@@ -13,8 +13,8 @@ const release = (id: number, overrides = {}) => ({
 
 const artwork = (name: string) => screen.getByRole('img', {name});
 
-describe('作品一覧', () => {
-	it('発売日の新しい順に並べ、作品の詳細へリンクする', async () => {
+suite('作品一覧', () => {
+	test('発売日の新しい順に並べ、作品の詳細へリンクする', async () => {
 		const page = await openPage('/discography');
 
 		await page.respond(RELEASES, [release(1, {release: '2024-01-01'}), release(2, {release: '2025-01-01'})]);
@@ -27,7 +27,7 @@ describe('作品一覧', () => {
 		expect(artwork('作品1のジャケット').getAttribute('width')).toBe('100%');
 	});
 
-	it('ジャケットのない作品には、代わりの画像を表示する', async () => {
+	test('ジャケットのない作品には、代わりの画像を表示する', async () => {
 		const page = await openPage('/discography');
 
 		await page.respond(RELEASES, [release(1, {artwork: null})]);
@@ -36,8 +36,8 @@ describe('作品一覧', () => {
 		expect(artwork('画像がありません').getAttribute('width')).toBeNull();
 	});
 
-	describe('読み込み中の終わり', () => {
-		it('読み込めなかった画像も含め、すべてのジャケットが揃うまで続ける', async () => {
+	suite('読み込み中の終わり', () => {
+		test('読み込めなかった画像も含め、すべてのジャケットが揃うまで続ける', async () => {
 			const page = await openPage('/discography');
 			await page.respond(RELEASES, [release(1), release(2)]);
 
@@ -48,7 +48,7 @@ describe('作品一覧', () => {
 			expect(page.isLoading()).toBe(false);
 		});
 
-		it('同じ画像の結果を重ねて数えない', async () => {
+		test('同じ画像の結果を重ねて数えない', async () => {
 			const page = await openPage('/discography');
 			await page.respond(RELEASES, [release(1), release(2)]);
 
@@ -58,7 +58,7 @@ describe('作品一覧', () => {
 			expect(page.isLoading()).toBe(true);
 		});
 
-		it('作品がなければ、画像を待たずに終える', async () => {
+		test('作品がなければ、画像を待たずに終える', async () => {
 			const page = await openPage('/discography');
 
 			await page.respond(RELEASES, []);
@@ -67,7 +67,7 @@ describe('作品一覧', () => {
 			expect(page.isLoading()).toBe(false);
 		});
 
-		it('画像を待っている間に別の画面へ移ると終える', async () => {
+		test('画像を待っている間に別の画面へ移ると終える', async () => {
 			const page = await openPage('/discography');
 			await page.respond(RELEASES, [release(1)]);
 
@@ -77,7 +77,7 @@ describe('作品一覧', () => {
 		});
 	});
 
-	it('取得に失敗したら、作品がない場合と区別して再試行を案内する', async () => {
+	test('取得に失敗したら、作品がない場合と区別して再試行を案内する', async () => {
 		const page = await openPage('/discography');
 
 		await page.fail(RELEASES);
@@ -92,7 +92,7 @@ describe('作品一覧', () => {
 		expect(screen.getByText('まだ作品がありません')).toBeTruthy();
 	});
 
-	it('取得中に別の画面へ移ると、通信を取り消す', async () => {
+	test('取得中に別の画面へ移ると、通信を取り消す', async () => {
 		const page = await openPage('/discography');
 		const request = page.http.expectOne(RELEASES);
 

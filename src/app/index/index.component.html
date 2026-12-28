@@ -65,7 +65,7 @@
 			<p role="alert" class="mt-5">おしらせを読み込めませんでした</p>
 		}
 		<ul class="mt-5 grid grid-cols-1 gap-5 sm:gap-6 sm:grid-cols-2 lg:grid-cols-2 auto-cols-auto" role="list">
-			@for (notice of notices(); track notice) {
+			@for (notice of notices(); track notice.id) {
 				<li class="col-span1 flex shadow-md rounded-md h-full">
 					<ng-template #noticeContent>
 						<div
@@ -93,15 +93,17 @@
 						</div>
 					</ng-template>
 					@if (notice.link.type === 'internal') {
-						<a [routerLink]="notice.link.tree" class="flex w-full cursor-pointer"
-							><ng-container [ngTemplateOutlet]="noticeContent"
-						/></a>
+						<a [routerLink]="notice.link.tree" class="flex w-full cursor-pointer">
+							<ng-container [ngTemplateOutlet]="noticeContent" />
+						</a>
 					} @else if (notice.link.type === 'external') {
-						<a [href]="notice.link.url" target="_blank" rel="noopener noreferrer" class="flex w-full cursor-pointer"
-							><ng-container [ngTemplateOutlet]="noticeContent"
-						/></a>
+						<a [href]="notice.link.url" target="_blank" rel="noopener noreferrer" class="flex w-full cursor-pointer">
+							<ng-container [ngTemplateOutlet]="noticeContent" />
+						</a>
 					} @else {
-						<div class="flex w-full"><ng-container [ngTemplateOutlet]="noticeContent" /></div>
+						<div class="flex w-full">
+							<ng-container [ngTemplateOutlet]="noticeContent" />
+						</div>
 					}
 				</li>
 			}
@@ -118,7 +120,8 @@
 					aria-label="生成されたデボビゲゴ"
 					aria-live="polite"
 					class="text-2xl sm:text-3xl md:text-4xl border-2 border-gray-300 dark:border-gray-600 rounded-md p-2"
-					>{{ debobi() ?? '—' }}
+				>
+					{{ debobi() ?? '—' }}
 				</output>
 
 				<div class="flex justify-around md:justify-start gap-8 my-8 md:my-auto">
@@ -186,7 +189,8 @@
 		<h2>支援者の方々</h2>
 		<div class="text-lg mt-5">
 			<ol>
-				@for (patron of patrons(); track patron) {
+				<!-- NOTE: 名前は重なることがあり、並びも取得後に変わらない -->
+				@for (patron of patrons(); track $index) {
 					<li class="inline-block mr-5">{{ patron.full_name }}</li>
 				}
 			</ol>

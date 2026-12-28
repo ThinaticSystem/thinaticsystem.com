@@ -2,11 +2,12 @@ import {admitPlayerUrl} from './embed-policy';
 
 const youtube = 'https://www.youtube.com/embed/EDfYEwWGhlg';
 const spotify = 'https://open.spotify.com/embed/track/5OkcBpFUdMIVYpjc88RMC6';
-const soundcloud = `https://w.soundcloud.com/player/?url=${encodeURIComponent('https://api.soundcloud.com/tracks/911614594')}`;
+const track = 'https://api.soundcloud.com/tracks/911614594';
+const soundcloud = `https://w.soundcloud.com/player/?url=${encodeURIComponent(track)}`;
 
-describe('試聴プレーヤーのURL', () => {
-	describe('許可するもの', () => {
-		it('YouTubeは、動画ページへのリンクも合わせて返す', () => {
+suite('試聴プレーヤーのURL', () => {
+	suite('許可するもの', () => {
+		test('YouTubeは、動画ページへのリンクも合わせて返す', () => {
 			expect(admitPlayerUrl(youtube)).toEqual({
 				provider: 'youtube',
 				src: youtube,
@@ -15,13 +16,13 @@ describe('試聴プレーヤーのURL', () => {
 			});
 		});
 
-		it('YouTubeのCookieを使わないホストは、そのまま保つ', () => {
+		test('YouTubeのCookieを使わないホストは、そのまま保つ', () => {
 			const nocookie = youtube.replace('www.youtube.com', 'www.youtube-nocookie.com');
 
 			expect(admitPlayerUrl(nocookie)?.src).toBe(nocookie);
 		});
 
-		it('Spotifyは、計測用のパラメーターを取り除く', () => {
+		test('Spotifyは、計測用のパラメーターを取り除く', () => {
 			expect(admitPlayerUrl(`${spotify}?utm_source=generator`)).toEqual({
 				provider: 'spotify',
 				src: spotify,
@@ -29,26 +30,26 @@ describe('試聴プレーヤーのURL', () => {
 			});
 		});
 
-		it('SoundCloudは、見た目の指定を残し、自動再生を止める', () => {
+		test('SoundCloudは、見た目の指定を残し、自動再生を止める', () => {
 			const player = admitPlayerUrl(`${soundcloud}&color=%23ABCDEF&show_comments=false`)!;
 
 			expect(player.provider).toBe('soundcloud');
 			expect(Object.fromEntries(new URL(player.src).searchParams)).toEqual({
-				url: 'https://api.soundcloud.com/tracks/911614594',
+				url: track,
 				auto_play: 'false',
 				color: '#abcdef',
 				show_comments: 'false',
 			});
 		});
 
-		it('SoundCloudの高さは、画像を大きく見せる指定に合わせる', () => {
+		test('SoundCloudの高さは、画像を大きく見せる指定に合わせる', () => {
 			expect(admitPlayerUrl(soundcloud)?.height).toBe(166);
 			expect(admitPlayerUrl(`${soundcloud}&visual=true`)?.height).toBe(300);
 		});
 	});
 
-	describe('許可しないもの', () => {
-		it.each([
+	suite('許可しないもの', () => {
+		test.each([
 			['HTTP', 'http://www.youtube.com/embed/EDfYEwWGhlg'],
 			['JavaScript', 'javascript:alert(1)'],
 			['データURL', 'data:text/html,unsafe'],
@@ -61,11 +62,11 @@ describe('試聴プレーヤーのURL', () => {
 			['Spotifyの利用者情報', spotify.replace('https://', 'https://user:password@')],
 			['既定以外のポート', 'https://www.youtube.com:8443/embed/EDfYEwWGhlg'],
 			['フラグメント', `${youtube}#fragment`],
-		])('%sは、許可しない', (_, url) => {
+		] satisfies readonly [name: string, url: string][])('%sは、許可しない', (_, url) => {
 			expect(admitPlayerUrl(url)).toBeNull();
 		});
 
-		it.each([
+		test.each([
 			['YouTubeの自動再生', `${youtube}?autoplay=1`],
 			['YouTubeの転送先', `${youtube}?redirect=https://evil.test`],
 			['YouTubeの動画ページ', 'https://www.youtube.com/watch?v=EDfYEwWGhlg'],
@@ -81,17 +82,17 @@ describe('試聴プレーヤーのURL', () => {
 			['SoundCloudの不正な色', `${soundcloud}&color=red`],
 			['SoundCloudの不正な真偽値', `${soundcloud}&visual=1`],
 			['SoundCloudの未知の指定', `${soundcloud}&unknown=true`],
-		])('%sは、許可しない', (_, url) => {
+		] satisfies readonly [name: string, url: string][])('%sは、許可しない', (_, url) => {
 			expect(admitPlayerUrl(url)).toBeNull();
 		});
 
-		it.each([
+		test.each([
 			['末尾の改行', `${youtube}\n`],
 			['曲のURLに続く、符号化した改行', `${soundcloud}%0A`],
 			['色に続く、符号化した改行', `${soundcloud}&color=%23ABCDEF%0A`],
 			['NUL文字', `${youtube}\u0000`],
 			['長すぎるURL', 'x'.repeat(4_097)],
-		])('%sは、許可しない', (_, url) => {
+		] satisfies readonly [name: string, url: string][])('%sは、許可しない', (_, url) => {
 			expect(admitPlayerUrl(url)).toBeNull();
 		});
 	});

@@ -12,6 +12,7 @@ import {DEBOBI_ENDPOINT, parseDebobi} from './debobi-api';
 import {notificationLink} from './notification-link';
 
 interface Notice {
+	readonly id: number;
 	readonly title: string;
 	readonly url: string;
 	readonly published_at: string;
@@ -42,10 +43,14 @@ export default class IndexComponent {
 	readonly notices = computed(() => {
 		if (!this.noticesResponse.hasValue()) return [];
 
-		return descendingBy(this.noticesResponse.value(), notice => notice.published_at).map(({title, url}) => {
+		return descendingBy(this.noticesResponse.value(), notice => notice.published_at).map(({id, title, url}) => {
 			const link = notificationLink(url, location.origin);
 
-			return {title, link: link.type === 'internal' ? {...link, tree: this.#router.parseUrl(link.url)} : link};
+			return {
+				id,
+				title,
+				link: link.type === 'internal' ? {...link, tree: this.#router.parseUrl(link.url)} : link,
+			};
 		});
 	});
 

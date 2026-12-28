@@ -12,5 +12,5 @@
 		"src/app/providers/**/*.ts",
 		"src/app/services/**/*.ts"
 	],
-	"exclude": ["src/**/*.spec.ts"]
+	"exclude": ["src/**/*.spec.ts", "src/**/*.browser.test.ts"]
 }

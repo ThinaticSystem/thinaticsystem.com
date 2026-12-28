@@ -97,7 +97,7 @@
 
 						<!-- PC用メニュー -->
 						<div class="relative pc-menu flex-none">
-							@for (link of headerLinks; track link) {
+							@for (link of headerLinks; track link.url) {
 								<a [routerLink]="link.url">{{ link.name }}</a>
 							}
 						</div>
@@ -126,8 +126,7 @@
 											stroke-linejoin="round"
 										/>
 									</svg>
-								}
-								@if (!darkMode()) {
+								} @else {
 									<svg
 										class="h-7 w-6"
 										fill="none"
@@ -208,7 +207,7 @@
 						</div>
 					</div>
 					<div class="mobile-menu mb-4">
-						@for (link of headerLinks; track link) {
+						@for (link of headerLinks; track link.url) {
 							<a (click)="openMenu.set(false)" [routerLink]="link.url">{{ link.name }}</a>
 						}
 					</div>
@@ -224,7 +223,7 @@
 
 <footer>
 	<nav aria-label="footer">
-		@for (link of footerLinks; track link) {
+		@for (link of footerLinks; track link.url) {
 			<div>
 				<a [href]="link.url" rel="noopener noreferrer" target="_blank">{{ link.name }}</a>
 			</div>

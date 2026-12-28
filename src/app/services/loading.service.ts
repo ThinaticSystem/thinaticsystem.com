@@ -16,9 +16,11 @@ export class LoadingService {
 	readonly #contents = signal<readonly Signal<boolean>[]>([]);
 	readonly #feedback = signal<Feedback>('hidden');
 
-	readonly loading = computed(
-		() => this.#router.currentNavigation() !== null || this.#contents().some(pending => pending()),
-	);
+	readonly loading = computed(() => {
+		const isNavigating = this.#router.currentNavigation() !== null;
+
+		return isNavigating || this.#contents().some(pending => pending());
+	});
 	readonly feedbackVisible = computed(() => this.#feedback() !== 'hidden');
 	readonly feedbackExiting = computed(() => this.#feedback() === 'exiting');
 
@@ -38,9 +40,9 @@ export class LoadingService {
 	 */
 	track(pending: Signal<boolean>): void {
 		this.#contents.update(contents => [...contents, pending]);
-		inject(DestroyRef).onDestroy(() =>
-			this.#contents.update(contents => contents.filter(content => content !== pending)),
-		);
+		inject(DestroyRef).onDestroy(() => {
+			this.#contents.update(contents => contents.filter(content => content !== pending));
+		});
 	}
 
 	#nextFeedback(): {readonly to: Feedback; readonly afterInMs: number} | null {

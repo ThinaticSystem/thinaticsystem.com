@@ -1,7 +1,7 @@
 import {vi} from 'vitest';
 import {NotificationService} from './notification.service';
 
-describe('NotificationService', () => {
+suite('NotificationService', () => {
 	let notification: NotificationService;
 
 	beforeEach(() => {
@@ -13,11 +13,11 @@ describe('NotificationService', () => {
 		vi.useRealTimers();
 	});
 
-	it('最初は何も表示しない', () => {
+	test('最初は何も表示しない', () => {
 		expect(notification.message()).toBeNull();
 	});
 
-	it('渡された文言を3秒間表示する', () => {
+	test('渡された文言を3秒間表示する', () => {
 		notification.show('記事のリンクをコピーしました');
 
 		vi.advanceTimersByTime(2_999);
@@ -27,13 +27,13 @@ describe('NotificationService', () => {
 		expect(notification.message()).toBeNull();
 	});
 
-	it('文言を省略すると、コピーの完了を伝える', () => {
+	test('文言を省略すると、コピーの完了を伝える', () => {
 		notification.show();
 
 		expect(notification.message()).toBe('コピーしました！');
 	});
 
-	it('閉じると、3秒を待たずに消える', () => {
+	test('閉じると、3秒を待たずに消える', () => {
 		notification.show();
 		notification.close();
 

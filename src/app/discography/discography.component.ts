@@ -17,9 +17,11 @@ export default class DiscographyComponent {
 	readonly environment = environment;
 
 	readonly response = httpResource<readonly Discography[]>(() => `${environment.cmsUrl}/discographies`);
-	readonly releases = computed(() =>
-		this.response.hasValue() ? descendingBy(this.response.value(), release => release.release) : [],
-	);
+	readonly releases = computed(() => {
+		if (!this.response.hasValue()) return [];
+
+		return descendingBy(this.response.value(), release => release.release);
+	});
 
 	readonly #settledArtworks = linkedSignal<readonly Discography[], ReadonlySet<Discography>>({
 		source: this.releases,

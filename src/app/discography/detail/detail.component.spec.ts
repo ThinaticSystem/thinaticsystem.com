@@ -20,12 +20,12 @@ const release = (overrides = {}) => ({
 	...overrides,
 });
 
-describe('作品の詳細', () => {
+suite('作品の詳細', () => {
 	afterEach(() => {
 		vi.restoreAllMocks();
 	});
 
-	it('作品の情報と入手先を表示する', async () => {
+	test('作品の情報と入手先を表示する', async () => {
 		const page = await openPage('/discography/1');
 		expect(TestBed.inject(Title).getTitle()).toBe('Discography | しなちくシステム');
 		expect(page.isLoading()).toBe(true);
@@ -33,7 +33,7 @@ describe('作品の詳細', () => {
 		await page.respond(
 			RELEASE,
 			release({
-				detailComponent: [{title: 'ジャンル', body: 'ハウス', url: ''}],
+				detailComponent: [{id: 1, title: 'ジャンル', body: 'ハウス', url: null}],
 				buyComponent: [{id: 1, store: 'BOOTH', url: 'https://example.test/buy'}],
 				dlComponent: [{id: 1, name: 'Spotify', url: 'https://example.test/stream'}],
 			}),
@@ -48,7 +48,7 @@ describe('作品の詳細', () => {
 		expect(screen.getByRole('link', {name: 'Spotify'}).getAttribute('href')).toBe('https://example.test/stream');
 	});
 
-	it('ジャケットがなければ、代わりの画像を表示する', async () => {
+	test('ジャケットがなければ、代わりの画像を表示する', async () => {
 		const page = await openPage('/discography/1');
 
 		await page.respond(RELEASE, release({artwork: null}));
@@ -58,7 +58,7 @@ describe('作品の詳細', () => {
 		);
 	});
 
-	it('ジャケットの読み込みを待たずに、読み込み中を終える', async () => {
+	test('ジャケットの読み込みを待たずに、読み込み中を終える', async () => {
 		const page = await openPage('/discography/1');
 
 		await page.respond(RELEASE, release());
@@ -66,7 +66,7 @@ describe('作品の詳細', () => {
 		expect(page.isLoading()).toBe(false);
 	});
 
-	it('作品を取得できなければ、記録を残して一覧へ移る', async () => {
+	test('作品を取得できなければ、記録を残して一覧へ移る', async () => {
 		const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 		const page = await openPage('/discography/1');
 
@@ -76,7 +76,7 @@ describe('作品の詳細', () => {
 		expect(logged).toHaveBeenCalledOnce();
 	});
 
-	it('取得中に別の画面へ移ると、通信を取り消す', async () => {
+	test('取得中に別の画面へ移ると、通信を取り消す', async () => {
 		const page = await openPage('/discography/1');
 		const request = page.http.expectOne(RELEASE);
 

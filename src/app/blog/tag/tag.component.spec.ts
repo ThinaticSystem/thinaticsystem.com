@@ -1,18 +1,21 @@
 import {TestBed} from '@angular/core/testing';
 import {Title} from '@angular/platform-browser';
 import {screen} from '@testing-library/angular';
-import {blogWith} from '../../../test-support/blog';
+import {articleTitles, blogWith} from '../../../test-support/blog';
 import {cms, openPage} from '../../../test-support/page';
 
 const ALL_ARTICLES = cms('/blogs');
 
-const articleTitles = () => screen.queryAllByRole('link', {name: /^記事\d+$/}).map(link => link.textContent);
-
 const taggedArticle = (id: number, tag: string) =>
-	blogWith({id, title: `記事${id}`, blogTags: [{tag}], created_at: new Date(2024, 0, id).toISOString()});
+	blogWith({
+		id,
+		title: `記事${id}`,
+		blogTags: [{id, tag}],
+		created_at: new Date(2024, 0, id).toISOString(),
+	});
 
-describe('タグの付いた記事の一覧', () => {
-	it('タグの付いた記事だけを、新しい順に並べる', async () => {
+suite('タグの付いた記事の一覧', () => {
+	test('タグの付いた記事だけを、新しい順に並べる', async () => {
 		const page = await openPage('/blog/tag/音楽');
 
 		await page.respond(ALL_ARTICLES, [taggedArticle(1, '音楽'), taggedArticle(2, '日記'), taggedArticle(3, '音楽')]);
@@ -23,7 +26,7 @@ describe('タグの付いた記事の一覧', () => {
 		expect(page.isLoading()).toBe(false);
 	});
 
-	it('取得中は、見た目を変えずに支援技術へ伝える', async () => {
+	test('取得中は、見た目を変えずに支援技術へ伝える', async () => {
 		await openPage('/blog/tag/音楽');
 
 		const status = screen.getByRole('status');
@@ -32,7 +35,7 @@ describe('タグの付いた記事の一覧', () => {
 		expect(screen.queryByText('記事が見つかりませんでした')).toBeNull();
 	});
 
-	it('記事がなければ、一覧へ戻る方法を残して伝える', async () => {
+	test('記事がなければ、一覧へ戻る方法を残して伝える', async () => {
 		const page = await openPage('/blog/tag/音楽');
 
 		await page.respond(ALL_ARTICLES, []);
@@ -41,7 +44,7 @@ describe('タグの付いた記事の一覧', () => {
 		expect(screen.getByRole('link', {name: '記事一覧へ'}).getAttribute('href')).toBe('/blog');
 	});
 
-	it('URLで特別な意味を持つ文字も、タグの一部として扱う', async () => {
+	test('URLで特別な意味を持つ文字も、タグの一部として扱う', async () => {
 		const tag = 'C++ / A&B?#日本';
 		const page = await openPage(`/blog/tag/${encodeURIComponent(tag)}`);
 
@@ -51,7 +54,7 @@ describe('タグの付いた記事の一覧', () => {
 		expect(articleTitles()).toEqual(['記事1']);
 	});
 
-	it('ページや別のタグへ移るときは、取得済みの記事を使う', async () => {
+	test('ページや別のタグへ移るときは、取得済みの記事を使う', async () => {
 		const page = await openPage('/blog/tag/音楽?page=2');
 		await page.respond(ALL_ARTICLES, [
 			taggedArticle(8, '日記'),
@@ -67,7 +70,7 @@ describe('タグの付いた記事の一覧', () => {
 		page.http.expectNone(ALL_ARTICLES);
 	});
 
-	it('取得に失敗したら、記事がない場合と区別して再試行を案内する', async () => {
+	test('取得に失敗したら、記事がない場合と区別して再試行を案内する', async () => {
 		const page = await openPage('/blog/tag/音楽');
 
 		await page.fail(ALL_ARTICLES);
@@ -82,7 +85,7 @@ describe('タグの付いた記事の一覧', () => {
 		expect(articleTitles()).toEqual(['記事1']);
 	});
 
-	it('取得中に別の画面へ移ると、通信を取り消す', async () => {
+	test('取得中に別の画面へ移ると、通信を取り消す', async () => {
 		const page = await openPage('/blog/tag/音楽');
 		const request = page.http.expectOne(ALL_ARTICLES);
 

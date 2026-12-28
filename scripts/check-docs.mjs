@@ -13,7 +13,7 @@ import {parse} from 'yaml';
  */
 export function findProblems(file, text) {
 	const [, frontmatter, body] = /^---\n(.*?)\n---\n(.*)$/s.exec(text) ?? [];
-	if (frontmatter === undefined) return ['frontmatterがない'];
+	if (frontmatter === undefined || body === undefined) return ['frontmatterがない'];
 
 	const problems = [];
 	const {description, tags} = parse(frontmatter) ?? {};
@@ -21,7 +21,9 @@ export function findProblems(file, text) {
 	if (!tags?.length) problems.push('tagsがない');
 
 	walkTokens(lexer(body), token => {
-		if (token.type === 'text' && !token.tokens && token.text.includes('。')) problems.push(`句点がある: ${token.text}`);
+		if (token.type === 'text' && !token.tokens && token.text.includes('。')) {
+			problems.push(`句点がある: ${token.text}`);
+		}
 
 		if (token.type === 'link' && !/^(?:[a-z]+:|#)/.test(token.href)) {
 			const [path] = token.href.split('#');
@@ -33,10 +35,11 @@ export function findProblems(file, text) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-	const files = execFileSync('git', ['ls-files', '*.md', ':!*AGENTS.md'], {encoding: 'utf8'}).trim().split('\n');
-	const problems = files.flatMap(file =>
-		findProblems(file, readFileSync(file, 'utf8')).map(problem => `${file}: ${problem}`),
-	);
+	const list = execFileSync('git', ['ls-files', '*.md', ':!*AGENTS.md'], {encoding: 'utf8'});
+	const files = list.trim().split('\n');
+	const problems = files.flatMap(file => {
+		return findProblems(file, readFileSync(file, 'utf8')).map(problem => `${file}: ${problem}`);
+	});
 
 	if (problems.length > 0) {
 		console.error(problems.join('\n'));

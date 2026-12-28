@@ -6,7 +6,7 @@ import {DEBOBI_ENDPOINT} from './debobi-api';
 const NOTICES = cms('/notifications');
 const PATRONS = environment.patronsUrl;
 
-const notice = (title: string, url: string, published_at = '2024-01-01') => ({title, url, published_at});
+const notice = (id: number, title: string, url: string, published_at: string) => ({id, title, url, published_at});
 
 const patron = (full_name: string, lifetime_support_cents: number, patron_status: string | null = 'active_patron') => ({
 	data: {attributes: {full_name, lifetime_support_cents, patron_status}},
@@ -20,28 +20,25 @@ const listItems = (heading: string) => {
 		.map(item => item.textContent?.trim());
 };
 
-describe('トップページ', () => {
-	describe('おしらせ', () => {
-		it('新しい順に並べ、リンク先に合わせて開き方を変える', async () => {
+suite('トップページ', () => {
+	suite('おしらせ', () => {
+		test('新しい順に並べ、リンク先に合わせて開き方を変える', async () => {
 			const page = await openPage('/');
 
 			await page.respond(NOTICES, [
-				notice('古いおしらせ', '/about', '2024-01-01'),
-				notice('外部のおしらせ', 'https://example.test/news', '2024-02-01'),
-				notice('リンクのないおしらせ', '', '2024-03-01'),
+				notice(1, '古いおしらせ', '/about', '2024-01-01'),
+				notice(2, '外部のおしらせ', 'https://example.test/news', '2024-02-01'),
+				notice(3, 'リンクのないおしらせ', '', '2024-03-01'),
 			]);
 
-			expect(listItems('おしらせ').map(item => item?.split('「')[0])).toEqual([
-				'リンクのないおしらせ',
-				'外部のおしらせ',
-				'古いおしらせ',
-			]);
+			const titles = listItems('おしらせ').map(item => item?.split('「')[0]);
+			expect(titles).toEqual(['リンクのないおしらせ', '外部のおしらせ', '古いおしらせ']);
 			expect(screen.getByRole('link', {name: /古いおしらせ/}).getAttribute('href')).toBe('/about');
 			expect(screen.getByRole('link', {name: /外部のおしらせ/}).getAttribute('target')).toBe('_blank');
 			expect(screen.queryByRole('link', {name: /リンクのないおしらせ/})).toBeNull();
 		});
 
-		it('取得が終わるまでを読み込み中とし、ほかの取得は待たない', async () => {
+		test('取得が終わるまでを読み込み中とし、ほかの取得は待たない', async () => {
 			const page = await openPage('/');
 			expect(page.isLoading()).toBe(true);
 
@@ -52,7 +49,7 @@ describe('トップページ', () => {
 			page.http.expectOne(DEBOBI_ENDPOINT);
 		});
 
-		it('取得に失敗したことを伝え、読み込み中を終える', async () => {
+		test('取得に失敗したことを伝え、読み込み中を終える', async () => {
 			const page = await openPage('/');
 
 			await page.fail(NOTICES);
@@ -62,8 +59,8 @@ describe('トップページ', () => {
 		});
 	});
 
-	describe('支援者', () => {
-		it('現在と過去の支援者を、支援額の多い順に並べる', async () => {
+	suite('支援者', () => {
+		test('現在と過去の支援者を、支援額の多い順に並べる', async () => {
 			const page = await openPage('/');
 
 			await page.respond(PATRONS, [
@@ -76,7 +73,7 @@ describe('トップページ', () => {
 			expect(listItems('支援者の方々')).toEqual(['支援者B', '支援者A']);
 		});
 
-		it('取得に失敗しても、ほかの内容に影響しない', async () => {
+		test('取得に失敗しても、ほかの内容に影響しない', async () => {
 			const page = await openPage('/');
 
 			await page.fail(PATRONS);
@@ -86,14 +83,16 @@ describe('トップページ', () => {
 		});
 	});
 
-	describe('デボビゲゴの生成', () => {
+	suite('デボビゲゴの生成', () => {
 		const output = () => screen.getByLabelText('生成されたデボビゲゴ').textContent?.trim();
 		const copyButton = () =>
-			screen.getByRole<HTMLButtonElement>('button', {name: 'デボビゲゴをクリップボードにコピーします'});
+			screen.getByRole<HTMLButtonElement>('button', {
+				name: 'デボビゲゴをクリップボードにコピーします',
+			});
 		const shareLink = () => screen.queryByRole('link', {name: 'Xでデボビゲゴを共有します'});
 		const regenerate = () => screen.getByRole('button', {name: 'デボビゲゴを生成します'}).click();
 
-		it('生成が終わると、コピーと共有ができるようになる', async () => {
+		test('生成が終わると、コピーと共有ができるようになる', async () => {
 			const page = await openPage('/');
 			expect(output()).toBe('—');
 			expect(screen.getByText('生成中…')).toBeTruthy();
@@ -106,7 +105,7 @@ describe('トップページ', () => {
 			expect(screen.queryByText('生成中…')).toBeNull();
 			expect(copyButton().disabled).toBe(false);
 			const share = new URL(shareLink()!.getAttribute('href')!);
-			expect(share.origin + share.pathname).toBe('https://twitter.com/intent/tweet');
+			expect(share.origin + share.pathname).toBe('https://x.com/intent/tweet');
 			expect(Object.fromEntries(share.searchParams)).toEqual({
 				text: '「日本語 & # ? + %」\n',
 				url: `${location.href}\n`,
@@ -114,7 +113,7 @@ describe('トップページ', () => {
 			});
 		});
 
-		it('最初の生成に失敗したら、やり直せることを伝える', async () => {
+		test('最初の生成に失敗したら、やり直せることを伝える', async () => {
 			const page = await openPage('/');
 
 			await page.fail(DEBOBI_ENDPOINT);
@@ -124,7 +123,7 @@ describe('トップページ', () => {
 			expect(shareLink()).toBeNull();
 		});
 
-		it('作り直しに失敗しても、前の結果をコピーと共有に使える', async () => {
+		test('作り直しに失敗しても、前の結果をコピーと共有に使える', async () => {
 			const page = await openPage('/');
 			await page.respond(DEBOBI_ENDPOINT, {generated: '前の結果'});
 
@@ -138,7 +137,7 @@ describe('トップページ', () => {
 			expect(new URL(shareLink()!.getAttribute('href')!).searchParams.get('text')).toBe('「前の結果」\n');
 		});
 
-		it('生成中にもう一度押すと、前の通信を取り消して作り直す', async () => {
+		test('生成中にもう一度押すと、前の通信を取り消して作り直す', async () => {
 			const page = await openPage('/');
 			const first = page.http.expectOne(DEBOBI_ENDPOINT);
 
@@ -150,7 +149,7 @@ describe('トップページ', () => {
 			expect(output()).toBe('新しい結果');
 		});
 
-		it('応答がないまま待ち続けないよう、通信に10秒の期限を付ける', async () => {
+		test('応答がないまま待ち続けないよう、通信に10秒の期限を付ける', async () => {
 			const page = await openPage('/');
 			const request = page.http.expectOne(DEBOBI_ENDPOINT);
 
@@ -158,7 +157,7 @@ describe('トップページ', () => {
 		});
 	});
 
-	it('取得中に別の画面へ移ると、すべての通信を取り消す', async () => {
+	test('取得中に別の画面へ移ると、すべての通信を取り消す', async () => {
 		const page = await openPage('/');
 		const requests = [NOTICES, PATRONS, DEBOBI_ENDPOINT].map(url => page.http.expectOne(url));
 

@@ -17,6 +17,7 @@
 	from {
 		opacity: 0;
 	}
+
 	to {
 		opacity: 1;
 	}
@@ -92,6 +93,10 @@ body {
 main > router-outlet + * {
 	display: block;
 	animation: page-scene-enter 180ms ease-out;
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+	}
 }
 
 @keyframes page-scene-enter {
@@ -99,14 +104,9 @@ main > router-outlet + * {
 		opacity: 0.94;
 		transform: translateY(2px);
 	}
+
 	to {
 		opacity: 1;
 		transform: none;
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	main > router-outlet + * {
-		animation: none;
 	}
 }

@@ -1,8 +1,6 @@
-import assert from 'node:assert/strict';
-import {describe, test} from 'node:test';
-import {styleOf, useSite} from '../../test-support/browser.mjs';
+import {styleOf, useSite, waitForStyle} from '../../test-support/browser';
 
-describe('404の画面', () => {
+suite('404の画面', () => {
 	const site = useSite();
 
 	test('サイトトップへのリンクをボタンの形で見せる', async () => {
@@ -10,17 +8,14 @@ describe('404の画面', () => {
 		const link = page.getByRole('link', {name: 'サイトトップに戻る', exact: true});
 		await link.waitFor();
 
-		assert.deepEqual(await styleOf(link, ['padding', 'borderRadius', 'backgroundColor']), {
+		expect(await styleOf(link, ['padding', 'borderRadius', 'backgroundColor'])).toEqual({
 			padding: '16px 40px',
 			borderRadius: '6px',
 			backgroundColor: 'rgb(183, 221, 194)',
 		});
 
 		await link.hover();
-		await page.waitForFunction(
-			element => getComputedStyle(element).backgroundColor === 'rgb(163, 215, 178)',
-			await link.elementHandle(),
-		);
+		await waitForStyle(link, 'backgroundColor', 'rgb(163, 215, 178)');
 
 		await link.click();
 		await page.getByRole('heading', {name: 'しなちくシステム', exact: true}).waitFor();

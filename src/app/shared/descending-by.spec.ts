@@ -1,21 +1,21 @@
 import {descendingBy} from './descending-by';
 
-describe('descendingBy', () => {
-	it('日付の新しい順に並べる', () => {
+suite('descendingBy', () => {
+	test('日付の新しい順に並べる', () => {
 		const items = [{date: '2024-01-01'}, {date: '2025-01-01'}, {date: '2024-06-01'}];
 
-		expect(descendingBy(items, item => item.date).map(item => item.date)).toEqual([
-			'2025-01-01',
-			'2024-06-01',
-			'2024-01-01',
+		expect(descendingBy(items, item => item.date)).toEqual([
+			{date: '2025-01-01'},
+			{date: '2024-06-01'},
+			{date: '2024-01-01'},
 		]);
 	});
 
-	it('数値は大きさで比べる', () => {
+	test('数値は大きさで比べる', () => {
 		expect(descendingBy([9, 100, 20], value => value)).toEqual([100, 20, 9]);
 	});
 
-	it('同じ値の項目は、元と逆の順に並べる', () => {
+	test('同じ値の項目は、元と逆の順に並べる', () => {
 		const items = [
 			{id: 1, date: '2024-01-01'},
 			{id: 2, date: '2024-01-01'},
@@ -24,7 +24,7 @@ describe('descendingBy', () => {
 		expect(descendingBy(items, item => item.date).map(item => item.id)).toEqual([2, 1]);
 	});
 
-	it('渡された配列を変えない', () => {
+	test('渡された配列を変えない', () => {
 		const items = Object.freeze([1, 2, 3]);
 
 		expect(descendingBy(items, value => value)).toEqual([3, 2, 1]);

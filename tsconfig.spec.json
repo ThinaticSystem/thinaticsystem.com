@@ -5,13 +5,5 @@
 		"types": ["vitest/globals", "node"]
 	},
 
-	"include": ["src/**/*.spec.ts", "src/test-setup.ts", "src/test-providers.ts", "src/**/*.d.ts"],
-	"angularCompilerOptions": {
-		"extendedDiagnostics": {
-			"checks": {
-				"nullishCoalescingNotNullable": "suppress",
-				"optionalChainNotNullable": "suppress"
-			}
-		}
-	}
+	"include": ["src/**/*.spec.ts", "src/test-setup.ts", "src/test-providers.ts", "src/**/*.d.ts"]
 }

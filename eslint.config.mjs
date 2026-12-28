@@ -5,7 +5,7 @@ import tseslint from 'typescript-eslint';
 export default tseslint.config(
 	globalIgnores(['projects/**/*']),
 	{
-		files: ['**/*.ts'],
+		files: ['**/*.{ts,mts}'],
 		extends: [...tseslint.configs.recommended, ...angular.configs.tsRecommended],
 		processor: angular.processInlineTemplates,
 		rules: {
@@ -24,6 +24,16 @@ export default tseslint.config(
 					prefix: 'app',
 					style: 'kebab-case',
 				},
+			],
+		},
+	},
+	{
+		files: ['**/*.spec.ts', '**/*.browser.test.ts'],
+		rules: {
+			'no-restricted-globals': [
+				'error',
+				{name: 'describe', message: 'suiteを使う'},
+				{name: 'it', message: 'testを使う'},
 			],
 		},
 	},

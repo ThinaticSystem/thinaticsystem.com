@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   verify:
-    name: build, tests, browser, docs, delivery checks
+    name: build, tests, browser, docs
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -54,5 +54,3 @@ jobs:
         run: corepack pnpm run test:browser
       - name: TypeDoc
         run: corepack pnpm run docs:check
-      - name: Fixture-only local HTTP contract smoke
-        run: corepack pnpm run deploy:check

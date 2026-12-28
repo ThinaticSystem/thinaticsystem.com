@@ -7,14 +7,14 @@ import {AppComponent} from './app.component';
 const themeButton = () => screen.getByRole('button', {name: 'ライトモードとダークモードを切り替えます'});
 const isDark = () => document.documentElement.classList.contains('dark');
 
-describe('サイト全体の枠', () => {
+suite('サイト全体の枠', () => {
 	afterEach(() => {
 		localStorage.clear();
 		vi.restoreAllMocks();
 	});
 
-	describe('テーマ', () => {
-		it('切り替えた結果を、次に開いたときのために保存する', async () => {
+	suite('テーマ', () => {
+		test('切り替えた結果を、次に開いたときのために保存する', async () => {
 			await render(AppComponent);
 			expect(themeButton().getAttribute('aria-pressed')).toBe('false');
 
@@ -28,14 +28,14 @@ describe('サイト全体の枠', () => {
 			expect(localStorage.getItem('theme')).toBe('light');
 		});
 
-		it.each([
-			{stored: null, osPrefersDark: true, dark: true},
-			{stored: null, osPrefersDark: false, dark: false},
-			{stored: 'light', osPrefersDark: true, dark: false},
-			{stored: 'dark', osPrefersDark: false, dark: true},
-		])(
-			'保存した設定が$stored、OSのダーク設定が$osPrefersDark なら、ダークモードは$dark',
-			async ({stored, osPrefersDark, dark}) => {
+		test.each([
+			[null, true, true],
+			[null, false, false],
+			['light', true, false],
+			['dark', false, true],
+		] satisfies readonly [stored: string | null, osPrefersDark: boolean, dark: boolean][])(
+			'保存した設定が%s、OSのダーク設定が%sなら、ダークモードは%s',
+			async (stored, osPrefersDark, dark) => {
 				if (stored !== null) localStorage.setItem('theme', stored);
 				vi.spyOn(window, 'matchMedia').mockReturnValue({matches: osPrefersDark} as MediaQueryList);
 
@@ -46,8 +46,8 @@ describe('サイト全体の枠', () => {
 		);
 	});
 
-	describe('モバイルメニュー', () => {
-		it('開いて、閉じられる', async () => {
+	suite('モバイルメニュー', () => {
+		test('開いて、閉じられる', async () => {
 			await render(AppComponent);
 			const menuButton = screen.getByRole('button', {name: 'メニューを開きます'});
 			expect(menuButton.getAttribute('aria-expanded')).toBe('false');
@@ -61,10 +61,10 @@ describe('サイト全体の枠', () => {
 		});
 	});
 
-	describe('インバウンド用のロゴ', () => {
+	suite('インバウンド用のロゴ', () => {
 		const inboundLogo = () => screen.queryByRole('img', {name: 'しなちくシステム'});
 
-		it('URLの指定で切り替え、次に開いたときも引き継ぐ', async () => {
+		test('URLの指定で切り替え、次に開いたときも引き継ぐ', async () => {
 			const {navigate} = await render(AppComponent, {
 				providers: [provideRouter([])],
 				routes: [{path: '', children: []}],

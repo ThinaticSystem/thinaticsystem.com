@@ -6,15 +6,14 @@
 				<!-- アートワーク -->
 				<div class="lg:row-end-1 lg:col-span-4">
 					<div class="rounded-3xl shadow-lg bg-gray-100 overflow-hidden">
-						@if (release.artwork) {
+						@if (release.artwork; as artwork) {
 							<img
-								[alt]="release.artwork.alternativeText"
-								[src]="environment.cmsUrl + release.artwork.url"
+								[alt]="artwork.alternativeText"
+								[src]="environment.cmsUrl + artwork.url"
 								class="aspect-square object-cover"
 								width="100%"
 							/>
-						}
-						@if (!release.artwork) {
+						} @else {
 							<img
 								[src]="environment.cmsUrl + '/uploads/noimage_f16114bd25.png'"
 								alt="画像がありません"
@@ -41,34 +40,29 @@
 						class="description text-gray-500 dark:text-gray-300"
 					></div>
 					<!-- 詳細情報がある場合 -->
-					@if (release.detailComponent.length !== 0) {
+					@if (release.detailComponent.length > 0) {
 						<div class="mt-10">
-							@for (detail of release.detailComponent; track detail) {
+							@for (detail of release.detailComponent; track detail.id) {
 								<div class="detail">
 									<p>{{ detail.title }}</p>
-									@if (!detail.url) {
-										<p class="text-gray-500 dark:text-gray-300 col-span-3">{{ detail.body }}</p>
-									}
-									@if (detail.url) {
-										<a
-											[href]="detail.url"
-											class="body text-gray-500 dark:text-gray-300 col-span-3 link"
-											target="_blank"
-										>
+									@if (detail.url; as url) {
+										<a [href]="url" class="body text-gray-500 dark:text-gray-300 col-span-3 link" target="_blank">
 											<p>{{ detail.body }}</p>
 										</a>
+									} @else {
+										<p class="text-gray-500 dark:text-gray-300 col-span-3">{{ detail.body }}</p>
 									}
 								</div>
 							}
 						</div>
 					}
 					<!-- 購入リンクがある場合 -->
-					@if (release.buyComponent.length !== 0) {
+					@if (release.buyComponent.length > 0) {
 						<div class="border-t border-gray-200 mt-10 pt-10">
 							<h3 class="text-gray-900 dark:text-gray-100">Buy</h3>
 							<div class="prose prose-sm text-gray-500">
 								<div class="buy-links">
-									@for (dl of release.buyComponent; track dl) {
+									@for (dl of release.buyComponent; track dl.id) {
 										<a [href]="dl.url" target="_blank">{{ dl.store }}</a>
 									}
 								</div>
@@ -76,12 +70,12 @@
 						</div>
 					}
 					<!-- DLまたはストリーミング配信用リンクがある場合 -->
-					@if (release.dlComponent.length !== 0) {
+					@if (release.dlComponent.length > 0) {
 						<div class="border-t border-gray-200 mt-10 pt-10">
 							<h3 class="opacity-80">Download / Streaming</h3>
 							<div class="prose prose-sm">
 								<div class="buy-links">
-									@for (dl of release.dlComponent; track dl) {
+									@for (dl of release.dlComponent; track dl.id) {
 										<a [href]="dl.url" target="_blank">{{ dl.name }}</a>
 									}
 								</div>
@@ -91,19 +85,23 @@
 					<!-- 共有ボタン -->
 					<div class="border-t border-gray-200 mt-10 pt-10">
 						<app-share
-							[share]="{text: '「' + release.title + '」', url: url, copyMsg: '楽曲情報をコピーしました!'}"
-						></app-share>
+							[share]="{
+								text: '「' + release.title + '」',
+								url: url,
+								copyMsg: '楽曲情報をコピーしました!',
+							}"
+						/>
 					</div>
 				</div>
 				<div class="w-full max-w-2xl mx-auto mt-16 lg:max-w-none lg:mt-0 lg:col-span-4">
 					<!-- デモ -->
-					@if (release.demoComponent.length !== 0) {
+					@if (release.demoComponent.length > 0) {
 						<h2 class="text-2xl opacity-80">Demo</h2>
 						<div class="prose prose-sm text-gray-500">
-							@for (demo of release.demoComponent; track demo) {
+							@for (demo of release.demoComponent; track demo.id) {
 								<div class="my-4">
 									<p class="text-sm text-gray-500 dark:text-gray-300">{{ demo.title }}</p>
-									<app-media-embed [html]="demo.iframe" [title]="demo.title"></app-media-embed>
+									<app-media-embed [html]="demo.iframe" [title]="demo.title" />
 								</div>
 							}
 						</div>

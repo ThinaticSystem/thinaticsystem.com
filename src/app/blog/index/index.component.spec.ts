@@ -1,16 +1,14 @@
 import {TestBed} from '@angular/core/testing';
 import {Router} from '@angular/router';
 import {screen} from '@testing-library/angular';
-import {blogWith} from '../../../test-support/blog';
+import {articleTitles, blogWith} from '../../../test-support/blog';
 import {cms, openPage} from '../../../test-support/page';
 
 const articlesOnPage = (page: number) => cms(`/blogs?_sort=published_at:desc&_limit=6&_start=${6 * (page - 1)}`);
 const ARTICLE_COUNT = cms('/blogs/count');
 
-const articleTitles = () => screen.queryAllByRole('link', {name: /^記事\d+$/}).map(link => link.textContent);
-
-describe('ブログ一覧', () => {
-	it('CMSが返した順に記事を並べる', async () => {
+suite('ブログ一覧', () => {
+	test('CMSが返した順に記事を並べる', async () => {
 		const page = await openPage('/blog');
 		expect(page.isLoading()).toBe(true);
 
@@ -21,7 +19,7 @@ describe('ブログ一覧', () => {
 		expect(page.isLoading()).toBe(false);
 	});
 
-	it('記事がないことを、取得が終わってから伝える', async () => {
+	test('記事がないことを、取得が終わってから伝える', async () => {
 		const page = await openPage('/blog');
 		await page.respond(ARTICLE_COUNT, 0);
 		expect(screen.queryByText('まだ記事がありません')).toBeNull();
@@ -32,8 +30,8 @@ describe('ブログ一覧', () => {
 		expect(screen.getByRole('link', {name: 'サイトトップへ戻る'}).getAttribute('href')).toBe('/');
 	});
 
-	describe('ページの切り替え', () => {
-		it('URLで指定したページを開き、履歴の移動に合わせて切り替える', async () => {
+	suite('ページの切り替え', () => {
+		test('URLで指定したページを開き、履歴の移動に合わせて切り替える', async () => {
 			const page = await openPage('/blog?page=2');
 			await page.respond(ARTICLE_COUNT, 12);
 			await page.respond(articlesOnPage(2), [blogWith({title: '記事7'})]);
@@ -44,7 +42,7 @@ describe('ブログ一覧', () => {
 			expect(articleTitles()).toEqual(['記事1']);
 		});
 
-		it('ページ番号を押すと、ほかのクエリを残したままURLを変える', async () => {
+		test('ページ番号を押すと、ほかのクエリを残したままURLを変える', async () => {
 			const page = await openPage('/blog?utm_source=sns');
 			await page.respond(ARTICLE_COUNT, 12);
 			await page.respond(articlesOnPage(1), [blogWith()]);
@@ -56,7 +54,7 @@ describe('ブログ一覧', () => {
 			page.http.expectOne(articlesOnPage(2));
 		});
 
-		it('不正なページ番号は、先頭ページのURLへ置き換える', async () => {
+		test('不正なページ番号は、先頭ページのURLへ置き換える', async () => {
 			const page = await openPage('/blog?page=NaN&utm_source=sns');
 			await page.render();
 
@@ -64,7 +62,7 @@ describe('ブログ一覧', () => {
 			page.http.expectOne(articlesOnPage(1));
 		});
 
-		it('前のページの取得を取り消し、新しいページが揃うまで読み込み中とする', async () => {
+		test('前のページの取得を取り消し、新しいページが揃うまで読み込み中とする', async () => {
 			const page = await openPage('/blog');
 			const first = page.http.expectOne(articlesOnPage(1));
 
@@ -77,8 +75,8 @@ describe('ブログ一覧', () => {
 		});
 	});
 
-	describe('取得の失敗', () => {
-		it('記事を取得できなければ、空の一覧と区別して再試行を案内する', async () => {
+	suite('取得の失敗', () => {
+		test('記事を取得できなければ、空の一覧と区別して再試行を案内する', async () => {
 			const page = await openPage('/blog');
 			await page.respond(ARTICLE_COUNT, 1);
 
@@ -96,7 +94,7 @@ describe('ブログ一覧', () => {
 			expect(articleTitles()).toEqual(['記事1']);
 		});
 
-		it('件数だけ取得できなければ、記事を残したまま件数の再試行を案内する', async () => {
+		test('件数だけ取得できなければ、記事を残したまま件数の再試行を案内する', async () => {
 			const page = await openPage('/blog');
 			await page.respond(articlesOnPage(1), [blogWith()]);
 
@@ -113,7 +111,7 @@ describe('ブログ一覧', () => {
 		});
 	});
 
-	it('取得中に別の画面へ移ると、通信を取り消す', async () => {
+	test('取得中に別の画面へ移ると、通信を取り消す', async () => {
 		const page = await openPage('/blog');
 		const requests = [page.http.expectOne(articlesOnPage(1)), page.http.expectOne(ARTICLE_COUNT)];
 

@@ -4,11 +4,11 @@
  * @returns 新しい配列。同じ値の項目は、元と逆の順に並ぶ
  */
 export function descendingBy<TItem>(items: readonly TItem[], key: (item: TItem) => string | number): readonly TItem[] {
-	return [...items]
-		.sort((a, b) => {
-			const [left, right] = [key(a), key(b)];
+	return [...items].reverse().sort((a, b) => {
+		const left = key(a);
+		const right = key(b);
+		if (left > right) return -1;
 
-			return left < right ? -1 : left > right ? 1 : 0;
-		})
-		.reverse();
+		return left < right ? 1 : 0;
+	});
 }

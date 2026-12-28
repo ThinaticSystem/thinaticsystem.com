@@ -8,6 +8,6 @@ export interface Blog {
 	readonly body: string;
 	readonly created_at: string;
 	/** 登録途中のタグが、`null`や空文字で残っていることがある */
-	readonly blogTags?: readonly ({readonly tag: string} | null)[] | null;
+	readonly blogTags?: readonly ({readonly id: number; readonly tag: string} | null)[] | null;
 	readonly eyecatch?: CmsImage | null;
 }

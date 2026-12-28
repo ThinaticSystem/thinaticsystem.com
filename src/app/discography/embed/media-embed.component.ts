@@ -55,11 +55,13 @@ import {readEmbedHtml} from './embed-html';
 		:host {
 			display: block;
 		}
+
 		iframe {
 			display: block;
 			width: 100%;
 			border: 0;
 		}
+
 		.video {
 			aspect-ratio: 16 / 9;
 			min-height: 200px;

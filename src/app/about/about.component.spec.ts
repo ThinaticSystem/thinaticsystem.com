@@ -3,8 +3,8 @@ import {Title} from '@angular/platform-browser';
 import {screen} from '@testing-library/angular';
 import {cms, openPage} from '../../test-support/page';
 
-describe('サイト紹介の画面', () => {
-	it('CMSの紹介文を表示する', async () => {
+suite('サイト紹介の画面', () => {
+	test('CMSの紹介文を表示する', async () => {
 		const page = await openPage('/about');
 		expect(page.isLoading()).toBe(true);
 
@@ -16,7 +16,7 @@ describe('サイト紹介の画面', () => {
 		expect(page.isLoading()).toBe(false);
 	});
 
-	it('取得に失敗したことを伝え、読み込み中を終える', async () => {
+	test('取得に失敗したことを伝え、読み込み中を終える', async () => {
 		const page = await openPage('/about');
 
 		await page.fail(cms('/about'));
@@ -25,7 +25,7 @@ describe('サイト紹介の画面', () => {
 		expect(page.isLoading()).toBe(false);
 	});
 
-	it('取得中に別の画面へ移ると、通信を取り消す', async () => {
+	test('取得中に別の画面へ移ると、通信を取り消す', async () => {
 		const page = await openPage('/about');
 		const request = page.http.expectOne(cms('/about'));
 

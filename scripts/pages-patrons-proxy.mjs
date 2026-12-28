@@ -1,142 +1,97 @@
+/**
+ * プレビュー専用のWorker
+ *
+ * 支援者APIは本番のサイトからしか呼べないので、プレビューでは同じオリジンで中継する
+ */
+
 const UPSTREAM_URL = 'https://thinaticsystem.com/workers/patrons';
-const UPSTREAM_TIMEOUT_IN_MS = 8_000;
-const MAX_BODY_SIZE_IN_BYTES = 64 * 1_024;
-const PRIVATE_ERROR_HEADERS = {
-	'Cache-Control': 'no-store',
-	'Content-Type': 'application/json; charset=utf-8',
-	'X-Content-Type-Options': 'nosniff',
+const TIMEOUT_IN_MS = 8_000;
+const MAX_SIZE_IN_BYTES = 64 * 1_024;
+
+export default {
+	/**
+	 * @param {Request} request
+	 * @param {{readonly ASSETS: {readonly fetch: (request: Request) => Promise<Response>}}} env
+	 * @returns {Promise<Response>}
+	 */
+	async fetch(request, env) {
+		if (new URL(request.url).pathname !== '/workers/patrons') return env.ASSETS.fetch(request);
+		if (request.method !== 'GET') return respond(405, {error: 'method_not_allowed'}, {Allow: 'GET'});
+
+		try {
+			// NOTE: 受け取ったクエリやCookieは、支援者APIへ渡さない
+			const upstream = await fetch(UPSTREAM_URL, {
+				headers: {Accept: 'application/json'},
+				redirect: 'manual',
+				signal: AbortSignal.timeout(TIMEOUT_IN_MS),
+			});
+			if (!upstream.ok) return respond(502, {error: 'patrons_upstream_unavailable'});
+
+			return respond(200, pickPublicFields(await readJson(upstream)));
+		} catch (error) {
+			return error instanceof DOMException && error.name === 'TimeoutError'
+				? respond(504, {error: 'patrons_upstream_timeout'})
+				: respond(502, {error: 'patrons_upstream_invalid'});
+		}
+	},
 };
 
-function errorResponse(status, error) {
-	return new Response(JSON.stringify({error}), {status, headers: PRIVATE_ERROR_HEADERS});
-}
-
-function isRecord(value) {
-	return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
-/** Keep only the public Patreon fields currently consumed by the home-page UI. */
-export function normalizePublicPatrons(value) {
-	if (!Array.isArray(value)) throw new Error('patrons schema must be an array');
-	return value.map(patron => {
-		const data = patron?.data;
-		const attributes = data?.attributes;
-		if (
-			!isRecord(patron) ||
-			!isRecord(data) ||
-			!isRecord(attributes) ||
-			typeof attributes.full_name !== 'string' ||
-			!Number.isSafeInteger(attributes.lifetime_support_cents) ||
-			attributes.lifetime_support_cents < 0 ||
-			(attributes.patron_status !== undefined &&
-				attributes.patron_status !== null &&
-				typeof attributes.patron_status !== 'string')
-		) {
-			throw new TypeError('patrons schema is invalid');
-		}
-		return {
-			data: {
-				attributes: {
-					full_name: attributes.full_name,
-					lifetime_support_cents: attributes.lifetime_support_cents,
-					...(attributes.patron_status === undefined ? {} : {patron_status: attributes.patron_status}),
-				},
-			},
-		};
+/**
+ * @param {number} status
+ * @param {unknown} body
+ * @param {Readonly<Record<string, string>>} [headers]
+ */
+function respond(status, body, headers) {
+	return Response.json(body, {
+		status,
+		headers: {
+			'Cache-Control': 'no-store',
+			'X-Content-Type-Options': 'nosniff',
+			...headers,
+		},
 	});
 }
 
-async function readBoundedBody(response, maxBodySizeInBytes) {
-	const contentLength = response.headers.get('content-length');
-	if (contentLength !== null && /^\d+$/.test(contentLength) && Number(contentLength) > maxBodySizeInBytes) {
-		await response.body?.cancel().catch(() => {});
-		throw new RangeError('upstream response exceeds the configured size bound');
-	}
-	if (response.body === null) throw new TypeError('upstream response has no body');
-	const reader = response.body.getReader();
+/**
+ * @param {Response} response
+ * @returns {Promise<unknown>}
+ * @throws JSONでないか、大きすぎるとき
+ */
+async function readJson({body}) {
+	if (body === null) throw new TypeError('支援者APIの応答に本文がない');
+
 	const chunks = [];
-	let totalSizeInBytes = 0;
-	try {
-		while (true) {
-			const {done, value} = await reader.read();
-			if (done) break;
-			totalSizeInBytes += value.byteLength;
-			if (totalSizeInBytes > maxBodySizeInBytes) {
-				await reader.cancel().catch(() => {});
-				throw new RangeError('upstream response exceeds the configured size bound');
-			}
-			chunks.push(value);
-		}
-		const body = new Uint8Array(totalSizeInBytes);
-		let offset = 0;
-		for (const chunk of chunks) {
-			body.set(chunk, offset);
-			offset += chunk.byteLength;
-		}
-		return body;
-	} finally {
-		try {
-			await reader.cancel();
-		} catch {
-			/* stream may already be closed or errored */
-		}
-		reader.releaseLock();
+	let sizeInBytes = 0;
+
+	// NOTE: 途中で抜けると、残りの受信も取り消される
+	for await (const chunk of body) {
+		sizeInBytes += chunk.byteLength;
+		if (sizeInBytes > MAX_SIZE_IN_BYTES) throw new RangeError('支援者APIの応答が大きすぎる');
+
+		chunks.push(chunk);
 	}
+
+	return JSON.parse(await new Blob(chunks).text());
 }
 
-/** Serve one fixed, public upstream collection; all unrelated paths go to static assets. */
-export async function handlePagesRequest(
-	request,
-	env,
-	{
-		fetchImpl = globalThis.fetch,
-		timeoutInMs = UPSTREAM_TIMEOUT_IN_MS,
-		maxBodySizeInBytes = MAX_BODY_SIZE_IN_BYTES,
-	} = {},
-) {
-	const requestUrl = new URL(request.url);
-	if (requestUrl.pathname !== '/workers/patrons') return env.ASSETS.fetch(request);
-	if (request.method !== 'GET') {
-		const response = errorResponse(405, 'method_not_allowed');
-		response.headers.set('Allow', 'GET');
-		return response;
-	}
+/**
+ * 画面で使う項目だけを取り出す
+ * @param {any} patrons
+ * @throws 画面で使える形でないとき
+ */
+function pickPublicFields(patrons) {
+	if (!Array.isArray(patrons)) throw new TypeError('支援者の一覧が配列でない');
 
-	const controller = new AbortController();
-	let deadlineElapsed = false;
-	const deadline = setTimeout(() => {
-		deadlineElapsed = true;
-		controller.abort();
-	}, timeoutInMs);
-	let upstream;
-	try {
-		upstream = await fetchImpl(UPSTREAM_URL, {
-			method: 'GET',
-			headers: {Accept: 'application/json'},
-			redirect: 'manual',
-			signal: controller.signal,
-		});
-		if (deadlineElapsed) return errorResponse(504, 'patrons_upstream_timeout');
-		if (upstream.status >= 300 && upstream.status < 400) return errorResponse(502, 'patrons_upstream_unavailable');
-		if (!upstream.ok) return errorResponse(502, 'patrons_upstream_unavailable');
+	return patrons.map(patron => {
+		const {full_name, lifetime_support_cents, patron_status} = patron.data.attributes;
 
-		const body = await readBoundedBody(upstream, maxBodySizeInBytes);
-		if (deadlineElapsed) return errorResponse(504, 'patrons_upstream_timeout');
-		const payload = JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(body));
-		const patrons = normalizePublicPatrons(payload);
-		return new Response(JSON.stringify(patrons), {status: 200, headers: PRIVATE_ERROR_HEADERS});
-	} catch (error) {
-		if (deadlineElapsed || controller.signal.aborted) return errorResponse(504, 'patrons_upstream_timeout');
-		if (error instanceof RangeError || error instanceof TypeError || error instanceof SyntaxError) {
-			return errorResponse(502, 'patrons_upstream_invalid');
-		}
-		return errorResponse(502, 'patrons_upstream_unavailable');
-	} finally {
-		clearTimeout(deadline);
-		try {
-			await upstream?.body?.cancel();
-		} catch {
-			/* response stream may already be consumed */
-		}
-	}
+		const isValid =
+			typeof full_name === 'string' &&
+			Number.isSafeInteger(lifetime_support_cents) &&
+			lifetime_support_cents >= 0 &&
+			(patron_status == null || typeof patron_status === 'string');
+		if (!isValid) throw new TypeError('支援者の項目が想定と違う');
+
+		return {data: {attributes: {full_name, lifetime_support_cents, patron_status}}};
+	});
 }
