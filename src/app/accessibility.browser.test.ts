@@ -98,14 +98,12 @@ const screens: readonly Scene[] = [
 		path: '/blog',
 		ready: '記事1',
 		options: {responses: {[articleCount]: json(articles.length), [firstArticles]: json(articles.slice(0, 6))}},
-		known: {dark: [CONTRAST, '.ngx-pagination *']},
 	},
 	{
 		name: 'タグ別の記事一覧',
 		path: '/blog/tag/音楽',
 		ready: '記事7',
 		options: {responses: {[allArticles]: json(articles)}},
-		known: {dark: [CONTRAST, '.ngx-pagination *']},
 	},
 	{
 		name: '記事',
@@ -147,16 +145,14 @@ const screens: readonly Scene[] = [
 				[player]: playerPage,
 			},
 		},
-		known: {dark: [CONTRAST, 'app-media-embed p']},
 	},
 	{name: '用語集', path: '/glossary', ready: 'ゴママヨサラダ'},
-	{name: 'ほに', path: '/glossary/honi', ready: '『ほに』とは', known: {dark: [CONTRAST, 'h2']}},
+	{name: 'ほに', path: '/glossary/honi', ready: '『ほに』とは'},
 	{
 		name: 'ゴママヨ',
 		path: '/glossary/gomamayo',
 		ready: '『ゴママヨサラダ』とは',
 		options: {responses: {[gomamayoPlayer]: playerPage}},
-		known: {dark: [CONTRAST, 'h2']},
 	},
 	{name: '404', path: '/404', ready: 'サイトトップに戻る'},
 ];
@@ -214,7 +210,6 @@ const states: readonly Scene[] = [
 		path: '/blog',
 		ready: 'まだ記事がありません',
 		options: {responses: {[articleCount]: json(0), [firstArticles]: json([])}},
-		known: {dark: [CONTRAST, '.text-gray-600']},
 	},
 	{
 		name: 'ブログの通信に失敗したとき',
@@ -228,7 +223,6 @@ const states: readonly Scene[] = [
 		path: '/blog/tag/ない',
 		ready: '記事が見つかりませんでした',
 		options: {responses: {[allArticles]: json(articles)}},
-		known: {dark: [CONTRAST, '.text-gray-600']},
 	},
 	{
 		name: 'タグの通信に失敗したとき',
