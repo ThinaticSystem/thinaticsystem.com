@@ -2,10 +2,9 @@
 <ul class="flex items-center space-x-6 mt-4" role="list">
 	<li>
 		<button
-			(cbOnSuccess)="notification.show(share().copyMsg)"
-			[cbContent]="share().text + '\n' + share().url"
+			type="button"
+			(click)="copy()"
 			class="flex items-center justify-center w-6 h-6 text-gray-400 hover:text-gray-500"
-			ngxClipboard
 		>
 			<span class="sr-only">このページのURLをコピーします</span>
 			<svg aria-hidden="true" class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">

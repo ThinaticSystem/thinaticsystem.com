@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type {Page} from 'playwright';
-import {useSite} from '../test-support/browser';
+import {useSite, waitForStyle} from '../test-support/browser';
 import type {OpenOptions, Theme} from '../test-support/browser';
 import {article, release} from '../test-support/public-api';
 
@@ -24,6 +24,46 @@ suite('サイト全体', () => {
 		await page.getByText(release.title, {exact: true}).waitFor();
 	});
 
+	suite('ヘッダー', () => {
+		test('Tabキーで最初に移るボタンから、本文へ飛べる', async () => {
+			const page = await site.open('/');
+			const skipButton = page.getByRole('button', {name: '本文へ移動'});
+			await skipButton.waitFor();
+
+			await page.keyboard.press('Tab');
+			expect(await skipButton.evaluate(element => element === document.activeElement)).toBe(true);
+
+			await page.keyboard.press('Enter');
+			expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('MAIN');
+		});
+
+		test('今いるページのリンクを、支援技術へ伝える', async () => {
+			const page = await site.open('/blog/article/1');
+			await page.getByText('記事の本文', {exact: true}).waitFor();
+
+			const current = page.getByRole('navigation', {name: 'メイン'}).locator('[aria-current="page"]');
+			expect(await current.allTextContents()).toEqual(['Blog']);
+		});
+	});
+
+	suite('テーマ', () => {
+		test.each([
+			[null, 'dark', true],
+			[null, 'light', false],
+			['light', 'dark', false],
+			['dark', 'light', true],
+		] satisfies readonly [theme: Theme | null, colorScheme: Theme, isDark: boolean][])(
+			'保存した設定が%s、OSの設定が%sのとき、最初の描画からダークモードにするかは%s',
+			async (theme, colorScheme, isDark) => {
+				// NOTE: Angularが起動する前の状態を調べる
+				const page = await site.open('/', {theme, colorScheme, blocksJavaScriptFiles: true});
+
+				expect(await page.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(isDark);
+				await waitForStyle(page.locator('html'), 'colorScheme', isDark ? 'dark' : 'light');
+			},
+		);
+	});
+
 	suite('アクセシビリティの自動検査', () => {
 		interface ScannedPage {
 			readonly path: string;
@@ -43,6 +83,9 @@ suite('サイト全体', () => {
 			{path: '/blog/article/1', ready: '記事の本文', known: {light: [LINK_COLOR], dark: [LINK_COLOR]}},
 			{path: '/discography', ready: release.title, known: {light: [CONTRAST]}},
 			{path: '/discography/1', ready: '作品の紹介文'},
+			{path: '/glossary', ready: 'ゴママヨサラダ'},
+			{path: '/glossary/honi', ready: '『ほに』とは'},
+			{path: '/404', ready: 'サイトトップに戻る'},
 		] satisfies readonly ScannedPage[])('$path', ({path, ready, known}: ScannedPage) => {
 			test.each(['light', 'dark'] satisfies readonly Theme[])('%sテーマで、新しい違反がない', async theme => {
 				const page = await site.open(path, {theme});
@@ -59,7 +102,7 @@ suite('サイト全体', () => {
 	suite('モバイル表示', () => {
 		const openButton = (page: Page) => page.getByRole('button', {name: 'メニューを開きます'});
 		const closeButton = (page: Page) => page.getByRole('button', {name: 'メニューを閉じます'});
-		const menu = (page: Page) => page.getByRole('navigation', {name: 'モバイルナビゲーション'});
+		const menu = (page: Page) => page.locator('#mobile-navigation');
 
 		test('横にはみ出さない', async () => {
 			const page = await site.open('/', {viewport: mobile});
@@ -80,7 +123,28 @@ suite('サイト全体', () => {
 			await menu(page).waitFor();
 
 			await closeButton(page).press('Enter');
-			await menu(page).waitFor({state: 'detached'});
+			await menu(page).waitFor({state: 'hidden'});
+		});
+
+		test('Escapeキーで閉じると、フォーカスを開いたボタンへ戻す', async () => {
+			const page = await site.open('/', {viewport: mobile});
+			await openButton(page).press('Enter');
+			await menu(page).waitFor();
+
+			await page.keyboard.press('Escape');
+
+			await menu(page).waitFor({state: 'hidden'});
+			expect(await openButton(page).evaluate(element => element === document.activeElement)).toBe(true);
+		});
+
+		test('メニューの外を押すと閉じる', async () => {
+			const page = await site.open('/', {viewport: mobile});
+			await openButton(page).click();
+			await menu(page).waitFor();
+
+			await page.mouse.click(mobile.width / 2, mobile.height - 10);
+
+			await menu(page).waitFor({state: 'hidden'});
 		});
 
 		test('メニューから移動すると、メニューを閉じる', async () => {
@@ -90,7 +154,7 @@ suite('サイト全体', () => {
 			await menu(page).getByRole('link', {name: 'Blog', exact: true}).click();
 
 			await page.getByRole('heading', {name: 'Blog', exact: true}).waitFor();
-			await menu(page).waitFor({state: 'detached'});
+			await menu(page).waitFor({state: 'hidden'});
 		});
 
 		test.each([
@@ -118,7 +182,7 @@ suite('サイト全体', () => {
 					expect(animations).toEqual([{name: 'fadeIn', duration: durationInMs, iterations: 1}]);
 
 					await closeButton(page).click();
-					await menu(page).waitFor({state: 'detached'});
+					await menu(page).waitFor({state: 'hidden'});
 				}
 			},
 		);

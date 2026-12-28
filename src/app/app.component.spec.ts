@@ -27,38 +27,6 @@ suite('サイト全体の枠', () => {
 			expect(isDark()).toBe(false);
 			expect(localStorage.getItem('theme')).toBe('light');
 		});
-
-		test.each([
-			[null, true, true],
-			[null, false, false],
-			['light', true, false],
-			['dark', false, true],
-		] satisfies readonly [stored: string | null, osPrefersDark: boolean, dark: boolean][])(
-			'保存した設定が%s、OSのダーク設定が%sなら、ダークモードは%s',
-			async (stored, osPrefersDark, dark) => {
-				if (stored !== null) localStorage.setItem('theme', stored);
-				vi.spyOn(window, 'matchMedia').mockReturnValue({matches: osPrefersDark} as MediaQueryList);
-
-				await render(AppComponent);
-
-				expect(isDark()).toBe(dark);
-			},
-		);
-	});
-
-	suite('モバイルメニュー', () => {
-		test('開いて、閉じられる', async () => {
-			await render(AppComponent);
-			const menuButton = screen.getByRole('button', {name: 'メニューを開きます'});
-			expect(menuButton.getAttribute('aria-expanded')).toBe('false');
-
-			await userEvent.click(menuButton);
-			expect(menuButton.getAttribute('aria-expanded')).toBe('true');
-			expect(screen.getByRole('navigation', {name: 'モバイルナビゲーション'})).toBeTruthy();
-
-			await userEvent.click(screen.getByRole('button', {name: 'メニューを閉じます'}));
-			expect(screen.queryByRole('navigation', {name: 'モバイルナビゲーション'})).toBeNull();
-		});
 	});
 
 	suite('インバウンド用のロゴ', () => {

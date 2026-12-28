@@ -146,10 +146,10 @@ suite('ブログ', () => {
 			const page = await site.open('/blog/article/1', {
 				viewport: {width, height: 900},
 				responses: {
-					[`${cms}/blogs/1`]: json({...article, eyecatch: {url: '/uploads/picture.svg'}}),
+					[`${cms}/blogs/1`]: json({...article, eyecatch: {url: '/uploads/picture.svg', width: 96, formats: null}}),
 				},
 			});
-			const eyecatch = page.locator('[style*="picture.svg"]');
+			const eyecatch = page.locator('.eyecatch');
 			await eyecatch.waitFor();
 
 			expect(await styleOf(eyecatch, ['height'])).toEqual({height});

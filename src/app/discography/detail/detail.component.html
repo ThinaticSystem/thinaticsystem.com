@@ -10,15 +10,13 @@
 							<img
 								[alt]="artwork.alternativeText"
 								[src]="environment.cmsUrl + artwork.url"
-								class="aspect-square object-cover"
-								width="100%"
+								class="w-full aspect-square object-cover"
 							/>
 						} @else {
 							<img
 								[src]="environment.cmsUrl + '/uploads/noimage_f16114bd25.png'"
 								alt="画像がありません"
-								class="object-center object-cover"
-								width="100%"
+								class="w-full object-center object-cover"
 							/>
 						}
 					</div>
@@ -29,15 +27,16 @@
 							{{ release.title }}
 						</h1>
 						<!-- スクリーンリーダー用 -->
-						<h2 class="sr-only" id="information-heading">リリースについての詳細</h2>
+						<h2 class="sr-only">リリースについての詳細</h2>
 						<p class="text-sm text-gray-500 dark:text-gray-300 mt-8 mb-2">
-							{{ release.release | date: 'yyyy年M月d日' }} リリース
+							<time [attr.datetime]="release.release">{{ release.release | date: 'yyyy年M月d日' }}</time>
+							リリース
 						</p>
 					</div>
 					<!-- 紹介文 -->
 					<div
 						[innerHTML]="release.detail | markdown | async"
-						class="description text-gray-500 dark:text-gray-300"
+						class="[&_p]:mb-3 text-gray-500 dark:text-gray-300"
 					></div>
 					<!-- 詳細情報がある場合 -->
 					@if (release.detailComponent.length > 0) {

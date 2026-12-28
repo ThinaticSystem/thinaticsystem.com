@@ -1,7 +1,12 @@
-/** CMSに登録された画像。URLはCMSのホストからの相対パス */
-export interface CmsImage {
+interface ImageFile {
+	/** CMSのホストからの相対パス */
 	readonly url: string;
+	readonly width: number;
+}
+
+/** CMSに登録された画像 */
+export interface CmsImage extends ImageFile {
 	readonly alternativeText: string;
-	/** 一覧などで使う、縮小した画像 */
-	readonly formats: {readonly small: {readonly url: string}};
+	/** 縮小した画像。元の画像より大きいものは作られない */
+	readonly formats: Readonly<Partial<Record<'small' | 'medium' | 'large', ImageFile>>> | null;
 }

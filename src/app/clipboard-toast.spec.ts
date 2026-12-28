@@ -39,13 +39,13 @@ suite('コピーの完了を伝える通知', () => {
 
 		await userEvent.keyboard(key);
 
-		expect(screen.getByText('コピーしました')).toBeTruthy();
+		expect(await screen.findByText('コピーしました')).toBeTruthy();
 		expect(document.activeElement).toBe(copyButton());
 	});
 
 	test('コピーに失敗したときは表示しない', async () => {
 		await renderCopyButton();
-		const copy = stubClipboard().mockReturnValue(false);
+		const copy = stubClipboard().mockRejectedValue(new DOMException('許可されていない', 'NotAllowedError'));
 
 		await userEvent.click(copyButton());
 

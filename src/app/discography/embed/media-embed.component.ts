@@ -46,6 +46,7 @@ import {readEmbedHtml} from './embed-html';
 						<a [href]="player.media.watchUrl" target="_blank" rel="noopener noreferrer">YouTubeで開く</a>
 					}
 				}
+				@default never(player.media);
 			}
 		} @else if (player.type === 'blocked') {
 			<p role="status">この試聴プレイヤーは表示できません</p>
@@ -60,6 +61,8 @@ import {readEmbedHtml} from './embed-html';
 			display: block;
 			width: 100%;
 			border: 0;
+			/* NOTE: 埋め込み先と配色が違うと、透明な部分が塗りつぶされる */
+			color-scheme: light;
 		}
 
 		.video {

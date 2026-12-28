@@ -70,6 +70,15 @@ html.dark .markdown-body {
 	}
 }
 
+// NOTE: スクロールバーなど、ブラウザーが描く部品もサイトのテーマに合わせる
+html {
+	color-scheme: light;
+
+	&.dark {
+		color-scheme: dark;
+	}
+}
+
 body {
 	@apply bg-white dark:bg-gray-800 text-black dark:text-white;
 }

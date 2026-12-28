@@ -1,7 +1,6 @@
 import {Component, effect, inject, signal} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {ActivatedRoute, RouterLink, RouterOutlet} from '@angular/router';
-import {NgClickOutsideDelayOutsideDirective} from 'ng-click-outside2';
+import {ActivatedRoute, RouterLink, RouterLinkActive, RouterOutlet} from '@angular/router';
 import {SiteLogoComponent} from './components/site-logo/site-logo.component';
 import {loadingArtwork} from './loading-artwork';
 import {LoadingService} from './services/loading.service';
@@ -11,26 +10,23 @@ import {NotificationService} from './services/notification.service';
 	selector: 'app-root',
 	templateUrl: './app.component.html',
 	styleUrl: './app.component.scss',
-	imports: [RouterLink, RouterOutlet, SiteLogoComponent, NgClickOutsideDelayOutsideDirective],
+	imports: [RouterLink, RouterLinkActive, RouterOutlet, SiteLogoComponent],
 })
 export class AppComponent {
-	readonly loadingService = inject(LoadingService);
-	readonly notification = inject(NotificationService);
+	protected readonly loadingService = inject(LoadingService);
+	protected readonly notification = inject(NotificationService);
 
 	// Footerコピーライト表示用西暦取得
-	readonly year = new Date().getFullYear();
-	readonly loadingArtwork = loadingArtwork;
-	readonly loadingArtworkFailed = signal(false);
+	protected readonly year = new Date().getFullYear();
+	protected readonly loadingArtwork = loadingArtwork;
+	protected readonly loadingArtworkFailed = signal(false);
 
-	// テーマ切り替え
-	readonly darkMode = signal(prefersDark());
-	readonly inboundMode = signal(localStorage.getItem('isInboundMode') === 'true');
-
-	// モバイルメニュー開閉用
-	readonly openMenu = signal(false);
+	// テーマ切り替え。最初のテーマは、描画の前にindex.htmlで決めている
+	protected readonly darkMode = signal(document.documentElement.classList.contains('dark'));
+	protected readonly inboundMode = signal(localStorage.getItem('isInboundMode') === 'true');
 
 	// Navbar用リンク一覧
-	readonly headerLinks = [
+	protected readonly headerLinks = [
 		{
 			name: 'Home',
 			url: '/',
@@ -54,7 +50,7 @@ export class AppComponent {
 	] as const;
 
 	// Footerリンク一覧
-	readonly footerLinks = [
+	protected readonly footerLinks = [
 		{
 			name: 'ActivityPub',
 			url: 'https://honi.club/@ThinaticSystem',
@@ -99,15 +95,8 @@ export class AppComponent {
 			});
 	}
 
-	toggleTheme(): void {
+	protected toggleTheme(): void {
 		this.darkMode.update(dark => !dark);
 		localStorage.setItem('theme', this.darkMode() ? 'dark' : 'light');
 	}
-}
-
-/** 利用者が選んだテーマを優先し、未選択ならOSの設定に従う */
-function prefersDark(): boolean {
-	const theme = localStorage.getItem('theme');
-
-	return theme === null ? matchMedia('(prefers-color-scheme: dark)').matches : theme === 'dark';
 }

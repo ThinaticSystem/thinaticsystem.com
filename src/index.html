@@ -5,11 +5,21 @@
 		<title>しなちくシステム</title>
 		<base href="/" />
 		<meta content="width=device-width, initial-scale=1" name="viewport" />
+		<meta content="light dark" name="color-scheme" />
+		<script>
+			// NOTE: ダークテーマのときに一瞬白く光らないよう、最初の描画より先にテーマを決める
+			{
+				const theme = localStorage.getItem('theme');
+				const isDark = theme === null ? matchMedia('(prefers-color-scheme: dark)').matches : theme === 'dark';
+				document.documentElement.classList.toggle('dark', isDark);
+			}
+		</script>
+		<link href="https://cms.thinaticsystem.com" rel="preconnect" crossorigin />
 		<link href="/favicon.ico" rel="icon" type="image/x-icon" />
 	</head>
 	<body>
 		<noscript>
-			<h3>JavaScriptを有効にしてください</h3>
+			<p>JavaScriptを有効にしてください</p>
 		</noscript>
 		<app-root></app-root>
 	</body>

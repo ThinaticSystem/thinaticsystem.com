@@ -1,7 +1,7 @@
 .big-hero {
 	@apply px-8 sm:text-center lg:text-left;
 
-	p {
+	> p {
 		@apply mt-3 text-base opacity-60 sm:mt-5 sm:text-lg sm:max-w-xl sm:mx-auto md:mt-5 md:text-xl lg:mx-0;
 	}
 
@@ -24,6 +24,12 @@
 			}
 		}
 	}
+}
+
+// NOTE: imgにすると、画像を見せない狭い画面でも読み込まれる
+.hero-image {
+	@apply bg-cover bg-center;
+	background-image: url('https://cms.thinaticsystem.com/uploads/thinatic_icon_ceb0aa7998.png');
 }
 
 h2 {

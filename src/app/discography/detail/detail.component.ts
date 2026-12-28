@@ -1,11 +1,12 @@
 import {AsyncPipe, DatePipe} from '@angular/common';
 import {httpResource} from '@angular/common/http';
-import {Component, effect, inject} from '@angular/core';
-import {ActivatedRoute, Router} from '@angular/router';
+import {Component, effect, inject, input} from '@angular/core';
+import {Router} from '@angular/router';
 import {MarkdownPipe} from 'ngx-markdown';
 import {environment} from '../../../environments/environment';
 import {ShareComponent} from '../../components/share/share.component';
 import type {Discography} from '../../interfaces/discography';
+import {siteMarkdown} from '../../providers/markdown/options';
 import {LoadingService} from '../../services/loading.service';
 import {syncPageTitle} from '../../shared/page-title';
 import {MediaEmbedComponent} from '../embed/media-embed.component';
@@ -14,14 +15,16 @@ import {MediaEmbedComponent} from '../embed/media-embed.component';
 	selector: 'app-detail',
 	templateUrl: './detail.component.html',
 	styleUrl: './detail.component.scss',
+	providers: [siteMarkdown],
 	imports: [AsyncPipe, DatePipe, MarkdownPipe, MediaEmbedComponent, ShareComponent],
 })
 export default class DetailComponent {
-	readonly environment = environment;
-	readonly url = location.href;
+	readonly id = input.required<string>();
 
-	readonly #id = inject(ActivatedRoute).snapshot.paramMap.get('id');
-	readonly discography = httpResource<Discography>(() => `${environment.cmsUrl}/discographies/${this.#id}`);
+	protected readonly environment = environment;
+	protected readonly url = location.href;
+
+	protected readonly discography = httpResource<Discography>(() => `${environment.cmsUrl}/discographies/${this.id()}`);
 
 	constructor() {
 		inject(LoadingService).track(this.discography.isLoading);

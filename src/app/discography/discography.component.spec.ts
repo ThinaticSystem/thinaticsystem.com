@@ -7,7 +7,11 @@ const release = (id: number, overrides = {}) => ({
 	id,
 	title: `作品${id}`,
 	release: '2024-01-01',
-	artwork: {alternativeText: `作品${id}のジャケット`, formats: {small: {url: `/uploads/${id}.png`}}},
+	artwork: {
+		url: `/uploads/${id}.png`,
+		alternativeText: `作品${id}のジャケット`,
+		formats: {small: {url: `/uploads/small_${id}.png`}},
+	},
 	...overrides,
 });
 
@@ -23,8 +27,8 @@ suite('作品一覧', () => {
 			'/discography/2',
 			'/discography/1',
 		]);
-		expect(artwork('作品1のジャケット').getAttribute('src')).toBe(cms('/uploads/1.png'));
-		expect(artwork('作品1のジャケット').getAttribute('width')).toBe('100%');
+		expect(artwork('作品1のジャケット').getAttribute('src')).toBe(cms('/uploads/small_1.png'));
+		expect(artwork('作品1のジャケット').classList.contains('w-full')).toBe(true);
 	});
 
 	test('ジャケットのない作品には、代わりの画像を表示する', async () => {
@@ -33,7 +37,16 @@ suite('作品一覧', () => {
 		await page.respond(RELEASES, [release(1, {artwork: null})]);
 
 		expect(artwork('画像がありません').getAttribute('src')).toBe(cms('/uploads/noimage_f16114bd25.png'));
-		expect(artwork('画像がありません').getAttribute('width')).toBeNull();
+		expect(artwork('画像がありません').classList.contains('w-full')).toBe(false);
+	});
+
+	test('縮小した画像がなければ、元の画像を表示する', async () => {
+		const page = await openPage('/discography');
+		const artworkInCms = {url: '/uploads/1.png', alternativeText: '小さなジャケット', formats: null};
+
+		await page.respond(RELEASES, [release(1, {artwork: artworkInCms})]);
+
+		expect(artwork('小さなジャケット').getAttribute('src')).toBe(cms('/uploads/1.png'));
 	});
 
 	suite('読み込み中の終わり', () => {

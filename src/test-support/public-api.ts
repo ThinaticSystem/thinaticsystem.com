@@ -37,7 +37,8 @@ export const release: Discography = {
 	artwork: {
 		alternativeText: '最初の作品のジャケット',
 		url: '/uploads/picture.svg',
-		formats: {small: {url: '/uploads/picture.svg'}},
+		width: 96,
+		formats: {small: {url: '/uploads/picture.svg', width: 96}},
 	},
 };
 

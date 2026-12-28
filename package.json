@@ -27,8 +27,6 @@
 		"@angular/router": "22.3.4",
 		"github-markdown-css": "5.9.0",
 		"marked": "18.0.12",
-		"ng-click-outside2": "20.0.0",
-		"ngx-clipboard": "16.0.0",
 		"ngx-markdown": "22.1.1",
 		"ngx-pagination": "6.0.3",
 		"rxjs": "7.8.2",

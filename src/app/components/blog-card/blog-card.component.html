@@ -1,25 +1,23 @@
 @let data = article();
-<div
-	[style.background-image]="
-		'url(' + environment.cmsUrl + (data.eyecatch ? data.eyecatch.url : '/uploads/small_noimage_f16114bd25.png') + ')'
-	"
-	class="article"
->
+<div class="article">
+	<img
+		[src]="eyecatch().src"
+		[srcset]="eyecatch().srcset"
+		sizes="(min-width: 640px) 24rem, 100vw"
+		alt=""
+		loading="lazy"
+		class="eyecatch"
+	/>
 	<!-- グラデーション部分 -->
 	<div aria-hidden="true" class="card-gradient"></div>
 	<!-- 記事情報 -->
 	<div class="article-info">
 		<a class="title article-link" [routerLink]="['/blog/article', data.id]">{{ data.title }}</a>
-		<p class="date">{{ data.created_at | date: 'yyyy/MM/dd' }}</p>
-		<!-- タグ一覧 -->
+		<p class="date">
+			<time [attr.datetime]="data.created_at">{{ data.created_at | date: 'yyyy/MM/dd' }}</time>
+		</p>
 		@if (data.blogTags?.length) {
-			<div class="tag">
-				@for (tag of data.blogTags; track tag?.id) {
-					@if (tag?.tag?.trim() && tag?.tag; as name) {
-						<a [routerLink]="['/blog/tag', name]">{{ name }}</a>
-					}
-				}
-			</div>
+			<app-tag-links [tags]="data.blogTags" />
 		}
 	</div>
 </div>

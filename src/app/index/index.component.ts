@@ -2,10 +2,9 @@ import {NgTemplateOutlet} from '@angular/common';
 import {httpResource} from '@angular/common/http';
 import {Component, computed, inject, linkedSignal, signal} from '@angular/core';
 import {Router, RouterLink} from '@angular/router';
-import {ClipboardModule} from 'ngx-clipboard';
 import {environment} from '../../environments/environment';
+import {ClipboardService} from '../services/clipboard.service';
 import {LoadingService} from '../services/loading.service';
-import {NotificationService} from '../services/notification.service';
 import {descendingBy} from '../shared/descending-by';
 import {tweetUrl} from '../shared/tweet-url';
 import {DEBOBI_ENDPOINT, parseDebobi} from './debobi-api';
@@ -32,15 +31,15 @@ interface Patron {
 	selector: 'app-index',
 	templateUrl: './index.component.html',
 	styleUrl: './index.component.scss',
-	imports: [ClipboardModule, NgTemplateOutlet, RouterLink],
+	imports: [NgTemplateOutlet, RouterLink],
 })
 export default class IndexComponent {
 	readonly #router = inject(Router);
-	readonly notification = inject(NotificationService);
-	readonly url = location.href;
+	readonly #clipboard = inject(ClipboardService);
+	readonly #url = location.href;
 
-	readonly noticesResponse = httpResource<readonly Notice[]>(() => `${environment.cmsUrl}/notifications`);
-	readonly notices = computed(() => {
+	protected readonly noticesResponse = httpResource<readonly Notice[]>(() => `${environment.cmsUrl}/notifications`);
+	protected readonly notices = computed(() => {
 		if (!this.noticesResponse.hasValue()) return [];
 
 		return descendingBy(this.noticesResponse.value(), notice => notice.published_at).map(({id, title, url}) => {
@@ -55,7 +54,7 @@ export default class IndexComponent {
 	});
 
 	readonly #patronsResponse = httpResource<readonly Patron[]>(() => environment.patronsUrl);
-	readonly patrons = computed(() => {
+	protected readonly patrons = computed(() => {
 		if (!this.#patronsResponse.hasValue()) return [];
 		const patrons = this.#patronsResponse
 			.value()
@@ -65,9 +64,9 @@ export default class IndexComponent {
 		return descendingBy(patrons, patron => patron.lifetime_support_cents);
 	});
 
-	readonly debobiEndpoint = DEBOBI_ENDPOINT;
+	protected readonly debobiEndpoint = DEBOBI_ENDPOINT;
 	readonly #generation = signal(0);
-	readonly generated = httpResource(
+	protected readonly generated = httpResource(
 		() => {
 			this.#generation();
 
@@ -77,14 +76,14 @@ export default class IndexComponent {
 	);
 
 	/** 最後に生成できた文字列。作り直しに失敗しても、前の結果を残す */
-	readonly debobi = linkedSignal<string | null, string | null>({
+	protected readonly debobi = linkedSignal<string | null, string | null>({
 		source: () => (this.generated.hasValue() ? this.generated.value() : null),
 		computation: (generated, previous) => generated ?? previous?.value ?? null,
 	});
-	readonly debobiShareUrl = computed(() =>
+	protected readonly debobiShareUrl = computed(() =>
 		tweetUrl({
 			text: `「${this.debobi()}」\n`,
-			url: `${this.url}\n`,
+			url: `${this.#url}\n`,
 			hashtags: 'しなちくシステム無料ガチャ',
 		}),
 	);
@@ -93,8 +92,14 @@ export default class IndexComponent {
 		inject(LoadingService).track(this.noticesResponse.isLoading);
 	}
 
+	protected copyDebobi(): void {
+		const text = `「${this.debobi()}」\n${this.#url}\n#しなちくシステム無料ガチャ`;
+
+		void this.#clipboard.copy(text, 'クリップボードにコピーしました！');
+	}
+
 	/** 生成中に呼ぶと、前の通信を取り消して作り直す */
-	generateDebobi(): void {
+	protected generateDebobi(): void {
 		this.#generation.update(count => count + 1);
 	}
 }

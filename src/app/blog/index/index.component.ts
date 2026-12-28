@@ -15,15 +15,15 @@ import {ARTICLES_PER_PAGE, injectPage} from '../page';
 	imports: [BlogCardComponent, NgxPaginationModule, RouterLink],
 })
 export default class IndexComponent {
-	readonly page = injectPage();
-	readonly articlesPerPage = ARTICLES_PER_PAGE;
+	protected readonly page = injectPage();
+	protected readonly articlesPerPage = ARTICLES_PER_PAGE;
 
-	readonly articles = httpResource<readonly Blog[]>(() => {
+	protected readonly articles = httpResource<readonly Blog[]>(() => {
 		const start = ARTICLES_PER_PAGE * (this.page.current() - 1);
 
 		return `${environment.cmsUrl}/blogs?_sort=published_at:desc&_limit=${ARTICLES_PER_PAGE}&_start=${start}`;
 	});
-	readonly articleCount = httpResource<number>(() => `${environment.cmsUrl}/blogs/count`);
+	protected readonly articleCount = httpResource<number>(() => `${environment.cmsUrl}/blogs/count`);
 
 	constructor() {
 		inject(LoadingService).track(this.articles.isLoading);

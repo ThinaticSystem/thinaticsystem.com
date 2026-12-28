@@ -31,11 +31,10 @@ suite('トップページ', () => {
 				notice(3, 'リンクのないおしらせ', '', '2024-03-01'),
 			]);
 
-			const titles = listItems('おしらせ').map(item => item?.split('「')[0]);
-			expect(titles).toEqual(['リンクのないおしらせ', '外部のおしらせ', '古いおしらせ']);
-			expect(screen.getByRole('link', {name: /古いおしらせ/}).getAttribute('href')).toBe('/about');
-			expect(screen.getByRole('link', {name: /外部のおしらせ/}).getAttribute('target')).toBe('_blank');
-			expect(screen.queryByRole('link', {name: /リンクのないおしらせ/})).toBeNull();
+			expect(listItems('おしらせ')).toEqual(['リンクのないおしらせ', '外部のおしらせ', '古いおしらせ']);
+			expect(screen.getByRole('link', {name: '古いおしらせ'}).getAttribute('href')).toBe('/about');
+			expect(screen.getByRole('link', {name: '外部のおしらせ'}).getAttribute('target')).toBe('_blank');
+			expect(screen.queryByRole('link', {name: 'リンクのないおしらせ'})).toBeNull();
 		});
 
 		test('取得が終わるまでを読み込み中とし、ほかの取得は待たない', async () => {

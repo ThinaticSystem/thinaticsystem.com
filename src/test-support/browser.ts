@@ -11,7 +11,10 @@ import type {ApiResponse} from './public-api';
 export type Theme = 'light' | 'dark';
 
 export interface OpenOptions extends BrowserContextOptions {
-	readonly theme?: Theme;
+	/** サイトで選んだテーマ。`null`なら、まだ選んでいない */
+	readonly theme?: Theme | null;
+	/** サイトのJavaScriptファイルを読み込ませない。HTMLに直接書いたスクリプトは動く */
+	readonly blocksJavaScriptFiles?: boolean;
 	/** URLごとの応答。Promiseを渡すと、解決するまで待たせる */
 	readonly responses?: Readonly<Record<string, ApiResponse | Promise<ApiResponse>>>;
 }
@@ -90,7 +93,8 @@ export function useSite() {
 	});
 
 	return {
-		async open(path: string, {theme = 'light', responses = {}, ...contextOptions}: OpenOptions = {}): Promise<Page> {
+		async open(path: string, options: OpenOptions = {}): Promise<Page> {
+			const {theme = 'light', blocksJavaScriptFiles = false, responses = {}, ...contextOptions} = options;
 			const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 			const context = await browser!.newContext({
 				viewport: {width: 1280, height: 900},
@@ -98,7 +102,7 @@ export function useSite() {
 				timezoneId: 'Asia/Tokyo',
 				storageState: {
 					cookies: [],
-					origins: [{origin, localStorage: [{name: 'theme', value: theme}]}],
+					origins: [{origin, localStorage: theme === null ? [] : [{name: 'theme', value: theme}]}],
 				},
 				...contextOptions,
 			});
@@ -123,6 +127,8 @@ export function useSite() {
 					return route.abort();
 				},
 			);
+
+			if (blocksJavaScriptFiles) await context.route(`${origin}/**/*.js`, route => route.abort());
 
 			const page = await context.newPage();
 			await page.goto(origin + path, {waitUntil: 'domcontentloaded'});

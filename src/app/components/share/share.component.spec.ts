@@ -1,7 +1,9 @@
+import {TestBed} from '@angular/core/testing';
 import {render, screen} from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import {vi} from 'vitest';
 import {stubClipboard} from '../../../test-support/clipboard';
+import {NotificationService} from '../../services/notification.service';
 import {ShareComponent} from './share.component';
 
 const copyButton = () => screen.getByRole('button', {name: 'このページのURLをコピーします'});
@@ -40,22 +42,22 @@ suite('共有', () => {
 			url: 'https://example.test/article',
 			copyMsg: '記事のリンクをコピーしました',
 		};
-		const {fixture} = await render(ShareComponent, {inputs: {share}});
+		await render(ShareComponent, {inputs: {share}});
 		const copy = stubClipboard();
 
 		await userEvent.click(copyButton());
 
-		expect(copy.mock.lastCall?.[0]).toBe('新しい記事\nhttps://example.test/article');
-		expect(fixture.componentInstance.notification.message()).toBe('記事のリンクをコピーしました');
+		expect(copy).toHaveBeenCalledWith('新しい記事\nhttps://example.test/article');
+		expect(TestBed.inject(NotificationService).message()).toBe('記事のリンクをコピーしました');
 	});
 
 	test('コピーに失敗したときは、完了を伝えない', async () => {
 		const share = {text: '新しい記事', url: 'https://example.test/article'};
-		const {fixture} = await render(ShareComponent, {inputs: {share}});
-		stubClipboard().mockReturnValue(false);
+		await render(ShareComponent, {inputs: {share}});
+		stubClipboard().mockRejectedValue(new DOMException('許可されていない', 'NotAllowedError'));
 
 		await userEvent.click(copyButton());
 
-		expect(fixture.componentInstance.notification.message()).toBeNull();
+		expect(TestBed.inject(NotificationService).message()).toBeNull();
 	});
 });

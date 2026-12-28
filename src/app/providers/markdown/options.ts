@@ -1,4 +1,5 @@
-import {MarkedRenderer} from 'ngx-markdown';
+import type {Provider} from '@angular/core';
+import {MARKED_OPTIONS, MarkedRenderer, provideMarkdown} from 'ngx-markdown';
 import type {MarkedOptions} from 'ngx-markdown';
 import {environment} from '../../../environments/environment';
 
@@ -27,6 +28,14 @@ export function markedOptionsFactory(): MarkedOptions {
 
 	return {renderer};
 }
+
+/**
+ * 記事のMarkdownを表示する画面の`providers`に書く
+ * @remarks 使わない画面が変換の処理まで読み込まないよう、サイト全体には登録しない
+ */
+export const siteMarkdown: Provider[] = provideMarkdown({
+	markedOptions: {provide: MARKED_OPTIONS, useFactory: markedOptionsFactory},
+});
 
 /** 省略された部分を今のページで補い、同じサイトを指すかを調べる */
 function isInternal(href: string): boolean {

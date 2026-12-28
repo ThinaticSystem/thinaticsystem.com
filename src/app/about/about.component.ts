@@ -1,7 +1,9 @@
+import {AsyncPipe} from '@angular/common';
 import {httpResource} from '@angular/common/http';
 import {Component, inject} from '@angular/core';
-import {MarkdownComponent} from 'ngx-markdown';
+import {MarkdownPipe} from 'ngx-markdown';
 import {environment} from '../../environments/environment';
+import {siteMarkdown} from '../providers/markdown/options';
 import {LoadingService} from '../services/loading.service';
 
 interface About {
@@ -12,10 +14,11 @@ interface About {
 @Component({
 	selector: 'app-about',
 	templateUrl: './about.component.html',
-	imports: [MarkdownComponent],
+	providers: [siteMarkdown],
+	imports: [AsyncPipe, MarkdownPipe],
 })
 export default class AboutComponent {
-	readonly about = httpResource<About>(() => `${environment.cmsUrl}/about`);
+	protected readonly about = httpResource<About>(() => `${environment.cmsUrl}/about`);
 
 	constructor() {
 		inject(LoadingService).track(this.about.isLoading);

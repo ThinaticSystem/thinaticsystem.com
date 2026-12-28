@@ -1,7 +1,7 @@
-import {Injectable, signal} from '@angular/core';
+import {Service, signal} from '@angular/core';
 
 /** 画面右上に、短い通知を1件だけ表示する */
-@Injectable({providedIn: 'root'})
+@Service()
 export class NotificationService {
 	readonly #message = signal<string | null>(null);
 	#timer: ReturnType<typeof setTimeout> | null = null;

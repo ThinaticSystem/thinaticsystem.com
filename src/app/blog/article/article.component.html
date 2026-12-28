@@ -3,19 +3,13 @@
 	@if (article.hasValue()) {
 		@let blog = article.value();
 		@if (blog.eyecatch; as eyecatch) {
-			<div [style.background-image]="'url(' + environment.cmsUrl + eyecatch.url + ')'" class="eyecatch"></div>
+			<img [src]="environment.cmsUrl + eyecatch.url" alt="" fetchpriority="high" class="eyecatch" />
 		}
 		<div class="mx-auto py-12 max-w-7xl lg:py-24">
 			<div class="space-y-12 lg:grid lg:grid-cols-3 lg:gap-8 lg:space-y-0">
 				<div class="space-y-5 sm:space-y-4">
 					<h1 class="text-3xl font-extrabold tracking-tight sm:text-3xl">{{ blog.title }}</h1>
-					<div class="tag">
-						@for (tag of blog.blogTags; track tag?.id) {
-							@if (tag?.tag?.trim() && tag?.tag; as name) {
-								<a [routerLink]="['/blog/tag', name]">{{ name }}</a>
-							}
-						}
-					</div>
+					<app-tag-links [tags]="blog.blogTags" />
 					<!-- 共有ボタン -->
 					<div class="my-4">
 						<app-share
@@ -28,7 +22,9 @@
 					</div>
 				</div>
 				<div class="lg:col-span-2">
-					<p class="text-sm text-gray-700 dark:text-gray-300 mb-3">{{ blog.created_at | date: 'yyyy年MM月dd日' }}</p>
+					<p class="text-sm text-gray-700 dark:text-gray-300 mb-3">
+						<time [attr.datetime]="blog.created_at">{{ blog.created_at | date: 'yyyy年MM月dd日' }}</time>
+					</p>
 					<article aria-label="記事本文" [innerHTML]="blog.body | markdown | async" class="markdown-body"></article>
 				</div>
 			</div>

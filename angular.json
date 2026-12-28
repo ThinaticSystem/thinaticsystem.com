@@ -94,8 +94,7 @@
 						"tsConfig": "tsconfig.spec.json",
 						"include": ["src/**/*.spec.ts"],
 						"watch": false,
-						"providersFile": "src/test-providers.ts",
-						"setupFiles": ["src/test-setup.ts"]
+						"providersFile": "src/test-providers.ts"
 					}
 				},
 				"lint": {

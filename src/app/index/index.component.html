@@ -7,6 +7,7 @@
 		>
 			<!-- 真ん中の斜め効果 -->
 			<svg
+				aria-hidden="true"
 				class="hidden lg:block absolute right-0 inset-y-0 h-full w-48 text-eclair-300 transform translate-x-1/2"
 				fill="currentColor"
 				preserveAspectRatio="none"
@@ -16,16 +17,18 @@
 			</svg>
 
 			<div class="big-hero">
-				<h3
-					class="text-2xl tracking-tight text-eclair-600 dark:text-white dark:text-opacity-60 sm:text-3xl md:text-4xl mb-3 lg:ml-1"
-				>
-					ThinaticSystem
-				</h3>
-				<h1
-					class="text-4xl tracking-tight font-extrabold text-eclair-600 dark:text-white dark:text-opacity-75 sm:text-5xl md:text-6xl"
-				>
-					しなちくシステム
-				</h1>
+				<hgroup>
+					<p
+						class="text-2xl tracking-tight text-eclair-600 dark:text-white dark:text-opacity-60 sm:text-3xl md:text-4xl mb-3 lg:ml-1"
+					>
+						ThinaticSystem
+					</p>
+					<h1
+						class="text-4xl tracking-tight font-extrabold text-eclair-600 dark:text-white dark:text-opacity-75 sm:text-5xl md:text-6xl"
+					>
+						しなちくシステム
+					</h1>
+				</hgroup>
 				<p class="text-gray-900 dark:text-gray-100">
 					と申します。<br />
 					趣味で作曲をしております。<br />
@@ -49,13 +52,7 @@
 	</div>
 
 	<!-- 右側画像分 -->
-	<div class="hidden lg:block lg:absolute lg:inset-y-0 lg:right-0 lg:w-1/2">
-		<img
-			alt=""
-			class="h-56 w-full object-cover sm:h-72 md:h-96 lg:w-full lg:h-full"
-			src="https://cms.thinaticsystem.com/uploads/thinatic_icon_ceb0aa7998.png"
-		/>
-	</div>
+	<div class="hero-image hidden lg:block lg:absolute lg:inset-y-0 lg:right-0 lg:w-1/2"></div>
 </div>
 
 <div class="relative mb-12">
@@ -75,7 +72,6 @@
 								<p>{{ notice.title }}</p>
 							</div>
 							<div class="flex-shrink-0 pr-4">
-								<span class="sr-only">「{{ notice.title }}」の詳細を見る</span>
 								<svg
 									aria-hidden="true"
 									class="w-5 h-5"
@@ -118,15 +114,14 @@
 			<div class="mt-5 md:grid grid-cols-2 gap-5">
 				<output
 					aria-label="生成されたデボビゲゴ"
-					aria-live="polite"
 					class="text-2xl sm:text-3xl md:text-4xl border-2 border-gray-300 dark:border-gray-600 rounded-md p-2"
 				>
 					{{ debobi() ?? '—' }}
 				</output>
 
 				<div class="flex justify-around md:justify-start gap-8 my-8 md:my-auto">
-					<span class="sr-only">デボビゲゴを生成します</span>
 					<button
+						type="button"
 						(click)="generateDebobi()"
 						aria-label="デボビゲゴを生成します"
 						class="gen-btn text-gray-500 hover:text-yellow-400 active:text-yellow-500"
@@ -155,11 +150,10 @@
 					}
 
 					<button
-						(cbOnSuccess)="notification.show('クリップボードにコピーしました！')"
+						type="button"
+						(click)="copyDebobi()"
 						[disabled]="debobi() === null"
-						[cbContent]="'「' + debobi() + '」\n' + url + '\n#しなちくシステム無料ガチャ'"
 						class="gen-btn text-gray-500 hover:text-green-600 active:text-green-700"
-						ngxClipboard
 					>
 						<span class="sr-only">デボビゲゴをクリップボードにコピーします</span>
 						<svg aria-hidden="true" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
@@ -172,7 +166,7 @@
 					</button>
 				</div>
 			</div>
-			<p role="status" aria-live="polite">{{ generated.isLoading() ? '生成中…' : '' }}</p>
+			<p role="status">{{ generated.isLoading() ? '生成中…' : '' }}</p>
 			@if (generated.status() === 'error') {
 				<p role="alert">生成できませんでした もう一度お試しください</p>
 			}

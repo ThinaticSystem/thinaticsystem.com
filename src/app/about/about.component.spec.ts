@@ -12,7 +12,7 @@ suite('サイト紹介の画面', () => {
 
 		expect(TestBed.inject(Title).getTitle()).toBe('しなちくシステムについて | しなちくシステム');
 		expect(screen.getByRole('heading', {name: 'しなちくシステムとは'})).toBeTruthy();
-		expect(screen.getByText('自己紹介').tagName).toBe('STRONG');
+		expect((await screen.findByText('自己紹介')).tagName).toBe('STRONG');
 		expect(page.isLoading()).toBe(false);
 	});
 

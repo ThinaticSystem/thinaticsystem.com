@@ -12,7 +12,17 @@
 	@apply px-2 pt-2 space-y-1;
 
 	a {
-		@apply block px-3 py-2 rounded-md text-base font-medium text-opacity-70 hover:text-opacity-90 hover:bg-gray-400 hover:bg-opacity-20 cursor-pointer;
+		@apply block px-3 py-2 rounded-md text-base font-medium hover:bg-gray-400 hover:bg-opacity-20 cursor-pointer;
+	}
+}
+
+// NOTE: ブラウザーがpopoverに付ける、中央寄せや枠などの見た目を打ち消す
+.mobile-navigation {
+	@apply absolute top-0 m-0 w-full overflow-visible p-2 bg-transparent text-inherit;
+
+	// NOTE: popoverに対応していないブラウザーでは閉じられないので、本文の上に並べておく
+	@supports not selector(:popover-open) {
+		@apply static;
 	}
 }
 
@@ -28,10 +38,6 @@ footer {
 
 		div {
 			@apply px-5 py-2;
-
-			button {
-				@apply text-base text-gray-500 hover:text-gray-900;
-			}
 		}
 	}
 

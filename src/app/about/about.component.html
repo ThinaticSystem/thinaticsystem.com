@@ -3,15 +3,15 @@
 }
 <div class="bg-white dark:bg-gray-800">
 	<div class="mx-auto py-12 max-w-7xl lg:py-24">
-		<div class="space-y-12 lg:grid lg:grid-cols-3 lg:gap-8 lg:space-y-0">
-			<div class="space-y-5 sm:space-y-4">
-				<h2 class="text-3xl font-extrabold tracking-tight sm:text-3xl">
-					{{ about.hasValue() ? about.value().title : '' }}
-				</h2>
+		@if (about.hasValue()) {
+			<div class="space-y-12 lg:grid lg:grid-cols-3 lg:gap-8 lg:space-y-0">
+				<div class="space-y-5 sm:space-y-4">
+					<h2 class="text-3xl font-extrabold tracking-tight sm:text-3xl">{{ about.value().title }}</h2>
+				</div>
+				<div class="lg:col-span-2">
+					<div [innerHTML]="about.value().body | markdown | async" class="space-y-12 markdown-body"></div>
+				</div>
 			</div>
-			<div class="lg:col-span-2">
-				<div [data]="about.hasValue() ? about.value().body : ''" class="space-y-12 markdown-body" markdown></div>
-			</div>
-		</div>
+		}
 	</div>
 </div>

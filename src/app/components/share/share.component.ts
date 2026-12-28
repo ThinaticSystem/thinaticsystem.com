@@ -1,6 +1,5 @@
 import {Component, computed, inject, input} from '@angular/core';
-import {ClipboardModule} from 'ngx-clipboard';
-import {NotificationService} from '../../services/notification.service';
+import {ClipboardService} from '../../services/clipboard.service';
 import {tweetUrl} from '../../shared/tweet-url';
 
 interface Share {
@@ -12,10 +11,15 @@ interface Share {
 @Component({
 	selector: 'app-share',
 	templateUrl: './share.component.html',
-	imports: [ClipboardModule],
 })
 export class ShareComponent {
-	readonly notification = inject(NotificationService);
+	readonly #clipboard = inject(ClipboardService);
 	readonly share = input.required<Share>();
-	readonly tweetUrl = computed(() => tweetUrl({text: `${this.share().text}\n`, url: this.share().url}));
+	protected readonly tweetUrl = computed(() => tweetUrl({text: `${this.share().text}\n`, url: this.share().url}));
+
+	protected copy(): void {
+		const {text, url, copyMsg} = this.share();
+
+		void this.#clipboard.copy(`${text}\n${url}`, copyMsg);
+	}
 }

@@ -1,5 +1,5 @@
 import {readEmbedHtml} from './embed-html';
-import {observedEmbeds} from './observed-embeds';
+import {observedEmbeds} from '../../../test-support/observed-embeds';
 
 const youtube = 'https://www.youtube.com/embed/EDfYEwWGhlg';
 

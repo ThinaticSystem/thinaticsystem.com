@@ -1,13 +1,13 @@
 import {AsyncPipe, DatePipe} from '@angular/common';
 import {HttpErrorResponse, httpResource} from '@angular/common/http';
-import {Component, computed, effect, inject} from '@angular/core';
-import {toSignal} from '@angular/core/rxjs-interop';
-import {ActivatedRoute, Router, RouterLink} from '@angular/router';
+import {Component, computed, effect, inject, input} from '@angular/core';
+import {Router, RouterLink} from '@angular/router';
 import {MarkdownPipe} from 'ngx-markdown';
-import {map} from 'rxjs';
 import {environment} from '../../../environments/environment';
 import {ShareComponent} from '../../components/share/share.component';
+import {TagLinksComponent} from '../../components/tag-links/tag-links.component';
 import type {Blog} from '../../interfaces/blog';
+import {siteMarkdown} from '../../providers/markdown/options';
 import {LoadingService} from '../../services/loading.service';
 import {syncPageTitle} from '../../shared/page-title';
 
@@ -15,24 +15,23 @@ import {syncPageTitle} from '../../shared/page-title';
 	selector: 'app-article',
 	templateUrl: './article.component.html',
 	styleUrl: './article.component.scss',
-	imports: [AsyncPipe, DatePipe, RouterLink, ShareComponent, MarkdownPipe],
+	providers: [siteMarkdown],
+	imports: [AsyncPipe, DatePipe, RouterLink, ShareComponent, TagLinksComponent, MarkdownPipe],
 })
 export default class ArticleComponent {
-	readonly environment = environment;
+	readonly id = input.required<string>();
 
-	readonly #id = toSignal(
-		inject(ActivatedRoute).paramMap.pipe(map(params => encodeURIComponent(params.get('id') ?? ''))),
-		{requireSync: true},
-	);
-	readonly url = computed(() => new URL(`/blog/article/${this.#id()}`, location.origin).href);
+	protected readonly environment = environment;
+	readonly #path = computed(() => encodeURIComponent(this.id()));
+	protected readonly url = computed(() => new URL(`/blog/article/${this.#path()}`, location.origin).href);
 
-	readonly article = httpResource<Blog>(() => `${environment.cmsUrl}/blogs/${this.#id()}`);
+	protected readonly article = httpResource<Blog>(() => `${environment.cmsUrl}/blogs/${this.#path()}`);
 	readonly #missing = computed(() => {
 		const error = this.article.error();
 
 		return error instanceof HttpErrorResponse && error.status === 404;
 	});
-	readonly failed = computed(() => this.article.status() === 'error' && !this.#missing());
+	protected readonly failed = computed(() => this.article.status() === 'error' && !this.#missing());
 
 	constructor() {
 		inject(LoadingService).track(this.article.isLoading);

@@ -1,4 +1,4 @@
-import {computed, DestroyRef, effect, inject, Injectable, signal} from '@angular/core';
+import {computed, DestroyRef, effect, inject, Service, signal} from '@angular/core';
 import type {Signal} from '@angular/core';
 import {Router} from '@angular/router';
 
@@ -10,7 +10,7 @@ type Feedback = 'hidden' | 'entering' | 'visible' | 'exiting';
  * @remarks
  * すぐ終わる読み込みではちらつかないよう、少し待ってから表示し、一度出したらしばらく残す
  */
-@Injectable({providedIn: 'root'})
+@Service()
 export class LoadingService {
 	readonly #router = inject(Router);
 	readonly #contents = signal<readonly Signal<boolean>[]>([]);

@@ -38,9 +38,9 @@ suite('サイトのビルド', () => {
 		});
 
 		test('深いURLでも読み込めるよう、アセットをルートからのパスで参照する', () => {
-			const references = [...read('index.html').matchAll(/<(?:link|script)\b[^>]*\b(?:href|src)="([^"]+)"/g)].map(
-				match => match[1],
-			);
+			const references = [...read('index.html').matchAll(/<(?:link|script)\b[^>]*\b(?:href|src)="([^"]+)"/g)]
+				.map(match => match[1])
+				.filter(reference => !URL.canParse(reference ?? '')); // ほかのサイトのURLを除く
 
 			expect(references).not.toEqual([]);
 			expect(references.filter(reference => !reference?.startsWith('/'))).toEqual([]);

@@ -1,9 +1,7 @@
 import {httpResource} from '@angular/common/http';
-import {Component, computed, inject} from '@angular/core';
-import {toSignal} from '@angular/core/rxjs-interop';
-import {ActivatedRoute, RouterLink} from '@angular/router';
+import {Component, computed, inject, input} from '@angular/core';
+import {RouterLink} from '@angular/router';
 import {NgxPaginationModule} from 'ngx-pagination';
-import {map} from 'rxjs';
 import {environment} from '../../../environments/environment';
 import {BlogCardComponent} from '../../components/blog-card/blog-card.component';
 import type {Blog} from '../../interfaces/blog';
@@ -18,12 +16,13 @@ import {ARTICLES_PER_PAGE, injectPage} from '../page';
 	imports: [BlogCardComponent, NgxPaginationModule, RouterLink],
 })
 export default class TagComponent {
-	readonly page = injectPage();
-	readonly articlesPerPage = ARTICLES_PER_PAGE;
-	readonly tag = toSignal(inject(ActivatedRoute).paramMap.pipe(map(params => params.get('tag'))), {requireSync: true});
+	readonly tag = input.required<string>();
 
-	readonly allArticles = httpResource<readonly Blog[]>(() => `${environment.cmsUrl}/blogs`);
-	readonly articles = computed(() => {
+	protected readonly page = injectPage();
+	protected readonly articlesPerPage = ARTICLES_PER_PAGE;
+
+	protected readonly allArticles = httpResource<readonly Blog[]>(() => `${environment.cmsUrl}/blogs`);
+	protected readonly articles = computed(() => {
 		if (!this.allArticles.hasValue()) return null;
 		const tagged = this.allArticles
 			.value()

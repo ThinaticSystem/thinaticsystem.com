@@ -1,11 +1,9 @@
-import {TestBed} from '@angular/core/testing';
-import {ClipboardService} from 'ngx-clipboard';
 import {vi} from 'vitest';
 
-/** JSDOMにないクリップボードの代わりに、コピーの成否をテストから決める */
+/** JSDOMにないクリップボードの代わりに、コピーした文字列を記録する */
 export function stubClipboard() {
-	const clipboard = TestBed.inject(ClipboardService);
-	vi.spyOn(clipboard, 'isSupported', 'get').mockReturnValue(true);
+	const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue();
+	Object.defineProperty(navigator, 'clipboard', {value: {writeText}, configurable: true});
 
-	return vi.spyOn(clipboard, 'copyFromContent').mockReturnValue(true);
+	return writeText;
 }

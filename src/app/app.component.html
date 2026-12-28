@@ -23,7 +23,7 @@
 }
 
 <!-- 通知オーバーレイ -->
-<div aria-live="assertive" class="notifications">
+<div aria-live="polite" class="notifications">
 	@if (notification.message(); as message) {
 		<div class="w-full flex flex-col items-center space-y-4 sm:items-end">
 			<div class="notification animate__animated animate__slideInRight">
@@ -52,8 +52,9 @@
 						</div>
 						<div class="ml-4 flex-shrink-0 flex">
 							<button
+								type="button"
 								(click)="notification.close()"
-								class="dark:bg-gray-800 rounded-md inline-flex text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+								class="dark:bg-gray-800 rounded-md inline-flex text-gray-400 hover:text-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-indigo-500"
 							>
 								<span class="sr-only">通知を閉じる</span>
 								<!-- Heroicon name: solid/x -->
@@ -80,13 +81,19 @@
 </div>
 
 <div class="relative">
-	<!-- スクリーンリーダー用 -->
 	<div class="max-w-7xl mx-auto">
 		<header>
+			<button
+				type="button"
+				(click)="main.focus()"
+				class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:px-4 focus:py-2 rounded-md shadow-lg bg-white dark:bg-gray-900"
+			>
+				本文へ移動
+			</button>
 			<div class="relative pt-6 px-4 sm:px-6 lg:px-8">
-				<nav class="relative flex items-center sm:h-10">
+				<div class="relative flex items-center sm:h-10">
 					<div class="relative flex items-center flex-grow flex-shrink-0">
-						<a routerLink="/" class="flex-none" aria-label="しなちくシステムの公式サイトです">
+						<a routerLink="/" class="flex-none">
 							<span class="sr-only">しなちくシステムの公式サイトです</span>
 							@if (inboundMode()) {
 								<img src="/assets/site_logo_inbound.jpg" alt="しなちくシステム" class="h-10" height="229" />
@@ -96,22 +103,29 @@
 						</a>
 
 						<!-- PC用メニュー -->
-						<div class="relative pc-menu flex-none">
+						<nav aria-label="メイン" class="relative pc-menu flex-none">
 							@for (link of headerLinks; track link.url) {
-								<a [routerLink]="link.url">{{ link.name }}</a>
+								<a
+									[routerLink]="link.url"
+									routerLinkActive
+									ariaCurrentWhenActive="page"
+									[routerLinkActiveOptions]="{exact: link.url === '/'}"
+									>{{ link.name }}</a
+								>
 							}
-						</div>
+						</nav>
 						<!-- ダークモード切り替えボタン -->
 						<div class="relative flex items-center ml-auto">
 							<button
 								(click)="toggleTheme()"
 								[attr.aria-pressed]="darkMode()"
-								class="rounded-md p-2 inline-flex items-center text-gray-400 dark:text-gray-200 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-eclair-300"
+								class="rounded-md p-2 inline-flex items-center text-gray-400 dark:text-gray-200 hover:text-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-eclair-300"
 								type="button"
 							>
 								<span class="sr-only">ライトモードとダークモードを切り替えます</span>
 								@if (darkMode()) {
 									<svg
+										aria-hidden="true"
 										class="h-7 w-6"
 										fill="none"
 										stroke="currentColor"
@@ -128,6 +142,7 @@
 									</svg>
 								} @else {
 									<svg
+										aria-hidden="true"
 										class="h-7 w-6"
 										fill="none"
 										stroke="currentColor"
@@ -144,14 +159,13 @@
 						<!-- モバイルメニュー開閉用ボタン -->
 						<div class="ml-3 flex items-center md:hidden">
 							<button
-								(click)="openMenu.set(true)"
-								[attr.aria-controls]="'mobile-navigation'"
-								[attr.aria-expanded]="openMenu()"
-								class="rounded-md p-2 inline-flex items-center text-gray-400 dark:text-gray-200 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-eclair-300"
 								type="button"
+								popovertarget="mobile-navigation"
+								class="rounded-md p-2 inline-flex items-center text-gray-400 dark:text-gray-200 hover:text-gray-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-eclair-300"
 							>
 								<span class="sr-only">メニューを開きます</span>
 								<svg
+									aria-hidden="true"
 									class="h-7 w-6"
 									fill="none"
 									stroke="currentColor"
@@ -165,64 +179,72 @@
 							</button>
 						</div>
 					</div>
-				</nav>
+				</div>
 			</div>
 		</header>
 
 		<!-- モバイル用メニュー -->
-		@if (openMenu()) {
-			<div
-				(clickOutside)="openMenu.set(false)"
-				[delayClickOutsideInit]="true"
-				aria-label="モバイルナビゲーション"
-				id="mobile-navigation"
-				role="navigation"
-				class="absolute z-10 top-0 inset-x-0 p-2 transition transform origin-top-right md:hidden animate__animated animate__fadeIn"
-			>
-				<div class="rounded-lg shadow-lg bg-white dark:bg-gray-800 ring-1 ring-black ring-opacity-5 overflow-hidden">
-					<div class="px-5 pt-4 flex items-center justify-between">
-						<div>
-							<app-site-logo class="h-9" />
-						</div>
-						<div class="-mr-2">
-							<button
-								(click)="openMenu.set(false)"
-								class="bg-white dark:bg-gray-800 rounded-md p-2 inline-flex items-center justify-center text-gray-400 hover:text-gray-500 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-eclair-300"
-								type="button"
-							>
-								<!-- スクリーンリーダー用 -->
-								<span class="sr-only">メニューを閉じます</span>
-								<!-- Heroicon name: outline/x -->
-								<svg
-									aria-hidden="true"
-									class="h-6 w-6"
-									fill="none"
-									stroke="currentColor"
-									viewBox="0 0 24 24"
-									xmlns="http://www.w3.org/2000/svg"
-								>
-									<path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" />
-								</svg>
-							</button>
-						</div>
+		<nav
+			#mobileNavigation
+			popover
+			id="mobile-navigation"
+			aria-label="メイン"
+			class="mobile-navigation md:hidden animate__animated animate__fadeIn"
+		>
+			<div class="rounded-lg shadow-lg bg-white dark:bg-gray-800 ring-1 ring-black ring-opacity-5 overflow-hidden">
+				<div class="px-5 pt-4 flex items-center justify-between">
+					<div>
+						<app-site-logo class="h-9" />
 					</div>
-					<div class="mobile-menu mb-4">
-						@for (link of headerLinks; track link.url) {
-							<a (click)="openMenu.set(false)" [routerLink]="link.url">{{ link.name }}</a>
-						}
+					<div class="-mr-2">
+						<button
+							type="button"
+							popovertarget="mobile-navigation"
+							popovertargetaction="hide"
+							class="bg-white dark:bg-gray-800 rounded-md p-2 inline-flex items-center justify-center text-gray-400 hover:text-gray-500 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-eclair-300"
+						>
+							<span class="sr-only">メニューを閉じます</span>
+							<!-- Heroicon name: outline/x -->
+							<svg
+								aria-hidden="true"
+								class="h-6 w-6"
+								fill="none"
+								stroke="currentColor"
+								viewBox="0 0 24 24"
+								xmlns="http://www.w3.org/2000/svg"
+							>
+								<path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" />
+							</svg>
+						</button>
 					</div>
 				</div>
+				<div class="mobile-menu mb-4">
+					@for (link of headerLinks; track link.url) {
+						<a
+							(click)="mobileNavigation.hidePopover()"
+							[routerLink]="link.url"
+							routerLinkActive
+							ariaCurrentWhenActive="page"
+							[routerLinkActiveOptions]="{exact: link.url === '/'}"
+							>{{ link.name }}</a
+						>
+					}
+				</div>
 			</div>
-		}
+		</nav>
 
-		<main class="mt-10 mx-auto max-w-7xl px-4 sm:mt-12 sm:px-6 md:mt-8 lg:mt-10 lg:px-8 xl:mt-16 max-h-full">
-			<router-outlet></router-outlet>
+		<main
+			#main
+			tabindex="-1"
+			class="outline-none mt-10 mx-auto max-w-7xl px-4 sm:mt-12 sm:px-6 md:mt-8 lg:mt-10 lg:px-8 xl:mt-16 max-h-full"
+		>
+			<router-outlet />
 		</main>
 	</div>
 </div>
 
 <footer>
-	<nav aria-label="footer">
+	<nav aria-label="フッター">
 		@for (link of footerLinks; track link.url) {
 			<div>
 				<a [href]="link.url" rel="noopener noreferrer" target="_blank">{{ link.name }}</a>
