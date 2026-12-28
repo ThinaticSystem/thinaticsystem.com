@@ -14,7 +14,7 @@
 		"test": "ng test",
 		"check": "corepack pnpm run format:check && corepack pnpm run typecheck && corepack pnpm run lint && corepack pnpm run test",
 		"test:browser": "vitest run --config vitest.node.config.mts --project browser",
-		"test:pages": "vitest run --config vitest.node.config.mts build-pages pages-patrons-proxy",
+		"test:pages": "vitest run --config vitest.node.config.mts build-pages pages-patrons-proxy wait-for-pages",
 		"test:policy": "vitest run --config vitest.node.config.mts renovate-caps check-docs",
 		"docs:check": "node scripts/check-docs.mjs && typedoc --options typedoc.json",
 		"deps:check": "node scripts/renovate-caps.mjs",

@@ -2,13 +2,19 @@
 
 .bg {
 	@apply min-h-full bg-cover bg-top sm:bg-top;
-	background-image: url('https://cms.thinaticsystem.com/uploads/notfound_bg_26bcd2fa11.png');
+	--image: url('https://cms.thinaticsystem.com/uploads/notfound_bg_26bcd2fa11.png');
+	background-image: var(--image);
+
+	/* NOTE: 画像に並ぶ白い文字が見出しと重なるので、画面の背景色をかぶせて薄くする */
+	@variant dark {
+		background-image: linear-gradient(--alpha(var(--color-gray-800) / 90%) 0 0), var(--image);
+	}
 
 	div {
 		@apply max-w-max mx-auto px-4 py-16 text-center sm:px-6 sm:py-24 lg:px-8 lg:py-48;
 
 		p {
-			@apply font-extrabold text-black/50 tracking-wide;
+			@apply font-extrabold text-black/50 dark:text-white/60 tracking-wide;
 		}
 
 		h1 {

@@ -9,7 +9,7 @@ tags: ["dependencies", "renovate", "maintenance"]
 更新先は`develop`に限定し、自動マージは行わない
 
 `renovate.json`は、ホスト型のRenovate GitHub Appに更新方針を指定する設定ファイル  
-Appの有効化と動作確認は別途必要で、現在の稼働状況は未確認
+更新の予定と承認待ちは、AppがIssueに作るDependency Dashboardで確認できる
 
 ## 更新方針
 
