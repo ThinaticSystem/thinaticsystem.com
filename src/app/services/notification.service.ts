@@ -1,23 +1,27 @@
-import {Injectable} from '@angular/core';
+import {Service, signal} from '@angular/core';
 
-@Injectable({
-  providedIn: 'root'
-})
+/** 画面右上に、短い通知を1件だけ表示する */
+@Service()
 export class NotificationService {
-  showNotification: boolean;
-  message: string;
+	readonly #message = signal<string | null>(null);
+	#timer: ReturnType<typeof setTimeout> | null = null;
 
-  constructor() {
-    this.showNotification = false;
-    this.message = '';
-  }
+	/** 表示中の文言。表示していないときは`null` */
+	readonly message = this.#message.asReadonly();
 
-  show(message: string | undefined) {
-    this.showNotification = true;
-    this.message = message ? message : 'コピーしました！';
+	/** 表示中の通知を置き換え、3秒後に消す */
+	show(message = 'コピーしました！'): void {
+		this.close();
+		this.#message.set(message);
+		this.#timer = setTimeout(() => this.close(), 3_000);
+	}
 
-    setTimeout(() => {
-      this.showNotification = false;
-    }, 3000);
-  }
+	close(): void {
+		if (this.#timer !== null) {
+			clearTimeout(this.#timer);
+			this.#timer = null;
+		}
+
+		this.#message.set(null);
+	}
 }

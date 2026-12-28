@@ -1,0 +1,19 @@
+@reference '../../../styles.css';
+
+.buy-links {
+	@apply my-3 grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2;
+
+	a {
+		@apply w-full bg-eclair-100 border border-transparent rounded-md py-3 px-8 flex items-center justify-center text-base font-medium text-eclair-900 hover:bg-eclair-200 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-50 focus-visible:ring-eclair-500 transition;
+	}
+}
+
+.detail {
+	@apply mt-3 grid grid-cols-1 sm:grid-cols-4;
+
+	.body {
+		&.link {
+			@apply text-eclair-800 hover:text-eclair-900 dark:text-eclair-500 dark:hover:text-eclair-400;
+		}
+	}
+}

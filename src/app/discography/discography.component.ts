@@ -1,61 +1,48 @@
-import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
-import { Component, OnDestroy, OnInit, signal } from '@angular/core';
-import { Title } from '@angular/platform-browser';
-import { NgPipesModule } from 'ngx-pipes';
-import { Subject, takeUntil, tap } from 'rxjs';
-import { environment } from 'src/environments/environment';
-import { Discography } from "../interfaces/discography";
-import { LoadingService } from "../services/loading.service";
-import { NavigateService } from "../services/navigate.service";
+import {DatePipe} from '@angular/common';
+import {httpResource} from '@angular/common/http';
+import {Component, computed, inject, linkedSignal} from '@angular/core';
+import {RouterLink} from '@angular/router';
+import {environment} from '../../environments/environment';
+import type {CmsImage} from '../interfaces/cms-image';
+import type {Discography} from '../interfaces/discography';
+import {LoadingService} from '../services/loading.service';
+import {descendingBy} from '../shared/descending-by';
 
 @Component({
-  standalone: true,
-  selector: 'app-discography',
-  templateUrl: './discography.component.html',
-  styleUrls: ['./discography.component.scss'],
-  imports: [
-    CommonModule,
-    NgPipesModule,
-  ],
+	selector: 'app-discography',
+	templateUrl: './discography.component.html',
+	styleUrl: './discography.component.css',
+	imports: [DatePipe, RouterLink],
 })
-export default class DiscographyComponent implements OnInit, OnDestroy {
-  #dispose$ = new Subject<null>();
+export default class DiscographyComponent {
+	protected readonly environment = environment;
 
-  discographies = signal<Discography[] | null>(null);
-  environment = environment;
-  loadedImages = 0;
+	protected readonly response = httpResource<readonly Discography[]>(() => `${environment.cmsUrl}/discographies`);
+	protected readonly releases = computed(() => {
+		if (!this.response.hasValue()) return [];
 
-  constructor(
-    private httpClient: HttpClient,
-    private titleService: Title,
-    public loadingService: LoadingService,
-    public navigate: NavigateService,
-  ) {
-  }
+		return descendingBy(this.response.value(), release => release.release);
+	});
 
-  ngOnInit(): void {
-    this.titleService.setTitle('Discography | しなちくシステム');
-    this.httpClient.get<Discography[]>(`${environment.cmsUrl}/discographies`)
-      .pipe(
-        tap((data) => {
-          this.discographies.set(data);
-        }),
-        takeUntil(this.#dispose$),
-      )
-      .subscribe();
-  }
+	readonly #settledArtworks = linkedSignal<readonly Discography[], ReadonlySet<Discography>>({
+		source: this.releases,
+		computation: () => new Set(),
+	});
 
-  ngOnDestroy(): void {
-    this.loadingService.loading = true;
+	constructor() {
+		// NOTE: ジャケット画像が並びきるまで、読み込み中の表示を続ける
+		const pending = computed(() => this.response.isLoading() || this.#settledArtworks().size < this.releases().length);
+		inject(LoadingService).track(pending);
+	}
 
-    this.#dispose$.next(null);
-  }
+	protected artworkUrl(artwork: CmsImage | null): string {
+		if (artwork === null) return '/uploads/noimage_f16114bd25.png';
 
-  imageLoaded(): void {
-    this.loadedImages++;
-    if (this.loadedImages === this.discographies()!.length) {
-      this.loadingService.loading = false;
-    }
-  }
+		return (artwork.formats?.small ?? artwork).url;
+	}
+
+	/** 読み込めなかった画像も、揃ったものとして数える */
+	protected artworkSettled(release: Discography): void {
+		this.#settledArtworks.update(settled => new Set(settled).add(release));
+	}
 }

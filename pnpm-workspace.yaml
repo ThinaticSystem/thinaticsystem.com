@@ -1,0 +1,15 @@
+# Reviewed native build adapters used by Angular; versions are fixed in pnpm-lock.yaml.
+allowBuilds:
+  "@parcel/watcher": true
+  esbuild: true
+  lmdb: true
+  msgpackr-extract: true
+strictPeerDependencies: true
+engineStrict: true
+minimumReleaseAgeStrict: true
+peerDependencyRules:
+  # COMPAT: @angular/buildが使うoxc-parser 0.158.0のWASM版だけが、範囲外のemnapiを固定している
+  # oxc-parserの更新で依存が揃ったら外す
+  allowedVersions:
+    "@napi-rs/wasm-runtime>@emnapi/core": 2.0.0-alpha.6
+    "@napi-rs/wasm-runtime>@emnapi/runtime": 2.0.0-alpha.6

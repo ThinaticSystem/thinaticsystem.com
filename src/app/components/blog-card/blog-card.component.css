@@ -1,0 +1,40 @@
+@reference '../../../styles.css';
+
+.article {
+	@apply relative flex flex-col justify-end w-full aspect-video rounded-xl overflow-hidden;
+	@apply shadow-md hover:shadow-lg transition-all;
+}
+
+.eyecatch {
+	@apply absolute inset-0 w-full h-full object-cover;
+}
+
+.card-gradient {
+	@apply absolute inset-x-0 bottom-0 h-40 bg-linear-to-t from-black opacity-75 pointer-events-none;
+}
+
+.article-info {
+	@apply p-3 z-1;
+
+	.title {
+		@apply text-base font-semibold text-white;
+	}
+
+	.date {
+		@apply text-sm text-gray-200 my-1;
+	}
+}
+
+/* NOTE: リンクを入れ子にせず、カードのどこを押しても記事を開けるようにする */
+.article-link {
+	&::after {
+		content: '';
+		@apply absolute inset-0;
+	}
+
+	&:focus-visible::after {
+		@apply rounded-xl;
+		outline: 3px solid currentColor;
+		outline-offset: -3px;
+	}
+}

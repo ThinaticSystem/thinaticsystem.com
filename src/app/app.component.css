@@ -1,0 +1,70 @@
+@reference '../styles.css';
+
+.pc-menu {
+	@apply hidden md:block md:ml-10 md:pr-4 md:space-x-8;
+
+	a {
+		@apply font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white;
+	}
+}
+
+.mobile-menu {
+	@apply px-2 pt-2 space-y-1;
+
+	a {
+		@apply block px-3 py-2 rounded-md text-base font-medium hover:bg-gray-400/20 cursor-pointer;
+	}
+}
+
+/* NOTE: ブラウザーがpopoverに付ける、中央寄せや枠などの見た目を打ち消す */
+.mobile-navigation {
+	@apply absolute top-0 m-0 w-full overflow-visible p-2 bg-transparent text-inherit;
+
+	/* NOTE: popoverに対応していないブラウザーでは閉じられないので、本文の上に並べておく */
+	@supports not selector(:popover-open) {
+		@apply static;
+	}
+}
+
+.animate__animated {
+	--animate-duration: 0.5s;
+}
+
+footer {
+	@apply max-w-7xl mx-auto py-12 px-4 overflow-hidden sm:px-6 lg:px-8;
+
+	nav {
+		@apply -mx-5 -my-2 flex flex-wrap justify-center;
+
+		div {
+			@apply px-5 py-2;
+		}
+	}
+
+	p {
+		@apply mt-8 text-center text-base opacity-60;
+	}
+}
+
+.notifications {
+	@apply fixed inset-0 flex items-end px-4 py-6 pointer-events-none sm:p-6 sm:items-start z-50;
+
+	.notification {
+		@apply max-w-sm w-full bg-white/20 shadow-lg rounded-lg pointer-events-auto ring-1 ring-black/5 overflow-hidden;
+	}
+}
+
+.animate__slideInRight {
+	animation-name: slideInRight;
+}
+
+@keyframes slideInRight {
+	from {
+		transform: translate3d(100%, 0, 0);
+		visibility: visible;
+	}
+
+	to {
+		transform: translate3d(0, 0, 0);
+	}
+}

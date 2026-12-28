@@ -1,0 +1,14 @@
+/* scripts/と、Node.jsから動かすブラウザーテスト */
+{
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"noEmit": true,
+		"allowJs": true,
+		"checkJs": true,
+		"target": "ESNext",
+		"module": "ESNext",
+		"lib": ["ESNext", "DOM", "DOM.Iterable", "DOM.AsyncIterable"],
+		"types": ["vitest/globals", "node"]
+	},
+	"include": ["scripts/**/*", "src/**/*.browser.test.ts", "vitest.node.config.mts"]
+}

@@ -1,0 +1,107 @@
+.loading-feedback {
+	/* NOTE: 画面の縁から切り欠きと余白を除いた範囲を、画像の大きさの分だけ内側で回る */
+	--loading-size: min(3rem, 12vw, 12dvh);
+	--loading-left: max(1rem, env(safe-area-inset-left, 0px));
+	--loading-right: max(1rem, env(safe-area-inset-right, 0px));
+	--loading-top: max(1rem, env(safe-area-inset-top, 0px));
+	--loading-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+	--loading-travel-x: max(0px, calc(100dvw - var(--loading-left) - var(--loading-right) - var(--loading-size)));
+	--loading-travel-y: max(0px, calc(100dvh - var(--loading-top) - var(--loading-bottom) - var(--loading-size)));
+
+	position: fixed;
+	left: var(--loading-left);
+	bottom: var(--loading-bottom);
+	z-index: 50;
+	inline-size: var(--loading-size);
+	block-size: var(--loading-size);
+	pointer-events: none;
+	opacity: 1;
+	transition: opacity 180ms ease-out;
+
+	/* NOTE: 濃さは外側の要素で変える。消えかけて戻っても、縁を回る動きは最初に戻らない */
+	@starting-style {
+		opacity: 0;
+	}
+
+	&.loading-feedback-exiting {
+		opacity: 0;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+	}
+}
+
+.loading-artwork {
+	--loading-heading: 0deg;
+
+	inline-size: 100%;
+	block-size: 100%;
+	animation:
+		loading-edge-orbit 64s linear infinite,
+		loading-corner-heading 64s steps(1, end) infinite;
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+	}
+
+	/* NOTE: 向きは親で管理し、子だけを回す。画像が代わりの印に替わっても、動きは途切れない */
+	picture,
+	.loading-fallback {
+		display: block;
+		inline-size: 100%;
+		block-size: 100%;
+		rotate: var(--loading-heading);
+		transform-origin: center;
+		transform-box: border-box;
+	}
+
+	img {
+		display: block;
+		inline-size: 100%;
+		block-size: 100%;
+		object-fit: contain;
+	}
+
+	.loading-fallback {
+		box-sizing: border-box;
+		border: 4px solid currentColor;
+		border-radius: 50%;
+		color: #82b38e;
+	}
+}
+
+/* NOTE: 角ごとの違いを見比べられるよう、1つの角を1行で書く */
+@keyframes loading-corner-heading {
+	0% {
+		--loading-heading: 0deg;
+	}
+	25% {
+		--loading-heading: -90deg;
+	}
+	50% {
+		--loading-heading: -180deg;
+	}
+	75% {
+		--loading-heading: -270deg;
+	}
+	100% {
+		--loading-heading: -360deg;
+	}
+}
+
+@keyframes loading-edge-orbit {
+	0%,
+	100% {
+		transform: translate3d(0, 0, 0);
+	}
+	25% {
+		transform: translate3d(var(--loading-travel-x), 0, 0);
+	}
+	50% {
+		transform: translate3d(var(--loading-travel-x), calc(-1 * var(--loading-travel-y)), 0);
+	}
+	75% {
+		transform: translate3d(0, calc(-1 * var(--loading-travel-y)), 0);
+	}
+}

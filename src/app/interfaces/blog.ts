@@ -1,54 +1,13 @@
+import type {CmsImage} from './cms-image';
+
+/** CMSの記事。画面で使う項目だけを並べている */
 export interface Blog {
-  id: number;
-  title: string;
-  body: string;
-  published_at: string;
-  created_at: string;
-  updated_at: string;
-  blogTags?: (BlogTagsEntity | null)[] | null;
-  eyecatch?: Eyecatch | null;
-}
-
-export interface BlogTagsEntity {
-  id?: number;
-  tag: string;
-}
-
-interface Eyecatch {
-  id: number;
-  name: string;
-  alternativeText: string;
-  caption: string;
-  width: number;
-  height: number;
-  formats: Formats;
-  hash: string;
-  ext: string;
-  mime: string;
-  size: number;
-  url: string;
-  previewUrl?: null;
-  provider: string;
-  provider_metadata?: null;
-  created_at: string;
-  updated_at: string;
-}
-
-interface Formats {
-  large: LargeOrSmallOrMediumOrThumbnail;
-  small: LargeOrSmallOrMediumOrThumbnail;
-  medium: LargeOrSmallOrMediumOrThumbnail;
-  thumbnail: LargeOrSmallOrMediumOrThumbnail;
-}
-
-interface LargeOrSmallOrMediumOrThumbnail {
-  ext: string;
-  url: string;
-  hash: string;
-  mime: string;
-  name: string;
-  path?: null;
-  size: number;
-  width: number;
-  height: number;
+	readonly id: number;
+	readonly title: string;
+	/** Markdown。HTMLも混ざる */
+	readonly body: string;
+	readonly created_at: string;
+	/** 登録途中のタグが、`null`や空文字で残っていることがある */
+	readonly blogTags?: readonly ({readonly id: number; readonly tag: string} | null)[] | null;
+	readonly eyecatch?: CmsImage | null;
 }

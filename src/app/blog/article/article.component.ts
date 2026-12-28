@@ -1,70 +1,46 @@
-import { CommonModule } from "@angular/common";
-import { HttpClient, HttpErrorResponse } from "@angular/common/http";
-import { Component, OnDestroy, OnInit, signal } from '@angular/core';
-import { Title } from "@angular/platform-browser";
-import { ActivatedRoute, RouterLink } from "@angular/router";
-import { MarkdownPipe } from "ngx-markdown";
-import { Subject, catchError, takeUntil, tap, throwError } from "rxjs";
-import { ShareComponent } from "src/app/components/share/share.component";
-import { environment } from "../../../environments/environment";
-import { Blog } from "../../interfaces/blog";
-import { LoadingService } from "../../services/loading.service";
-import { NavigateService } from "../../services/navigate.service";
+import {AsyncPipe, DatePipe} from '@angular/common';
+import {HttpErrorResponse, httpResource} from '@angular/common/http';
+import {Component, computed, effect, inject, input} from '@angular/core';
+import {Router, RouterLink} from '@angular/router';
+import {MarkdownPipe} from 'ngx-markdown';
+import {environment} from '../../../environments/environment';
+import {ShareComponent} from '../../components/share/share.component';
+import {TagLinksComponent} from '../../components/tag-links/tag-links.component';
+import type {Blog} from '../../interfaces/blog';
+import {siteMarkdown} from '../../providers/markdown/options';
+import {LoadingService} from '../../services/loading.service';
+import {syncPageTitle} from '../../shared/page-title';
 
 @Component({
-  standalone: true,
-  selector: 'app-article',
-  templateUrl: './article.component.html',
-  styleUrls: ['./article.component.scss'],
-  imports: [
-    CommonModule,
-    RouterLink,
-    ShareComponent,
-    MarkdownPipe,
-  ],
+	selector: 'app-article',
+	templateUrl: './article.component.html',
+	styleUrl: './article.component.css',
+	providers: [siteMarkdown],
+	imports: [AsyncPipe, DatePipe, RouterLink, ShareComponent, TagLinksComponent, MarkdownPipe],
 })
-export default class ArticleComponent implements OnInit, OnDestroy {
-  #dispose$ = new Subject<null>()
+export default class ArticleComponent {
+	readonly id = input.required<string>();
 
-  blog = signal<Blog | null>(null);
-  environment = environment;
-  url = location.href;
+	protected readonly environment = environment;
+	readonly #path = computed(() => encodeURIComponent(this.id()));
+	protected readonly url = computed(() => new URL(`/blog/article/${this.#path()}`, location.origin).href);
 
-  constructor(
-    private route: ActivatedRoute,
-    private httpClient: HttpClient,
-    private titleService: Title,
-    public navigate: NavigateService,
-    public loadingService: LoadingService
-  ) {
-  }
+	protected readonly article = httpResource<Blog>(() => `${environment.cmsUrl}/blogs/${this.#path()}`);
+	readonly #missing = computed(() => {
+		const error = this.article.error();
 
-  ngOnInit(): void {
-    this.titleService.setTitle('ブログ | しなちくシステム');
+		return error instanceof HttpErrorResponse && error.status === 404;
+	});
+	protected readonly failed = computed(() => this.article.status() === 'error' && !this.#missing());
 
-    this.httpClient.get<Blog>(`${environment.cmsUrl}/blogs/${this.route.snapshot.paramMap.get('id')}`)
-      .pipe(
-        tap((data) => {
-          this.blog.set(data);
-          this.titleService.setTitle(`${data.title} | しなちくシステム`);
-        }),
-        catchError((error) => redirectWhen404(error, this.navigate)),
-        takeUntil(this.#dispose$),
-      )
-      .subscribe(() => {
-        this.loadingService.loading = false;
-      });
-  }
+	constructor() {
+		inject(LoadingService).track(this.article.isLoading);
 
-  ngOnDestroy(): void {
-    this.#dispose$.next(null);
-  }
+		syncPageTitle(() => (this.article.hasValue() ? this.article.value().title : 'ブログ'));
+
+		const router = inject(Router);
+		effect(() => {
+			if (this.#missing()) void router.navigate(['/404']);
+		});
+	}
 }
-
-const redirectWhen404 = (error: HttpErrorResponse, navigate: NavigateService) => {
-  if (error.status === 404) {
-    console.error('No such article', error.error.message);
-    navigate.go('/404');
-  }
-  return throwError(() => error.error);
-};

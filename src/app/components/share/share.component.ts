@@ -1,27 +1,25 @@
-import { Component, Input } from '@angular/core';
-import { ClipboardModule } from 'ngx-clipboard';
-import { NotificationService } from "../../services/notification.service";
+import {Component, computed, inject, input} from '@angular/core';
+import {ClipboardService} from '../../services/clipboard.service';
+import {tweetUrl} from '../../shared/tweet-url';
 
 interface Share {
-  text: string;
-  url: string;
-  copyMsg?: string;
+	readonly text: string;
+	readonly url: string;
+	readonly copyMsg?: string;
 }
 
 @Component({
-  standalone: true,
-  selector: 'app-share',
-  templateUrl: './share.component.html',
-  styleUrls: ['./share.component.scss'],
-  imports: [
-    ClipboardModule,
-  ],
+	selector: 'app-share',
+	templateUrl: './share.component.html',
 })
 export class ShareComponent {
-  @Input() share!: Share;
+	readonly #clipboard = inject(ClipboardService);
+	readonly share = input.required<Share>();
+	protected readonly tweetUrl = computed(() => tweetUrl({text: `${this.share().text}\n`, url: this.share().url}));
 
-  constructor(
-    public Notification: NotificationService
-  ) {
-  }
+	protected copy(): void {
+		const {text, url, copyMsg} = this.share();
+
+		void this.#clipboard.copy(`${text}\n${url}`, copyMsg);
+	}
 }

@@ -1,0 +1,10 @@
+{
+	"$schema": "./node_modules/oxfmt/configuration_schema.json",
+	"printWidth": 120,
+	"singleQuote": true,
+	"bracketSpacing": false,
+	"arrowParens": "avoid",
+	"sortPackageJson": false,
+	"overrides": [{"files": ["*.yml", "*.yaml"], "options": {"singleQuote": false}}],
+	"ignorePatterns": ["pnpm-lock.yaml", "*.md"]
+}

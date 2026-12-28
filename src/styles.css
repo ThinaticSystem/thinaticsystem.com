@@ -1,0 +1,165 @@
+@import 'tailwindcss' source('.');
+/* NOTE: 要素に付けたユーティリティーが、記事用のスタイルより優先されるようにする */
+@import 'github-markdown-css/github-markdown.css' layer(components);
+
+/* NOTE: 配色はOSの設定ではなく、サイトのテーマで選ぶ */
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+	--color-eclair-50: #f2fff6;
+	--color-eclair-100: #d6f0de;
+	--color-eclair-200: #b7ddc2;
+	--color-eclair-300: #a3d7b2;
+	--color-eclair-400: #88c499;
+	--color-eclair-500: #74af84;
+	--color-eclair-600: #639972;
+	--color-eclair-700: #5c8968;
+	--color-eclair-800: #4c6f55;
+	--color-eclair-900: #3e5e47;
+
+	/* NOTE: 標準のフォントと色はTailwind CSS 4で変わったので、見た目を保つために3の値を使う */
+	--font-sans:
+		ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+	--color-blue-500: #3b82f6;
+	--color-gray-50: #f9fafb;
+	--color-gray-100: #f3f4f6;
+	--color-gray-200: #e5e7eb;
+	--color-gray-300: #d1d5db;
+	--color-gray-400: #9ca3af;
+	--color-gray-500: #6b7280;
+	--color-gray-600: #4b5563;
+	--color-gray-700: #374151;
+	--color-gray-800: #1f2937;
+	--color-gray-900: #111827;
+	--color-green-600: #16a34a;
+	--color-green-700: #15803d;
+	--color-indigo-500: #6366f1;
+	--color-sky-400: #38bdf8;
+	--color-sky-500: #0ea5e9;
+	--color-yellow-400: #facc15;
+	--color-yellow-500: #eab308;
+}
+
+@layer base {
+	button:enabled {
+		cursor: pointer;
+	}
+}
+
+.animate__animated {
+	animation-duration: var(--animate-duration, 1s);
+	animation-fill-mode: both;
+}
+
+.animate__fadeIn {
+	animation-name: fadeIn;
+}
+
+@keyframes fadeIn {
+	from {
+		opacity: 0;
+	}
+
+	to {
+		opacity: 1;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.animate__animated {
+		animation-duration: 1ms;
+		animation-iteration-count: 1;
+	}
+}
+
+/* NOTE: github-markdown-cssはOSの設定で配色を選ぶので、サイトのテーマに合わせて選び直す */
+html .markdown-body {
+	--bgColor-attention-muted: #fff8c5;
+	--bgColor-default: #ffffff;
+	--bgColor-muted: #f6f8fa;
+	--bgColor-neutral-muted: #818b981f;
+	--borderColor-accent-emphasis: #0969da;
+	--borderColor-default: #d1d9e0;
+	--borderColor-muted: #d1d9e0b3;
+	--fgColor-accent: #0969da;
+	--fgColor-default: #1f2328;
+	--fgColor-muted: #59636e;
+	color-scheme: light;
+	color: #24292f;
+	background: none;
+
+	blockquote {
+		color: #57606a;
+	}
+}
+
+html.dark .markdown-body {
+	--bgColor-attention-muted: #bb800926;
+	--bgColor-default: #0d1117;
+	--bgColor-muted: #151b23;
+	--bgColor-neutral-muted: #656c7633;
+	--borderColor-accent-emphasis: #1f6feb;
+	--borderColor-default: #3d444d;
+	--borderColor-muted: #3d444db3;
+	--fgColor-accent: #4493f8;
+	--fgColor-default: #f0f6fc;
+	--fgColor-muted: #9198a1;
+	color-scheme: dark;
+	color: #c9d1d9;
+
+	blockquote {
+		color: #8b949e;
+	}
+}
+
+/* NOTE: スクロールバーなど、ブラウザーが描く部品もサイトのテーマに合わせる */
+html {
+	color-scheme: light;
+	/* NOTE: スクロールバーの有無が画面によって違っても、本文が横にずれないようにする */
+	scrollbar-gutter: stable;
+
+	&.dark {
+		color-scheme: dark;
+	}
+}
+
+body {
+	@apply bg-white dark:bg-gray-800 text-black dark:text-white;
+}
+
+.markdown-body {
+	ol,
+	ul,
+	menu {
+		list-style: revert;
+	}
+}
+
+.ngx-pagination {
+	.current,
+	a:hover {
+		@apply rounded-md transition-all;
+	}
+}
+
+/* NOTE: 画面が切り替わるたびに要素ごと差し替わるので、切り替え時に1度だけ動く */
+main > router-outlet + * {
+	display: block;
+	animation: page-scene-enter 180ms ease-out;
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+	}
+}
+
+@keyframes page-scene-enter {
+	from {
+		opacity: 0.94;
+		transform: translateY(2px);
+	}
+
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}

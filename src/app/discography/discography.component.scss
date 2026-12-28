@@ -1,7 +1,0 @@
-.artwork {
-  @apply aspect-square;
-
-  img {
-    @apply aspect-square object-cover shadow-lg hover:shadow-xl rounded-xl transition-all;
-  }
-}
