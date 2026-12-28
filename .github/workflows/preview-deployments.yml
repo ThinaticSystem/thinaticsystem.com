@@ -1,0 +1,74 @@
+name: Preview deployments
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+permissions: {}
+
+concurrency:
+  group: thinaticsystem-preview-deployments-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  wait:
+    name: wait for the preview
+    # NOTE: Cloudflareは、フォークからのPRを配信しない
+    if: github.event.action != 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      checks: read
+      contents: read
+    outputs:
+      conclusion: ${{ steps.pages.outputs.conclusion }}
+      url: ${{ steps.pages.outputs.url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.0.1
+        with:
+          persist-credentials: false
+      - name: Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .node-version
+      - name: Wait for the check run
+        id: pages
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          COMMIT_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/wait-for-pages.mjs >> "$GITHUB_OUTPUT"
+
+  record:
+    name: record the preview
+    needs: wait
+    if: >-
+      !cancelled() && github.event.pull_request.head.repo.full_name == github.repository
+      && (needs.wait.result == 'success' || github.event.action == 'closed')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      deployments: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ENDPOINT: repos/${{ github.repository }}/deployments
+      ENVIRONMENT: Staging(PR)
+      BRANCH: ${{ github.head_ref }}
+    steps:
+      # NOTE: pushのたびに前の記録を無効にするので、有効なのは最新の1件だけ
+      - name: Deactivate the previous deployment
+        run: |
+          id=$(gh api --method GET "$ENDPOINT" -f environment="$ENVIRONMENT" -f ref="$BRANCH" -F per_page=1 --jq '.[].id')
+          if [ -n "$id" ]; then
+            gh api "$ENDPOINT/$id/statuses" -f state=inactive --silent
+          fi
+      # NOTE: auto_mergeを切らないと、masterがPRのブランチへマージされることがある
+      - name: Record the deployment
+        if: github.event.action != 'closed'
+        env:
+          STATE: ${{ needs.wait.outputs.conclusion == 'success' && 'success' || 'failure' }}
+          URL: ${{ needs.wait.outputs.url }}
+          LOG_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          id=$(gh api "$ENDPOINT" -f ref="$BRANCH" -f environment="$ENVIRONMENT" -F transient_environment=true -F auto_merge=false -F "required_contexts[]" --jq .id)
+          gh api "$ENDPOINT/$id/statuses" -f state="$STATE" -f environment_url="$URL" -f log_url="$LOG_URL" -F auto_inactive=false --silent
