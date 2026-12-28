@@ -13,28 +13,34 @@ concurrency:
   group: thinaticsystem-ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # renovate: datasource=npm depName=corepack
+  COREPACK_VERSION: "0.37.0"
+
+# NOTE: 時間のかかるブラウザーのテストを分けて、ほかの検査と同時に進める
 jobs:
   verify:
-    name: build, tests, browser, docs
+    name: types, lint, unit tests, docs
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    env:
-      # renovate: datasource=npm depName=corepack
-      COREPACK_VERSION: "0.37.0"
     steps:
-      - name: Checkout
+      - &checkout
+        name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.0.1
         with:
           persist-credentials: false
-      - name: Node.js
+      - &node
+        name: Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .node-version
-      - name: Enable Corepack
+      - &corepack
+        name: Enable Corepack
         run: |
           npm install --global "corepack@${COREPACK_VERSION}"
           corepack enable
-      - name: Install dependencies
+      - &install
+        name: Install dependencies
         run: corepack pnpm install --frozen-lockfile --reporter=append-only
       - name: Format
         run: corepack pnpm run format:check
@@ -48,11 +54,21 @@ jobs:
         run: corepack pnpm run test
       - name: Cloudflare Pages build
         run: corepack pnpm run test:pages
+      - name: TypeDoc
+        run: corepack pnpm run docs:check
+
+  browser:
+    name: production build, browser tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - *checkout
+      - *node
+      - *corepack
+      - *install
       - name: Production build and size budgets
         run: corepack pnpm run build
       - name: Install Chromium
-        run: corepack pnpm exec playwright install --with-deps chromium
+        run: corepack pnpm exec playwright install --with-deps --only-shell chromium
       - name: Application behavior and accessibility in a real browser
         run: corepack pnpm run test:browser
-      - name: TypeDoc
-        run: corepack pnpm run docs:check
