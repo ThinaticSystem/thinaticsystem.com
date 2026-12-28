@@ -1,62 +1,31 @@
+import type {CmsImage} from './cms-image';
+
+/** CMSの作品。画面で使う項目だけを並べている */
 export interface Discography {
-  title: string;
-  demoComponent: Demo[];
-  detailComponent: Detail[];
-  buyComponent: Buy[];
-  dlComponent: Dl[];
-  detail: string;
-  url: string;
-  release: string;
-  artwork: Artwork;
+	readonly id: number;
+	readonly title: string;
+	/** 発売日。ISO 8601 */
+	readonly release: string;
+	/** Markdownの紹介文 */
+	readonly detail: string;
+	readonly artwork: CmsImage | null;
+	readonly detailComponent: readonly DiscographyDetail[];
+	readonly buyComponent: readonly {readonly id: number; readonly store: string; readonly url: string}[];
+	readonly dlComponent: readonly {readonly id: number; readonly name: string; readonly url: string}[];
+	readonly demoComponent: readonly DiscographyDemo[];
 }
 
-interface Demo {
-  title: string;
-  iframe: string;
+export interface DiscographyDetail {
+	readonly id: number;
+	readonly title: string;
+	readonly body: string;
+	/** なければ、`body`をリンクにしない */
+	readonly url: string | null;
 }
 
-interface Detail {
-  title: string;
-  body: string;
-  url: string;
+export interface DiscographyDemo {
+	readonly id: number;
+	readonly title: string | null;
+	/** 試聴プレーヤーの埋め込みHTML。検査してから表示する */
+	readonly iframe: string | null;
 }
-
-export interface Buy {
-  id: number;
-  store: string;
-  url: string;
-}
-
-export interface Dl {
-  id: number;
-  name: string;
-  url: string;
-}
-
-export interface Artwork {
-  alternativeText: string;
-  width: number;
-  height: number;
-  formats: ArtworkFormats;
-  url: string;
-}
-
-export interface ArtworkFormats {
-  large: ArtworkAllSize;
-  small: ArtworkAllSize;
-  medium: ArtworkAllSize;
-  thumbnail: ArtworkAllSize;
-}
-
-export interface ArtworkAllSize {
-  ext: string;
-  url: string;
-  hash: string;
-  mime: string;
-  name: string;
-  path?: null;
-  size: number;
-  width: number;
-  height: number;
-}
-

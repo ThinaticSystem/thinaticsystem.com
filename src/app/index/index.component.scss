@@ -1,35 +1,45 @@
 .big-hero {
-  @apply px-8 sm:text-center lg:text-left;
+	@apply px-8 sm:text-center lg:text-left;
 
-  p {
-    @apply mt-3 text-base opacity-60 sm:mt-5 sm:text-lg sm:max-w-xl sm:mx-auto md:mt-5 md:text-xl lg:mx-0;
-  }
+	> p {
+		@apply mt-3 text-base opacity-60 sm:mt-5 sm:text-lg sm:max-w-xl sm:mx-auto md:mt-5 md:text-xl lg:mx-0;
+	}
 
-  .links {
-    @apply mt-5 sm:mt-8 sm:flex sm:justify-center lg:justify-start;
+	.links {
+		@apply mt-5 sm:mt-8 sm:flex sm:justify-center lg:justify-start;
 
-    div {
-      @apply rounded-md shadow sm:mx-2 mb-3 sm:mb-0;
+		div {
+			@apply rounded-md shadow sm:mx-2 mb-3 sm:mb-0;
 
-      &:first-child {
-        @apply ml-0;
-      }
+			&:first-child {
+				@apply ml-0;
+			}
 
-      &:last-child {
-        @apply mr-0 mb-0;
-      }
+			&:last-child {
+				@apply mr-0 mb-0;
+			}
 
-      button {
-        @apply w-full flex items-center justify-center px-8 py-3 border border-transparent text-base font-medium rounded-md md:py-4 md:text-lg md:px-10 transition-colors;
-      }
-    }
-  }
+			a {
+				@apply w-full flex items-center justify-center px-8 py-3 border border-transparent text-base font-medium rounded-md md:py-4 md:text-lg md:px-10 transition-colors;
+			}
+		}
+	}
+}
+
+// NOTE: imgにすると、画像を見せない狭い画面でも読み込まれる
+.hero-image {
+	@apply bg-cover bg-center;
+	background-image: url('https://cms.thinaticsystem.com/uploads/thinatic_icon_ceb0aa7998.png');
 }
 
 h2 {
-  @apply text-3xl sm:text-4xl md:text-5xl tracking-wide opacity-60;
+	@apply text-3xl sm:text-4xl md:text-5xl tracking-wide opacity-60;
+}
+
+.api-link {
+	overflow-wrap: anywhere;
 }
 
 .gen-btn {
-  @apply w-10 h-10 transition-colors;
+	@apply w-10 h-10 transition-colors;
 }

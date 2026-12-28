@@ -1,31 +1,42 @@
 <div class="bg-white dark:bg-gray-800">
-  <div class="mx-auto py-12 max-w-7xl lg:py-24">
-    <div class="space-y-12 lg:grid lg:grid-cols-3 lg:gap-8 lg:space-y-0">
-      <div class="space-y-5 sm:space-y-4">
-        <h2 class="text-3xl font-extrabold tracking-tight sm:text-4xl">Discography</h2>
-      </div>
-      <div class="lg:col-span-2">
-        <ul class="space-y-12 sm:grid sm:grid-cols-2 sm:gap-x-6 sm:gap-y-12 sm:space-y-0 lg:gap-x-8" role="list">
-
-          <ng-template [ngForOf]="discographies() | orderBy: 'release' | reverse" let-data ngFor>
-            <li>
-              <div (click)="navigate.go('/discography/' + data.id)" class="space-y-4 cursor-pointer">
-                <div class="artwork">
-                  <img (load)="imageLoaded()" *ngIf="data?.artwork"
-                       [alt]="data?.artwork.alternativeText"
-                       [src]="environment.cmsUrl + data?.artwork.formats.small.url" width="100%">
-                  <img (load)="imageLoaded()" *ngIf="!data?.artwork"
-                       [src]="environment.cmsUrl + '/uploads/noimage_f16114bd25.png'" alt="画像がありません">
-                </div>
-                <div class="text-lg leading-6 font-medium space-y-1">
-                  <h3>{{ data.title }}</h3>
-                  <p class="opacity-50">{{ data.release | date: 'YYYY/MM/dd' }}</p>
-                </div>
-              </div>
-            </li>
-          </ng-template>
-        </ul>
-      </div>
-    </div>
-  </div>
+	<div class="mx-auto py-12 max-w-7xl lg:py-24">
+		<div class="space-y-12 lg:grid lg:grid-cols-3 lg:gap-8 lg:space-y-0">
+			<div class="space-y-5 sm:space-y-4">
+				<h1 class="text-3xl font-extrabold tracking-tight sm:text-4xl">Discography</h1>
+			</div>
+			<div class="lg:col-span-2">
+				@if (response.status() === 'error') {
+					<div role="alert">
+						<p>作品を読み込めませんでした</p>
+						<button type="button" class="underline" (click)="response.reload()">再試行</button>
+					</div>
+				} @else if (response.hasValue() && releases().length === 0) {
+					<p>まだ作品がありません</p>
+				}
+				<ul class="space-y-12 sm:grid sm:grid-cols-2 sm:gap-x-6 sm:gap-y-12 sm:space-y-0 lg:gap-x-8" role="list">
+					@for (release of releases(); track release.id) {
+						<li>
+							<a [routerLink]="'/discography/' + release.id" class="space-y-4 cursor-pointer">
+								<div class="artwork">
+									<img
+										(load)="artworkSettled(release)"
+										(error)="artworkSettled(release)"
+										[alt]="release.artwork ? release.artwork.alternativeText : '画像がありません'"
+										[src]="environment.cmsUrl + artworkUrl(release.artwork)"
+										[class.w-full]="release.artwork"
+									/>
+								</div>
+								<div class="text-lg leading-6 font-medium space-y-1">
+									<h2>{{ release.title }}</h2>
+									<p class="opacity-50">
+										<time [attr.datetime]="release.release">{{ release.release | date: 'yyyy/MM/dd' }}</time>
+									</p>
+								</div>
+							</a>
+						</li>
+					}
+				</ul>
+			</div>
+		</div>
+	</div>
 </div>

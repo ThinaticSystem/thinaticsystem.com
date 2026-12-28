@@ -1,89 +1,38 @@
-import { CommonModule } from "@angular/common";
-import { HttpClient } from "@angular/common/http";
-import { Component, OnDestroy, OnInit, signal } from '@angular/core';
-import { Title } from "@angular/platform-browser";
-import { ActivatedRoute } from "@angular/router";
-import { NgxPaginationModule } from "ngx-pagination";
-import { NgPipesModule } from "ngx-pipes";
-import { Subject, map, takeUntil, tap } from 'rxjs';
-import { BlogCardComponent } from "src/app/components/blog-card/blog-card.component";
-import { environment } from "../../../environments/environment";
-import { Blog } from "../../interfaces/blog";
-import { LoadingService } from "../../services/loading.service";
-import { NavigateService } from "../../services/navigate.service";
-
-interface TagFilter {
-  blogTags?: (BlogTags | null)[] | null;
-}
-
-interface BlogTags {
-  tag: string;
-}
+import {httpResource} from '@angular/common/http';
+import {Component, computed, inject, input} from '@angular/core';
+import {RouterLink} from '@angular/router';
+import {NgxPaginationModule} from 'ngx-pagination';
+import {environment} from '../../../environments/environment';
+import {BlogCardComponent} from '../../components/blog-card/blog-card.component';
+import type {Blog} from '../../interfaces/blog';
+import {LoadingService} from '../../services/loading.service';
+import {descendingBy} from '../../shared/descending-by';
+import {syncPageTitle} from '../../shared/page-title';
+import {ARTICLES_PER_PAGE, injectPage} from '../page';
 
 @Component({
-  standalone: true,
-  selector: 'app-index',
-  templateUrl: './tag.component.html',
-  styleUrls: ['./tag.component.scss'],
-  imports: [
-    CommonModule,
-    NgPipesModule,
-    BlogCardComponent,
-    NgxPaginationModule,
-  ],
+	selector: 'app-tag',
+	templateUrl: './tag.component.html',
+	imports: [BlogCardComponent, NgxPaginationModule, RouterLink],
 })
-export default class TagComponent implements OnInit, OnDestroy {
-  #dispose$ = new Subject<null>();
+export default class TagComponent {
+	readonly tag = input.required<string>();
 
-  blogs = signal<Blog[] | null>(null);
-  environment = environment;
-  tag = "";
+	protected readonly page = injectPage();
+	protected readonly articlesPerPage = ARTICLES_PER_PAGE;
 
-  // ページ設定部分
-  page = 1;
+	protected readonly allArticles = httpResource<readonly Blog[]>(() => `${environment.cmsUrl}/blogs`);
+	protected readonly articles = computed(() => {
+		if (!this.allArticles.hasValue()) return null;
+		const tagged = this.allArticles
+			.value()
+			.filter(article => article.blogTags?.some(entry => entry?.tag === this.tag()));
 
-  constructor(
-    private route: ActivatedRoute,
-    private httpClient: HttpClient,
-    private titleService: Title,
-    public navigate: NavigateService,
-    public loadingService: LoadingService,
-  ) {
-  }
+		return descendingBy(tagged, article => article.created_at);
+	});
 
-  ngOnInit(): void {
-    this.titleService.setTitle('しなちくシステム');
-
-    // URLからブログのタグを取得
-    const tag = this.route.snapshot.paramMap.get('tag');
-
-    // なんらかの理由でタグが存在しない場合はブログトップへ
-    if (tag === null) {
-      this.navigate.go('/blog');
-      return;
-    }
-    this.tag = tag;
-
-    // ブログ情報の取得
-    this.httpClient.get<Blog[]>(`${environment.cmsUrl}/blogs`)
-      .pipe(
-        // タグが合致するものだけに絞る
-        map((list) =>
-          list.filter((article) =>
-            article.blogTags?.some(
-              tagEntry => tagEntry?.tag === this.tag
-            ) ?? false
-          )
-        ),
-        tap((list) => this.blogs.set(list)),
-        takeUntil(this.#dispose$),
-      )
-      .subscribe(() => {
-        this.loadingService.loading = false;
-      });
-  }
-
-  ngOnDestroy(): void {
-    this.#dispose$.next(null);
-  }
+	constructor() {
+		inject(LoadingService).track(this.allArticles.isLoading);
+		syncPageTitle(() => `${this.tag()} | ブログ`);
+	}
 }

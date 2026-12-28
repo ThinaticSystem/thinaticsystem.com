@@ -1,78 +1,43 @@
-import { CommonModule } from "@angular/common";
-import { HttpClient } from "@angular/common/http";
-import { Component, OnDestroy, OnInit, signal } from '@angular/core';
-import { DomSanitizer, Title } from "@angular/platform-browser";
-import { ActivatedRoute, Router } from "@angular/router";
-import { ClipboardService } from "ngx-clipboard";
-import { MarkdownPipe } from "ngx-markdown";
-import { Subject, takeUntil, tap } from 'rxjs';
-import { ShareComponent } from "src/app/components/share/share.component";
-import { SanitizeHtmlPipe } from "src/app/pipes/sanitize-html.pipe";
-import { environment } from "../../../environments/environment";
-import { Discography } from "../../interfaces/discography";
-import { LoadingService } from "../../services/loading.service";
-import { NotificationService } from "../../services/notification.service";
+import {AsyncPipe, DatePipe} from '@angular/common';
+import {httpResource} from '@angular/common/http';
+import {Component, effect, inject, input} from '@angular/core';
+import {Router} from '@angular/router';
+import {MarkdownPipe} from 'ngx-markdown';
+import {environment} from '../../../environments/environment';
+import {ShareComponent} from '../../components/share/share.component';
+import type {Discography} from '../../interfaces/discography';
+import {siteMarkdown} from '../../providers/markdown/options';
+import {LoadingService} from '../../services/loading.service';
+import {syncPageTitle} from '../../shared/page-title';
+import {MediaEmbedComponent} from '../embed/media-embed.component';
 
 @Component({
-  standalone: true,
-  selector: 'app-detail',
-  templateUrl: './detail.component.html',
-  styleUrls: ['./detail.component.scss'],
-  imports: [
-    CommonModule,
-    SanitizeHtmlPipe,
-    ShareComponent,
-    MarkdownPipe,
-  ],
+	selector: 'app-detail',
+	templateUrl: './detail.component.html',
+	styleUrl: './detail.component.scss',
+	providers: [siteMarkdown],
+	imports: [AsyncPipe, DatePipe, MarkdownPipe, MediaEmbedComponent, ShareComponent],
 })
-export default class DetailComponent implements OnInit, OnDestroy {
-  #dispose$ = new Subject<null>();
+export default class DetailComponent {
+	readonly id = input.required<string>();
 
-  discography = signal<Discography | null>(null);
-  environment = environment;
-  url = location.href;
-  id?: string | null;
+	protected readonly environment = environment;
+	protected readonly url = location.href;
 
-  constructor(
-    private titleService: Title,
-    private route: ActivatedRoute,
-    private httpClient: HttpClient,
-    private sanitizer: DomSanitizer,
-    private router: Router,
-    private clipboard: ClipboardService,
-    public loadingService: LoadingService,
-    public Notification: NotificationService,
-  ) {
-  }
+	protected readonly discography = httpResource<Discography>(() => `${environment.cmsUrl}/discographies/${this.id()}`);
 
-  ngOnInit(): void {
-    // 仮タイトル設定
-    this.titleService.setTitle('Discography | しなちくシステム');
-    // URLからIDを取得
-    this.id = this.route.snapshot.paramMap.get('id');
+	constructor() {
+		inject(LoadingService).track(this.discography.isLoading);
+		syncPageTitle(() => (this.discography.hasValue() ? this.discography.value().title : 'Discography'));
 
-    // IDからDiscographyを取得
-    this.httpClient.get<Discography>(`${environment.cmsUrl}/discographies/${this.id}`)
-      .pipe(
-        tap((data) => {
-          this.discography.set(data);
-          // タイトル設定
-          this.titleService.setTitle(`${data.title} | しなちくシステム`);
-        }),
-        takeUntil(this.#dispose$),
-      )
-      .subscribe({
-        error: (error) => {
-          console.error(error);
-          // 詳細情報が存在しない場合はDiscography一覧にリダイレクト
-          this.router.navigate(['/discography']);
-        },
-      });
-  }
+		// 詳細情報が存在しない場合はDiscography一覧にリダイレクト
+		const router = inject(Router);
+		effect(() => {
+			const error = this.discography.error();
+			if (error === undefined) return;
 
-  ngOnDestroy(): void {
-    this.loadingService.loading = true;
-
-    this.#dispose$.next(null);
-  }
+			console.error(error);
+			void router.navigate(['/discography']);
+		});
+	}
 }
