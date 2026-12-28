@@ -50,7 +50,7 @@ footer {
 	@apply fixed inset-0 flex items-end px-4 py-6 pointer-events-none sm:p-6 sm:items-start z-50;
 
 	.notification {
-		@apply max-w-sm w-full bg-white/20 shadow-lg rounded-lg pointer-events-auto ring-1 ring-black/5 overflow-hidden;
+		@apply max-w-sm w-full bg-white dark:bg-gray-700 shadow-lg rounded-lg pointer-events-auto ring-1 ring-black/5 overflow-hidden;
 	}
 }
 

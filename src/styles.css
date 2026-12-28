@@ -136,6 +136,11 @@ body {
 }
 
 .ngx-pagination {
+	/* NOTE: 重ねている間は背景が明るくなるので、元の暗い文字のままにする */
+	a:not(:hover) {
+		@apply dark:text-gray-200;
+	}
+
 	.current,
 	a:hover {
 		@apply rounded-md transition-all;

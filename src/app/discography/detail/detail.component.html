@@ -96,7 +96,7 @@
 					<!-- デモ -->
 					@if (release.demoComponent.length > 0) {
 						<h2 class="text-2xl opacity-80">Demo</h2>
-						<div class="prose prose-sm text-gray-500">
+						<div class="prose prose-sm text-gray-500 dark:text-gray-300">
 							@for (demo of release.demoComponent; track demo.id) {
 								<div class="my-4">
 									<p class="text-sm text-gray-500 dark:text-gray-300">{{ demo.title }}</p>
