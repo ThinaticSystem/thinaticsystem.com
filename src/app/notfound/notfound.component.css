@@ -1,3 +1,5 @@
+@reference '../../styles.css';
+
 .bg {
 	@apply min-h-full bg-cover bg-top sm:bg-top;
 	background-image: url('https://cms.thinaticsystem.com/uploads/notfound_bg_26bcd2fa11.png');
@@ -6,7 +8,7 @@
 		@apply max-w-max mx-auto px-4 py-16 text-center sm:px-6 sm:py-24 lg:px-8 lg:py-48;
 
 		p {
-			@apply font-extrabold text-black text-opacity-50 tracking-wide;
+			@apply font-extrabold text-black/50 tracking-wide;
 		}
 
 		h1 {

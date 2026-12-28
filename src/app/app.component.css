@@ -1,3 +1,5 @@
+@reference '../styles.css';
+
 .pc-menu {
 	@apply hidden md:block md:ml-10 md:pr-4 md:space-x-8;
 
@@ -10,7 +12,7 @@
 	@apply px-2 pt-2 space-y-1;
 
 	a {
-		@apply block px-3 py-2 rounded-md text-base font-medium hover:bg-gray-400 hover:bg-opacity-20 cursor-pointer;
+		@apply block px-3 py-2 rounded-md text-base font-medium hover:bg-gray-400/20 cursor-pointer;
 	}
 }
 
@@ -20,7 +22,7 @@
 
 	/* NOTE: popoverに対応していないブラウザーでは閉じられないので、本文の上に並べておく */
 	@supports not selector(:popover-open) {
-		position: static;
+		@apply static;
 	}
 }
 
@@ -48,7 +50,7 @@ footer {
 	@apply fixed inset-0 flex items-end px-4 py-6 pointer-events-none sm:p-6 sm:items-start z-50;
 
 	.notification {
-		@apply max-w-sm w-full bg-white bg-opacity-20 shadow-lg rounded-lg pointer-events-auto ring-1 ring-black ring-opacity-5 overflow-hidden;
+		@apply max-w-sm w-full bg-white/20 shadow-lg rounded-lg pointer-events-auto ring-1 ring-black/5 overflow-hidden;
 	}
 }
 

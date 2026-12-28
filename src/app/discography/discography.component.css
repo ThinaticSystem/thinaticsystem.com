@@ -1,3 +1,5 @@
+@reference '../../styles.css';
+
 .artwork {
 	@apply aspect-square;
 

@@ -11,7 +11,7 @@
 					<h1 class="text-3xl font-extrabold tracking-tight sm:text-3xl">{{ blog.title }}</h1>
 					<app-tag-links [tags]="blog.blogTags" />
 					<!-- 共有ボタン -->
-					<div class="my-4">
+					<div>
 						<app-share
 							[share]="{
 								text: '「' + blog.title + '」',

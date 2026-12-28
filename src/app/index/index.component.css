@@ -1,3 +1,5 @@
+@reference '../../styles.css';
+
 .big-hero {
 	@apply px-8 sm:text-center lg:text-left;
 
@@ -9,7 +11,7 @@
 		@apply mt-5 sm:mt-8 sm:flex sm:justify-center lg:justify-start;
 
 		div {
-			@apply rounded-md shadow sm:mx-2 mb-3 sm:mb-0;
+			@apply rounded-md shadow-sm sm:mx-2 mb-3 sm:mb-0;
 
 			&:first-child {
 				@apply ml-0;

@@ -68,12 +68,6 @@
 			"allowedVersions": "^4.0.8 || ^5.0.0"
 		},
 		{
-			"description": "Tailwind 4 changes the appearance; migrate in a separate pull request.",
-			"matchManagers": ["npm"],
-			"matchPackageNames": ["tailwindcss"],
-			"allowedVersions": ">=3.0.0 <4.0.0"
-		},
-		{
 			"matchManagers": ["npm"],
 			"matchPackageNames": ["@types/node"],
 			"allowedVersions": ">=26.0.0 <27.0.0"

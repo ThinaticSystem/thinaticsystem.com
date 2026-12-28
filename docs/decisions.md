@@ -50,9 +50,15 @@ tags: ["decisions", "architecture", "maintenance"]
 
   Angularの新しい命名では省けるが、公式の手引きも既存の名前に揃えることを優先している
 
-- **Tailwind CSS 3を使い続ける**
+- **スタイルをSassではなくCSSで書く**
 
-  4への更新は見た目に影響しうるので、ほかの更新と混ぜずに行う
+  Tailwind CSS 4はSassと組み合わせて使えない  
+  入れ子はCSSの標準の構文で書ける
+
+- **標準の色とフォントに、Tailwind CSS 3の値を使う**
+
+  4で標準の値が変わり、そのまま使うとサイト全体の見た目が変わる  
+  `styles.css`の`@theme`から外すと、4の値に切り替わる
 
 - **整形はOxfmt、lintはESLintで行う**
 

@@ -1,3 +1,5 @@
+@reference '../styles.css';
+
 .go-home {
 	@apply mt-6;
 

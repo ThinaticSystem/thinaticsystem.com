@@ -1,8 +1,50 @@
-@import 'github-markdown-css/github-markdown.css';
+@import 'tailwindcss' source('.');
+/* NOTE: 要素に付けたユーティリティーが、記事用のスタイルより優先されるようにする */
+@import 'github-markdown-css/github-markdown.css' layer(components);
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* NOTE: 配色はOSの設定ではなく、サイトのテーマで選ぶ */
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+	--color-eclair-50: #f2fff6;
+	--color-eclair-100: #d6f0de;
+	--color-eclair-200: #b7ddc2;
+	--color-eclair-300: #a3d7b2;
+	--color-eclair-400: #88c499;
+	--color-eclair-500: #74af84;
+	--color-eclair-600: #639972;
+	--color-eclair-700: #5c8968;
+	--color-eclair-800: #4c6f55;
+	--color-eclair-900: #3e5e47;
+
+	/* NOTE: 標準のフォントと色はTailwind CSS 4で変わったので、見た目を保つために3の値を使う */
+	--font-sans:
+		ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+	--color-blue-500: #3b82f6;
+	--color-gray-50: #f9fafb;
+	--color-gray-100: #f3f4f6;
+	--color-gray-200: #e5e7eb;
+	--color-gray-300: #d1d5db;
+	--color-gray-400: #9ca3af;
+	--color-gray-500: #6b7280;
+	--color-gray-600: #4b5563;
+	--color-gray-700: #374151;
+	--color-gray-800: #1f2937;
+	--color-gray-900: #111827;
+	--color-green-600: #16a34a;
+	--color-green-700: #15803d;
+	--color-indigo-500: #6366f1;
+	--color-sky-400: #38bdf8;
+	--color-sky-500: #0ea5e9;
+	--color-yellow-400: #facc15;
+	--color-yellow-500: #eab308;
+}
+
+@layer base {
+	button:enabled {
+		cursor: pointer;
+	}
+}
 
 .animate__animated {
 	animation-duration: var(--animate-duration, 1s);
