@@ -19,7 +19,7 @@ const readBundles = () => globSync('{main,chunk}-*.js', {cwd: 'dist/app'}).map(r
 suite('サイトのビルド', () => {
 	suite('Cloudflare Pagesのプレビュー', () => {
 		test('公開先の直下に、支援者APIの中継を含むサイトを出力する', () => {
-			build('chore/modernization-renovate');
+			build('develop');
 
 			expect(exists('index.html')).toBe(true);
 			expect(read('_worker.js')).toBe(readFileSync('scripts/pages-patrons-proxy.mjs', 'utf8'));
