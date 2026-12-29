@@ -21,7 +21,7 @@ async function renderCopyButton() {
 	});
 }
 
-suite('コピーの完了を伝える通知', () => {
+suite('コピーの結果を伝える通知', () => {
 	beforeEach(() => {
 		stubOsColorScheme();
 	});
@@ -49,14 +49,15 @@ suite('コピーの完了を伝える通知', () => {
 		expect(document.activeElement).toBe(copyButton());
 	});
 
-	test('コピーに失敗したときは表示しない', async () => {
+	test('コピーに失敗したときは、できなかったことを表示する', async () => {
 		await renderCopyButton();
 		const copy = stubClipboard().mockRejectedValue(new DOMException('許可されていない', 'NotAllowedError'));
 
 		await userEvent.click(copyButton());
 
 		expect(copy).toHaveBeenCalledOnce();
-		expect(closeButton()).toBeNull();
+		expect(await screen.findByText('コピーできませんでした')).toBeTruthy();
+		expect(screen.queryByText('コピーしました')).toBeNull();
 	});
 
 	test('閉じるボタンで消せる', async () => {

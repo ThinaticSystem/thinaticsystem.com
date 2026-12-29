@@ -33,6 +33,17 @@ suite('NotificationService', () => {
 		expect(notification.message()).toBe('コピーしました！');
 	});
 
+	test('種類を省略すると成功、指定すると失敗として表示する', () => {
+		notification.show('コピーしました');
+		expect(notification.type()).toBe('success');
+
+		notification.show('コピーできませんでした', 'failure');
+		expect(notification.type()).toBe('failure');
+
+		notification.close();
+		expect(notification.type()).toBeNull();
+	});
+
 	test('閉じると、3秒を待たずに消える', () => {
 		notification.show();
 		notification.close();
