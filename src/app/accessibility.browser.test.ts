@@ -191,6 +191,18 @@ const states: readonly Scene[] = [
 		options: {permissions: ['clipboard-write']},
 		prepare: page => page.getByRole('button', {name: 'このページのURLをコピーします'}).click(),
 	},
+	{
+		name: 'コピーの失敗を通知したとき',
+		path: '/discography/1',
+		ready: 'コピーできませんでした',
+		options: {expectedError: '許可されていない'},
+		prepare: async page => {
+			await page.evaluate(() => {
+				navigator.clipboard.writeText = () => Promise.reject(new DOMException('許可されていない', 'NotAllowedError'));
+			});
+			await page.getByRole('button', {name: 'このページのURLをコピーします'}).click();
+		},
+	},
 	{name: 'デボビゲゴを生成中', path: '/', ready: '生成中…', options: {responses: {[debobi]: pending}}},
 	{
 		name: 'トップの通信に失敗したとき',

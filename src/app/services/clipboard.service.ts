@@ -5,14 +5,13 @@ import {NotificationService} from './notification.service';
 export class ClipboardService {
 	readonly #notification = inject(NotificationService);
 
-	/**
-	 * 文字列をコピーし、終わったら通知で伝える
-	 * @remarks ブラウザーに許可されなかったときは、何も表示しない
-	 */
+	/** 文字列をコピーし、できたかどうかを通知で伝える。失敗の原因はコンソールに残す */
 	async copy(text: string, message?: string): Promise<void> {
 		try {
 			await navigator.clipboard.writeText(text);
-		} catch {
+		} catch (thrown) {
+			console.error(thrown);
+			this.#notification.show('コピーできませんでした', 'failure');
 			return;
 		}
 
