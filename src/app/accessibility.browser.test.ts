@@ -195,9 +195,10 @@ const states: readonly Scene[] = [
 		name: 'コピーの失敗を通知したとき',
 		path: '/discography/1',
 		ready: 'コピーできませんでした',
+		options: {expectedError: '許可されていない'},
 		prepare: async page => {
 			await page.evaluate(() => {
-				navigator.clipboard.writeText = () => Promise.reject(new DOMException('', 'NotAllowedError'));
+				navigator.clipboard.writeText = () => Promise.reject(new DOMException('許可されていない', 'NotAllowedError'));
 			});
 			await page.getByRole('button', {name: 'このページのURLをコピーします'}).click();
 		},

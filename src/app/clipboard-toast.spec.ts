@@ -51,6 +51,7 @@ suite('コピーの結果を伝える通知', () => {
 
 	test('コピーに失敗したときは、できなかったことを表示する', async () => {
 		await renderCopyButton();
+		vi.spyOn(console, 'error').mockImplementation(() => {});
 		const copy = stubClipboard().mockRejectedValue(new DOMException('許可されていない', 'NotAllowedError'));
 
 		await userEvent.click(copyButton());
