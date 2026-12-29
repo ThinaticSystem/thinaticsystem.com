@@ -1,4 +1,4 @@
-import type {Page} from 'playwright';
+import type {Page, ViewportSize} from 'playwright';
 import {useSite, waitForStyle} from '../test-support/browser';
 import type {OpenOptions, Theme} from '../test-support/browser';
 import {article, release} from '../test-support/public-api';
@@ -56,6 +56,26 @@ suite('サイト全体', () => {
 			const current = page.getByRole('navigation', {name: 'メイン'}).locator('[aria-current="page"]');
 			expect(await current.allTextContents()).toEqual(['Blog']);
 		});
+
+		test.each([
+			['広い画面', {width: 1280, height: 900}],
+			['狭い画面', mobile],
+		] satisfies readonly [name: string, viewport: ViewportSize][])(
+			'%sで、今いるページのリンクだけに下線を付ける',
+			async (_, viewport) => {
+				const page = await site.open('/blog', {viewport});
+				if (viewport === mobile) await page.getByRole('button', {name: 'メニューを開きます'}).click();
+				const links = page.getByRole('navigation', {name: 'メイン'}).getByRole('link');
+				await links.filter({hasText: 'Blog'}).waitFor();
+
+				const underlined = await links.evaluateAll(elements =>
+					elements
+						.filter(element => getComputedStyle(element.querySelector('span')!, '::after').borderTopWidth !== '0px')
+						.map(element => element.textContent),
+				);
+				expect(underlined).toEqual(['Blog']);
+			},
+		);
 	});
 
 	suite('テーマ', () => {
