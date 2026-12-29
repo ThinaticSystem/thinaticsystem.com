@@ -1,0 +1,49 @@
+<nav aria-label="ページ送り">
+	<ul role="list">
+		<li class="previous">
+			@if (previous(); as page) {
+				<a
+					[routerLink]="[]"
+					[queryParams]="queryParams(page)"
+					queryParamsHandling="merge"
+					preserveFragment
+					rel="prev"
+					aria-label="Previous（前のページ）"
+				>
+					Previous
+				</a>
+			} @else {
+				<span role="link" aria-disabled="true"> Previous </span>
+			}
+		</li>
+		@for (link of links(); track link.page) {
+			<li>
+				<a
+					[routerLink]="[]"
+					[queryParams]="queryParams(link.page)"
+					queryParamsHandling="merge"
+					preserveFragment
+					[attr.aria-label]="link.page + 'ページ'"
+					[attr.aria-current]="link.page === current() ? 'page' : null"
+					>{{ link.isEllipsis ? '...' : link.page }}</a
+				>
+			</li>
+		}
+		<li class="next">
+			@if (next(); as page) {
+				<a
+					[routerLink]="[]"
+					[queryParams]="queryParams(page)"
+					queryParamsHandling="merge"
+					preserveFragment
+					rel="next"
+					aria-label="Next（次のページ）"
+				>
+					Next
+				</a>
+			} @else {
+				<span role="link" aria-disabled="true"> Next </span>
+			}
+		</li>
+	</ul>
+</nav>

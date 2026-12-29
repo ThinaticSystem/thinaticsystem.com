@@ -30,13 +30,26 @@ suite('ブログ', () => {
 	test('ページを切り替えて、記事を読める', async () => {
 		const page = await openBlog();
 
-		await page.getByRole('navigation', {name: 'Pagination'}).getByText('2', {exact: true}).click();
+		await page.getByRole('navigation', {name: 'ページ送り'}).getByRole('link', {name: '2ページ'}).click();
 		await page.getByRole('link', {name: '記事7', exact: true}).waitFor();
 		expect(new URL(page.url()).search).toBe('?page=2');
 
 		await page.goBack();
 		await page.getByRole('link', {name: '記事1', exact: true}).click();
 		await page.getByRole('heading', {name: article.title, exact: true}).waitFor();
+	});
+
+	test('ページ番号を新しいタブで開ける', async () => {
+		const page = await openBlog();
+		const second = page.getByRole('link', {name: '2ページ'});
+
+		const [tab] = await Promise.all([
+			page.context().waitForEvent('page'),
+			second.click({modifiers: ['ControlOrMeta']}),
+		]);
+
+		await tab.getByRole('link', {name: '記事7', exact: true}).waitFor();
+		expect(new URL(page.url()).search).toBe('');
 	});
 
 	suite('記事のカード', () => {

@@ -19,21 +19,12 @@
 			@if (articles.hasValue()) {
 				@if (articles.value().length > 0) {
 					<div class="mt-6 grid grid-cols-1 gap-x-8 gap-y-8 sm:grid-cols-2 sm:gap-y-10">
-						@for (
-							article of articles.value()
-								| paginate
-									: {
-											itemsPerPage: articlesPerPage,
-											currentPage: page.current(),
-											totalItems: articleCount.hasValue() ? articleCount.value() : undefined,
-									  };
-							track article.id
-						) {
+						@for (article of articles.value(); track article.id) {
 							<app-blog-card [article]="article" />
 						}
 					</div>
 					<div class="text-center my-12">
-						<pagination-controls (pageChange)="page.go($event)" />
+						<app-pagination [current]="page()" [last]="lastPage()" />
 					</div>
 				} @else {
 					<div class="animate__animated animate__fadeIn">
