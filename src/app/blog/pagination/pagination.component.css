@@ -1,0 +1,37 @@
+@reference '../../../styles.css';
+
+ul {
+	@apply mb-4;
+}
+
+li {
+	@apply inline-block mr-px select-none;
+}
+
+a,
+span {
+	@apply block px-2.5 py-[0.1875rem];
+}
+
+a:not([aria-current]) {
+	/* NOTE: 重ねている間は背景が明るくなるので、ダークテーマでも暗い文字にする */
+	@apply text-[#0a0a0a] not-hover:dark:text-gray-200 hover:rounded-md hover:bg-[#e6e6e6] hover:transition-all;
+}
+
+a[aria-current] {
+	@apply rounded-md bg-[#2199e8] text-[#fefefe] cursor-default;
+}
+
+span {
+	@apply text-[#cacaca] cursor-default;
+}
+
+.previous > *::before {
+	@apply inline-block mr-2;
+	content: '«';
+}
+
+.next > *::after {
+	@apply inline-block ml-2;
+	content: '»';
+}
