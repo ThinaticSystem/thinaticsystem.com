@@ -33,15 +33,18 @@ suite('NotificationService', () => {
 		expect(notification.message()).toBe('コピーしました！');
 	});
 
-	test('種類を省略すると成功、指定すると失敗として表示する', () => {
-		notification.show('コピーしました');
-		expect(notification.type()).toBe('success');
+	test.each([
+		{name: '種類を省略する', args: ['コピーしました'], expected: 'success'},
+		{name: '成功を指定する', args: ['コピーしました', 'success'], expected: 'success'},
+		{name: '失敗を指定する', args: ['コピーできませんでした', 'failure'], expected: 'failure'},
+	] satisfies readonly {
+		name: string;
+		args: Parameters<NotificationService['show']>;
+		expected: ReturnType<NotificationService['type']>;
+	}[])('$nameと、種類は$expectedになる', ({args, expected}) => {
+		notification.show(...args);
 
-		notification.show('コピーできませんでした', 'failure');
-		expect(notification.type()).toBe('failure');
-
-		notification.close();
-		expect(notification.type()).toBeNull();
+		expect(notification.type()).toBe(expected);
 	});
 
 	test('閉じると、3秒を待たずに消える', () => {
@@ -49,6 +52,7 @@ suite('NotificationService', () => {
 		notification.close();
 
 		expect(notification.message()).toBeNull();
+		expect(notification.type()).toBeNull();
 		expect(vi.getTimerCount()).toBe(0);
 	});
 });
