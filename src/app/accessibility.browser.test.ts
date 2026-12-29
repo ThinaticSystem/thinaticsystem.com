@@ -10,7 +10,7 @@ const cms = 'https://cms.thinaticsystem.com';
 const notifications = `${cms}/notifications`;
 const articleCount = `${cms}/blogs/count`;
 const firstArticles = `${cms}/blogs?_sort=published_at:desc&_limit=6&_start=0`;
-const allArticles = `${cms}/blogs`;
+const articlesAfter = (start: number) => `${cms}/blogs?_sort=published_at:desc&_limit=100&_start=${start}`;
 const debobi = 'https://api.thinaticsystem.com/v1/debobigego';
 const patrons = 'https://thinaticsystem.com/workers/patrons';
 const player = 'https://open.spotify.com/embed/track/5OkcBpFUdMIVYpjc88RMC6';
@@ -28,6 +28,9 @@ const picture = {url: '/uploads/picture.svg', width: 96, alternativeText: 'ジ�
 
 /** 2ページに分かれる数の記事 */
 const articles = Array.from({length: 7}, (_, index) => ({...article, id: index + 1, title: `記事${index + 1}`}));
+
+/** タグ別の一覧が、続きがなくなるまで取得するときの応答 */
+const allArticles = {[articlesAfter(0)]: json(articles), [articlesAfter(articles.length)]: json([])};
 
 const markdown = `
 書き出し
@@ -103,7 +106,7 @@ const screens: readonly Scene[] = [
 		name: 'タグ別の記事一覧',
 		path: '/blog/tag/音楽',
 		ready: '記事7',
-		options: {responses: {[allArticles]: json(articles)}},
+		options: {responses: allArticles},
 	},
 	{
 		name: '記事',
@@ -234,13 +237,13 @@ const states: readonly Scene[] = [
 		name: 'タグの記事がないとき',
 		path: '/blog/tag/ない',
 		ready: '記事が見つかりませんでした',
-		options: {responses: {[allArticles]: json(articles)}},
+		options: {responses: allArticles},
 	},
 	{
 		name: 'タグの通信に失敗したとき',
 		path: '/blog/tag/音楽',
 		ready: '記事を読み込めませんでした',
-		options: {responses: {[allArticles]: failure}},
+		options: {responses: {[articlesAfter(0)]: failure}},
 	},
 	{
 		name: '記事の通信に失敗したとき',

@@ -28,6 +28,11 @@ tags: ["decisions", "architecture", "maintenance"]
   CMSのHTMLをそのまま信頼しない  
   許可する条件は[メディアの埋め込み]を参照
 
+- **タグの記事を、CMSではなくブラウザーの中で絞り込む**
+
+  CMSの公開APIがタグでの絞り込みを受け付けない間の、応急の作り  
+  原因と、CMSの側で直すときの条件は[タグの記事一覧]を参照
+
 - **配信の記録を、チェックの完了ではなくpushを合図に始める**
 
   Cloudflare Pagesのチェックだけでは、どのブランチの配信かを確実に見分けられない  
@@ -88,4 +93,5 @@ tags: ["decisions", "architecture", "maintenance"]
 
   Angularの`budgets`だけで調べられ、比較用の仕組みやデータの保守が要らない
 
+[タグの記事一覧]: tag-articles.md
 [メディアの埋め込み]: media-embed.md
