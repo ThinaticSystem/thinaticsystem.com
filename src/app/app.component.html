@@ -136,13 +136,13 @@
 						<!-- ダークモード切り替えボタン -->
 						<div class="relative flex items-center ml-auto">
 							<button
-								(click)="toggleTheme()"
-								[attr.aria-pressed]="darkMode()"
+								(click)="theme.toggle()"
+								[attr.aria-pressed]="theme.darkMode()"
 								class="rounded-md p-2 inline-flex items-center text-gray-400 dark:text-gray-200 hover:text-gray-500 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-eclair-300"
 								type="button"
 							>
 								<span class="sr-only">ライトモードとダークモードを切り替えます</span>
-								@if (darkMode()) {
+								@if (theme.darkMode()) {
 									<svg
 										aria-hidden="true"
 										class="h-7 w-6"

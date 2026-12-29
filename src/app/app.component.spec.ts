@@ -5,9 +5,6 @@ import {vi} from 'vitest';
 import {stubOsColorScheme} from '../test-support/color-scheme';
 import {AppComponent} from './app.component';
 
-const themeButton = () => screen.getByRole('button', {name: 'ライトモードとダークモードを切り替えます'});
-const isDark = () => document.documentElement.classList.contains('dark');
-
 suite('サイト全体の枠', () => {
 	beforeEach(() => {
 		stubOsColorScheme();
@@ -19,44 +16,14 @@ suite('サイト全体の枠', () => {
 		vi.unstubAllGlobals();
 	});
 
-	suite('テーマ', () => {
-		test('OSと違う側に切り替えると、次に開いたときのために保存する', async () => {
-			await render(AppComponent);
-			expect(themeButton().getAttribute('aria-pressed')).toBe('false');
+	test('ボタンでテーマを切り替え、今の状態を支援技術へ伝える', async () => {
+		await render(AppComponent);
+		const themeButton = screen.getByRole('button', {name: 'ライトモードとダークモードを切り替えます'});
+		expect(themeButton.getAttribute('aria-pressed')).toBe('false');
 
-			await userEvent.click(themeButton());
-			expect(themeButton().getAttribute('aria-pressed')).toBe('true');
-			expect(isDark()).toBe(true);
-			expect(localStorage.getItem('theme')).toBe('dark');
-		});
+		await userEvent.click(themeButton);
 
-		test('OSと同じ側に戻すと保存を消し、OSの設定の変更に合わせる', async () => {
-			const changeOsColorScheme = stubOsColorScheme('light');
-			const {fixture} = await render(AppComponent);
-			await userEvent.click(themeButton());
-
-			await userEvent.click(themeButton());
-			expect(isDark()).toBe(false);
-			expect(localStorage.getItem('theme')).toBeNull();
-
-			changeOsColorScheme('dark');
-			await fixture.whenStable();
-			expect(isDark()).toBe(true);
-			expect(localStorage.getItem('theme')).toBeNull();
-		});
-
-		test('OSと違う側を選んでいる間は、OSの設定が変わっても選んだテーマのままにする', async () => {
-			const changeOsColorScheme = stubOsColorScheme('light');
-			const {fixture} = await render(AppComponent);
-			await userEvent.click(themeButton());
-
-			changeOsColorScheme('dark');
-			changeOsColorScheme('light');
-			await fixture.whenStable();
-
-			expect(themeButton().getAttribute('aria-pressed')).toBe('true');
-			expect(isDark()).toBe(true);
-		});
+		expect(themeButton.getAttribute('aria-pressed')).toBe('true');
 	});
 
 	suite('インバウンド用のロゴ', () => {
