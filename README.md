@@ -61,6 +61,10 @@ corepack pnpm run build
 
   画面・CMS・APIの役割と、それぞれのつながり
 
+- **[タグの記事一覧]**
+
+  すべての記事を取得している理由と、CMSの側で直すときの条件
+
 - **[テストと検証]**
 
   開発中に使うテストと、結果を判断するときの確認範囲
@@ -79,6 +83,7 @@ AIのエージェントも同じ手引きを読む
 コードから生成するAPIドキュメントは、`corepack pnpm run docs:check`で出力できる
 
 [アプリの構成]: docs/architecture.md
+[タグの記事一覧]: docs/tag-articles.md
 [テストと検証]: docs/quality.md
 [依存関係の更新]: docs/dependency-updates.md
 [決定の記録]: docs/decisions.md

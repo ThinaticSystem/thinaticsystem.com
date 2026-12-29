@@ -51,13 +51,18 @@ suite('共有', () => {
 		expect(TestBed.inject(NotificationService).message()).toBe('記事のリンクをコピーしました');
 	});
 
-	test('コピーに失敗したときは、完了を伝えない', async () => {
+	test('コピーに失敗したときは、できなかったことを伝え、原因をコンソールに残す', async () => {
 		const share = {text: '新しい記事', url: 'https://example.test/article'};
 		await render(ShareComponent, {inputs: {share}});
-		stubClipboard().mockRejectedValue(new DOMException('許可されていない', 'NotAllowedError'));
+		const error = new DOMException('許可されていない', 'NotAllowedError');
+		const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+		stubClipboard().mockRejectedValue(error);
 
 		await userEvent.click(copyButton());
 
-		expect(TestBed.inject(NotificationService).message()).toBeNull();
+		const notification = TestBed.inject(NotificationService);
+		expect(notification.message()).toBe('コピーできませんでした');
+		expect(notification.type()).toBe('failure');
+		expect(log).toHaveBeenCalledWith(error);
 	});
 });

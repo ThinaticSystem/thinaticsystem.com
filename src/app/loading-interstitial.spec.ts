@@ -3,6 +3,7 @@ import {TestBed} from '@angular/core/testing';
 import {render, screen} from '@testing-library/angular';
 import {vi} from 'vitest';
 import {environment} from '../environments/environment';
+import {stubOsColorScheme} from '../test-support/color-scheme';
 import {elapse, useFakeTimeouts} from '../test-support/timers';
 import {AppComponent} from './app.component';
 import {LoadingService} from './services/loading.service';
@@ -19,7 +20,12 @@ async function renderWhileLoading() {
 }
 
 suite('読み込み中の表示', () => {
+	beforeEach(() => {
+		stubOsColorScheme();
+	});
+
 	afterEach(() => {
+		vi.unstubAllGlobals();
 		vi.useRealTimers();
 	});
 

@@ -30,7 +30,6 @@
 		"github-markdown-css": "5.9.0",
 		"marked": "18.0.12",
 		"ngx-markdown": "22.1.1",
-		"ngx-pagination": "6.0.3",
 		"rxjs": "7.8.2",
 		"tslib": "2.9.1"
 	},

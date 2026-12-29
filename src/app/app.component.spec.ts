@@ -2,31 +2,28 @@ import {provideRouter} from '@angular/router';
 import {render, screen} from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import {vi} from 'vitest';
+import {stubOsColorScheme} from '../test-support/color-scheme';
 import {AppComponent} from './app.component';
 
-const themeButton = () => screen.getByRole('button', {name: 'ライトモードとダークモードを切り替えます'});
-const isDark = () => document.documentElement.classList.contains('dark');
-
 suite('サイト全体の枠', () => {
-	afterEach(() => {
-		localStorage.clear();
-		vi.restoreAllMocks();
+	beforeEach(() => {
+		stubOsColorScheme();
 	});
 
-	suite('テーマ', () => {
-		test('切り替えた結果を、次に開いたときのために保存する', async () => {
-			await render(AppComponent);
-			expect(themeButton().getAttribute('aria-pressed')).toBe('false');
+	afterEach(() => {
+		localStorage.clear();
+		document.documentElement.classList.remove('dark');
+		vi.unstubAllGlobals();
+	});
 
-			await userEvent.click(themeButton());
-			expect(themeButton().getAttribute('aria-pressed')).toBe('true');
-			expect(isDark()).toBe(true);
-			expect(localStorage.getItem('theme')).toBe('dark');
+	test('ボタンでテーマを切り替え、今の状態を支援技術へ伝える', async () => {
+		await render(AppComponent);
+		const themeButton = screen.getByRole('button', {name: 'ライトモードとダークモードを切り替えます'});
+		expect(themeButton.getAttribute('aria-pressed')).toBe('false');
 
-			await userEvent.click(themeButton());
-			expect(isDark()).toBe(false);
-			expect(localStorage.getItem('theme')).toBe('light');
-		});
+		await userEvent.click(themeButton);
+
+		expect(themeButton.getAttribute('aria-pressed')).toBe('true');
 	});
 
 	suite('インバウンド用のロゴ', () => {

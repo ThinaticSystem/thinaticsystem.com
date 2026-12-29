@@ -20,30 +20,26 @@ export function parsePage(value: string | null): number | null {
 }
 
 /**
- * 記事一覧のページ番号を、URLと同期させる
+ * 記事一覧のページ番号を、URLから読む
  * @remarks 不正なページ番号のURLは、履歴を増やさずに先頭ページのURLへ置き換える
  */
-export function injectPage(): {readonly current: Signal<number>; readonly go: (page: number) => void} {
+export function injectPage(): Signal<number> {
 	const route = inject(ActivatedRoute);
 	const router = inject(Router);
 	const query = toSignal(route.queryParamMap, {requireSync: true});
 	const requested = computed(() => parsePage(query().get('page')));
 
-	const navigate = (page: number, replaceUrl: boolean) =>
+	effect(() => {
+		if (requested() !== null) return;
+
 		void router.navigate([], {
 			relativeTo: route,
-			queryParams: {page: page === 1 ? null : page},
+			queryParams: {page: null},
 			queryParamsHandling: 'merge',
 			preserveFragment: true,
-			replaceUrl,
+			replaceUrl: true,
 		});
-
-	effect(() => {
-		if (requested() === null) navigate(1, true);
 	});
 
-	return {
-		current: computed(() => requested() ?? 1),
-		go: page => navigate(page, false),
-	};
+	return computed(() => requested() ?? 1);
 }

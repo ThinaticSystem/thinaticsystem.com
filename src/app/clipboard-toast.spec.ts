@@ -3,6 +3,7 @@ import {render, screen} from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import {vi} from 'vitest';
 import {stubClipboard} from '../test-support/clipboard';
+import {stubOsColorScheme} from '../test-support/color-scheme';
 import {elapse, useFakeTimeouts} from '../test-support/timers';
 import {AppComponent} from './app.component';
 import {ShareComponent} from './components/share/share.component';
@@ -20,9 +21,14 @@ async function renderCopyButton() {
 	});
 }
 
-suite('コピーの完了を伝える通知', () => {
+suite('コピーの結果を伝える通知', () => {
+	beforeEach(() => {
+		stubOsColorScheme();
+	});
+
 	afterEach(() => {
 		vi.restoreAllMocks();
+		vi.unstubAllGlobals();
 		vi.useRealTimers();
 	});
 
@@ -43,14 +49,16 @@ suite('コピーの完了を伝える通知', () => {
 		expect(document.activeElement).toBe(copyButton());
 	});
 
-	test('コピーに失敗したときは表示しない', async () => {
+	test('コピーに失敗したときは、できなかったことを表示する', async () => {
 		await renderCopyButton();
+		vi.spyOn(console, 'error').mockImplementation(() => {});
 		const copy = stubClipboard().mockRejectedValue(new DOMException('許可されていない', 'NotAllowedError'));
 
 		await userEvent.click(copyButton());
 
 		expect(copy).toHaveBeenCalledOnce();
-		expect(closeButton()).toBeNull();
+		expect(await screen.findByText('コピーできませんでした')).toBeTruthy();
+		expect(screen.queryByText('コピーしました')).toBeNull();
 	});
 
 	test('閉じるボタンで消せる', async () => {

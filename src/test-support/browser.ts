@@ -15,6 +15,8 @@ export interface OpenOptions extends BrowserContextOptions {
 	readonly theme?: Theme | null;
 	/** サイトのJavaScriptファイルを読み込ませない。HTMLに直接書いたスクリプトは動く */
 	readonly blocksJavaScriptFiles?: boolean;
+	/** 失敗を試すときに、コンソールに出てもよいエラーの文字列 */
+	readonly expectedError?: string;
 	/** URLごとの応答。Promiseを渡すと、解決するまで待たせる */
 	readonly responses?: Readonly<Record<string, ApiResponse | Promise<ApiResponse>>>;
 }
@@ -96,7 +98,13 @@ export function useSite() {
 
 	return {
 		async open(path: string, options: OpenOptions = {}): Promise<Page> {
-			const {theme = 'light', blocksJavaScriptFiles = false, responses = {}, ...contextOptions} = options;
+			const {
+				theme = 'light',
+				blocksJavaScriptFiles = false,
+				expectedError,
+				responses = {},
+				...contextOptions
+			} = options;
 			const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 			const context = await browser!.newContext({
 				viewport: {width: 1280, height: 900},
@@ -115,7 +123,8 @@ export function useSite() {
 			context.on('console', message => {
 				// NOTE: わざと失敗させた通信は、ブラウザーが必ず記録する
 				const isFailedRequest = message.text().startsWith('Failed to load resource');
-				if (message.type() === 'error' && !isFailedRequest) session.errors.push(message.text());
+				const isExpected = expectedError !== undefined && message.text().includes(expectedError);
+				if (message.type() === 'error' && !isFailedRequest && !isExpected) session.errors.push(message.text());
 			});
 
 			await context.route(

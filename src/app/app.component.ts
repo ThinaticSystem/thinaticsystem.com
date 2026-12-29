@@ -1,10 +1,11 @@
-import {Component, effect, inject, signal} from '@angular/core';
+import {Component, inject, signal} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, RouterLink, RouterLinkActive, RouterOutlet} from '@angular/router';
 import {SiteLogoComponent} from './components/site-logo/site-logo.component';
 import {loadingArtwork} from './loading-artwork';
 import {LoadingService} from './services/loading.service';
 import {NotificationService} from './services/notification.service';
+import {ThemeService} from './services/theme.service';
 
 @Component({
 	selector: 'app-root',
@@ -15,14 +16,13 @@ import {NotificationService} from './services/notification.service';
 export class AppComponent {
 	protected readonly loadingService = inject(LoadingService);
 	protected readonly notification = inject(NotificationService);
+	protected readonly theme = inject(ThemeService);
 
 	// Footerコピーライト表示用西暦取得
 	protected readonly year = new Date().getFullYear();
 	protected readonly loadingArtwork = loadingArtwork;
 	protected readonly loadingArtworkFailed = signal(false);
 
-	// テーマ切り替え。最初のテーマは、描画の前にindex.htmlで決めている
-	protected readonly darkMode = signal(document.documentElement.classList.contains('dark'));
 	protected readonly inboundMode = signal(localStorage.getItem('isInboundMode') === 'true');
 
 	// Navbar用リンク一覧
@@ -82,8 +82,6 @@ export class AppComponent {
 	] as const;
 
 	constructor() {
-		effect(() => document.documentElement.classList.toggle('dark', this.darkMode()));
-
 		inject(ActivatedRoute)
 			.queryParamMap.pipe(takeUntilDestroyed())
 			.subscribe(params => {
@@ -93,10 +91,5 @@ export class AppComponent {
 				this.inboundMode.set(inbound === '1');
 				localStorage.setItem('isInboundMode', String(inbound === '1'));
 			});
-	}
-
-	protected toggleTheme(): void {
-		this.darkMode.update(dark => !dark);
-		localStorage.setItem('theme', this.darkMode() ? 'dark' : 'light');
 	}
 }

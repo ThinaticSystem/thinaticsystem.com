@@ -13,20 +13,12 @@
 			} @else if (articles(); as articles) {
 				@if (articles.length > 0) {
 					<div class="mt-6 grid grid-cols-1 gap-x-8 gap-y-8 sm:grid-cols-2 sm:gap-y-10">
-						@for (
-							article of articles
-								| paginate
-									: {
-											itemsPerPage: articlesPerPage,
-											currentPage: page.current(),
-									  };
-							track article.id
-						) {
+						@for (article of articlesOnPage(); track article.id) {
 							<app-blog-card [article]="article" />
 						}
 					</div>
 					<div class="text-center my-12">
-						<pagination-controls (pageChange)="page.go($event)" />
+						<app-pagination [current]="page()" [last]="lastPage()" />
 					</div>
 				} @else {
 					<div class="animate__animated animate__fadeIn">

@@ -42,12 +42,14 @@ suite('ブログ一覧', () => {
 			expect(articleTitles()).toEqual(['記事1']);
 		});
 
-		test('ページ番号を押すと、ほかのクエリを残したままURLを変える', async () => {
+		test('ページ番号のリンクは、ほかのクエリを残したURLを指す', async () => {
 			const page = await openPage('/blog?utm_source=sns');
 			await page.respond(ARTICLE_COUNT, 12);
 			await page.respond(articlesOnPage(1), [blogWith()]);
 
-			screen.getByText('2').click();
+			const second = screen.getByRole('link', {name: '2ページ'});
+			expect(second.getAttribute('href')).toBe('/blog?utm_source=sns&page=2');
+			second.click();
 			await page.render();
 
 			expect(TestBed.inject(Router).url).toBe('/blog?utm_source=sns&page=2');
@@ -107,7 +109,7 @@ suite('ブログ一覧', () => {
 			await page.render();
 			await page.respond(ARTICLE_COUNT, 12);
 			expect(screen.queryByRole('alert')).toBeNull();
-			expect(screen.getByText('2')).toBeTruthy();
+			expect(screen.getByRole('link', {name: '2ページ'})).toBeTruthy();
 		});
 	});
 

@@ -16,6 +16,23 @@
 	}
 }
 
+.pc-menu,
+.mobile-menu {
+	a[aria-current='page'] {
+		@apply text-gray-900 dark:text-white;
+
+		span {
+			@apply relative border-eclair-600 dark:border-eclair-300;
+
+			/* NOTE: 文字の下線は角を丸められない。背景色の線は、ハイコントラストの表示で消える */
+			&::after {
+				@apply absolute inset-x-0 -bottom-1.5 border-t-3 rounded-full border-inherit;
+				content: '';
+			}
+		}
+	}
+}
+
 /* NOTE: ブラウザーがpopoverに付ける、中央寄せや枠などの見た目を打ち消す */
 .mobile-navigation {
 	@apply absolute top-0 m-0 w-full overflow-visible p-2 bg-transparent text-inherit;
