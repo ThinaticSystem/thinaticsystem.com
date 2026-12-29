@@ -7,7 +7,8 @@ import type {Blog} from '../../interfaces/blog';
 import {LoadingService} from '../../services/loading.service';
 import {descendingBy} from '../../shared/descending-by';
 import {syncPageTitle} from '../../shared/page-title';
-import {ARTICLES_PER_PAGE, injectPage} from '../page';
+import {injectPage} from '../page';
+import {itemsOnPage, lastPageOf} from '../pagination/page-range';
 import {PaginationComponent} from '../pagination/pagination.component';
 
 @Component({
@@ -29,10 +30,8 @@ export default class TagComponent {
 
 		return descendingBy(tagged, article => article.created_at);
 	});
-	protected readonly articlesOnPage = computed(() =>
-		(this.articles() ?? []).slice(ARTICLES_PER_PAGE * (this.page() - 1), ARTICLES_PER_PAGE * this.page()),
-	);
-	protected readonly lastPage = computed(() => Math.ceil((this.articles() ?? []).length / ARTICLES_PER_PAGE));
+	protected readonly articlesOnPage = computed(() => itemsOnPage(this.articles() ?? [], this.page()));
+	protected readonly lastPage = computed(() => lastPageOf(this.articles()?.length ?? 0));
 
 	constructor() {
 		inject(LoadingService).track(this.allArticles.isLoading);
