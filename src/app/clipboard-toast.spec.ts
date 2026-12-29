@@ -3,6 +3,7 @@ import {render, screen} from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import {vi} from 'vitest';
 import {stubClipboard} from '../test-support/clipboard';
+import {stubOsColorScheme} from '../test-support/color-scheme';
 import {elapse, useFakeTimeouts} from '../test-support/timers';
 import {AppComponent} from './app.component';
 import {ShareComponent} from './components/share/share.component';
@@ -21,8 +22,13 @@ async function renderCopyButton() {
 }
 
 suite('コピーの完了を伝える通知', () => {
+	beforeEach(() => {
+		stubOsColorScheme();
+	});
+
 	afterEach(() => {
 		vi.restoreAllMocks();
+		vi.unstubAllGlobals();
 		vi.useRealTimers();
 	});
 
